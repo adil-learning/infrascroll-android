@@ -1,0 +1,66 @@
+package com.infrascroll.app.model
+
+enum class SubjectTrack(
+    val displayName: String,
+    val badge: String,
+    val isV1Active: Boolean
+) {
+    HCP_TERRAFORM("HCP Terraform", "HCP", true),
+    AZURE_TERRAFORM("Azure Terraform", "AZ-TF", true),
+    AZURE_DEVOPS("Azure DevOps", "ADO", false),
+    JENKINS("Jenkins CI/CD", "JNK", false),
+    GITHUB_ACTIONS("GitHub & Actions", "GHA", false),
+    GITLAB_CI("GitLab CI/CD", "GLB", false),
+    LINUX("Linux Internals", "LNX", false),
+    NETWORKING("Cloud Networking", "NET", false)
+}
+
+enum class CardType(val label: String) {
+    PRODUCTION_FIRE("PROD INCIDENT"),
+    CONCEPT_PULSE("DEEP INTERNALS"),
+    CODE_BUG_HUNT("SPOT THE BUG"),
+    INTERVIEW_TRAP("INTERVIEW DRILL"),
+    QUICK_QUIZ("SKILL CHECK")
+}
+
+enum class Difficulty(val level: Int, val label: String) {
+    ASSOCIATE_REFRESH(1, "Associate Refresh"),
+    SENIOR_ENGINEER(2, "Senior DevOps"),
+    PRINCIPAL_ARCHITECT(3, "Principal Architect")
+}
+
+enum class InterviewPillar(val title: String) {
+    STATE_AND_RECOVERY("State Surgery & Drift"),
+    HCP_GOVERNANCE("HCP Workspaces & Policy"),
+    AZURE_ARCHITECTURE("Azure IaC & Identity"),
+    CICD_AUTOMATION("Pipelines & OIDC"),
+    LINUX_AND_NET("Linux & Network Plumbing")
+}
+
+data class LearningCard(
+    val id: String,
+    val subject: SubjectTrack,
+    val type: CardType,
+    val difficulty: Difficulty,
+    val pillar: InterviewPillar,
+    val hookTitle: String,
+    val contextScenario: String,
+    val codeSnippet: String? = null,
+    val options: List<String> = emptyList(),
+    val correctOptionIndex: Int = 0,
+    val seniorResolution: String,
+    val interviewerNote: String,
+    val masteryScore: Float = 0.2f,
+    val timesSeen: Int = 0,
+    val timesWrong: Int = 0,
+    val totalDwellMs: Long = 0L,
+    val lastReviewedEpochMs: Long = 0L,
+    val isBookmarked: Boolean = false
+)
+
+data class DailyActivity(
+    val dateIso: String,
+    val cardsCompleted: Int = 0,
+    val scenariosSolved: Int = 0,
+    val xpEarned: Int = 0
+)

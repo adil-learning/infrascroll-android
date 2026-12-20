@@ -1,0 +1,93 @@
+package com.infrascroll.app.algorithm
+
+import com.infrascroll.app.model.CardType
+import com.infrascroll.app.model.LearningCard
+import com.infrascroll.app.model.SubjectTrack
+import kotlin.math.exp
+import kotlin.math.max
+import kotlin.random.Random
+
+object FeedRecommendationEngine {
+
+    fun buildPersonalizedFeed(
+        allCards: List<LearningCard>,
+        selectedTrack: SubjectTrack?,
+        nowMs: Long = System.currentTimeMillis()
+    ): List<LearningCard> {
+        val filtered = if (selectedTrack != null) {
+            allCards.filter { it.subject == selectedTrack }
+        } else {
+            allCards
+        }
+
+        if (filtered.isEmpty()) return emptyList()
+
+        val scored = filtered
+            .map { card -> card to calculateEngagementWeight(card, nowMs) }
+            .sortedByDescending { it.second }
+            .map { it.first }
+            .toMutableList()
+
+        val curatedFeed = mutableListOf<LearningCard>()
+        val highDopaminePool = scored.filter {
+            it.type == CardType.PRODUCTION_FIRE || it.type == CardType.CODE_BUG_HUNT
+        }.toMutableList()
+        val standardPool = scored.filter {
+            it.type != CardType.PRODUCTION_FIRE && it.type != CardType.CODE_BUG_HUNT
+        }.toMutableList()
+
+        var step = 0
+        while (highDopaminePool.isNotEmpty() || standardPool.isNotEmpty()) {
+            val pickHighDopamine = (step % 3 == 0) || standardPool.isEmpty()
+            if (pickHighDopamine && highDopaminePool.isNotEmpty()) {
+                curatedFeed.add(highDopaminePool.removeAt(0))
+            } else if (standardPool.isNotEmpty()) {
+                curatedFeed.add(standardPool.removeAt(0))
+            }
+            step++
+        }
+
+        return curatedFeed
+    }
+
+    private fun calculateEngagementWeight(card: LearningCard, nowMs: Long): Double {
+        if (card.timesSeen == 0) {
+            return 85.0 + Random.nextDouble(0.0, 15.0)
+        }
+
+        val hoursSinceReview = max(1.0, (nowMs - card.lastReviewedEpochMs) / 3_600_000.0)
+        val stabilityHours = max(6.0, card.masteryScore * 168.0)
+        val retention = exp(-hoursSinceReview / stabilityHours)
+        val urgencyToReview = (1.0 - retention) * 60.0
+
+        val errorBoost = card.timesWrong * 18.0
+        val avgDwellSec = (card.totalDwellMs / max(1, card.timesSeen)) / 1000.0
+        val hesitationBoost = if (avgDwellSec > 15.0) 12.0 else 0.0
+
+        val masterySuppression = card.masteryScore * 35.0
+
+        return (urgencyToReview + errorBoost + hesitationBoost - masterySuppression) +
+            Random.nextDouble(0.0, 8.0)
+    }
+
+    fun recordInteraction(
+        card: LearningCard,
+        wasCorrect: Boolean,
+        dwellTimeMs: Long,
+        nowMs: Long = System.currentTimeMillis()
+    ): LearningCard {
+        val delta = if (wasCorrect) {
+            if (dwellTimeMs < 20_000L) 0.22f else 0.14f
+        } else {
+            -0.25f
+        }
+        val updatedMastery = (card.masteryScore + delta).coerceIn(0.05f, 1.0f)
+        return card.copy(
+            masteryScore = updatedMastery,
+            timesSeen = card.timesSeen + 1,
+            timesWrong = if (wasCorrect) card.timesWrong else card.timesWrong + 1,
+            totalDwellMs = card.totalDwellMs + dwellTimeMs,
+            lastReviewedEpochMs = nowMs
+        )
+    }
+}
