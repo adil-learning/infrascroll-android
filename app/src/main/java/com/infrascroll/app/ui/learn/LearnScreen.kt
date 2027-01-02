@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.infrascroll.app.algorithm.LearningRules
+import com.infrascroll.app.model.Course
 import com.infrascroll.app.model.Lesson
 import com.infrascroll.app.model.PathWeek
 import com.infrascroll.app.model.Topic
@@ -52,7 +53,7 @@ fun LearnScreen(
     onOpenPath: () -> Unit,
     onChoosePath: () -> Unit,
     onOpenWeek: (number: Int) -> Unit,
-    onOpenCourse: () -> Unit,
+    onOpenCourse: (courseId: String) -> Unit,
     onOpenTopic: (topicId: String) -> Unit,
     onOpenLesson: (topicId: String, lessonId: String) -> Unit
 ) {
@@ -74,7 +75,9 @@ fun LearnScreen(
                 ContinueCard(topic, lesson) { onOpenLesson(topic.id, lesson.id) }
             }
         }
-        item(span = fullWidth) { CourseCard(state, onOpenCourse) }
+        items(state.courses, key = { "course/${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { course ->
+            CourseCard(course, state.completed) { onOpenCourse(course.id) }
+        }
         item(span = fullWidth) {
             Text(
                 "Topics",
@@ -167,17 +170,17 @@ private fun WeekCard(week: PathWeek, state: InfraUiState, onOpenWeek: () -> Unit
 }
 
 @Composable
-private fun CourseCard(state: InfraUiState, onClick: () -> Unit) {
+private fun CourseCard(course: Course, completed: Set<String>, onClick: () -> Unit) {
     val style = topicStyle("azure")
-    val concepts = state.course.concepts
+    val concepts = course.concepts
     Panel(onClick = onClick) {
         Text("Exam course", color = style.accent, style = MaterialTheme.typography.labelLarge)
-        Text(state.course.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(course.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(
-            "${concepts.count { it.progressId in state.completed }} of ${concepts.size} concepts done  ·  offline",
+            "${concepts.count { it.progressId in completed }} of ${concepts.size} concepts done  ·  offline",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        GradientBar(LearningRules.completion(concepts, state.completed), style.brush)
+        GradientBar(LearningRules.completion(concepts, completed), style.brush)
     }
 }
 

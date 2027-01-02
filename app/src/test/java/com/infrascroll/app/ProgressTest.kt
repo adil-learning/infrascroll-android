@@ -6,8 +6,10 @@ import com.infrascroll.app.algorithm.ProgressRules
 import com.infrascroll.app.data.ProgressRepository
 import com.infrascroll.app.data.ProgressStore
 import com.infrascroll.app.data.SeedCurriculum
+import com.infrascroll.app.model.Attempt
 import com.infrascroll.app.model.CardProgress
 import com.infrascroll.app.model.DailyActivity
+import com.infrascroll.app.model.ReadPosition
 import com.infrascroll.app.model.UserProgress
 import com.infrascroll.app.model.withProgress
 import com.infrascroll.app.reminder.ReminderPolicy
@@ -106,6 +108,56 @@ class ProgressTest {
         ProgressStore(file).write(original)
 
         assertEquals(original, ProgressStore(file).read())
+    }
+
+    @Test
+    fun `progress of version 1 is converted and the old file is kept`() {
+        val old = """{"version":1,"cards":{"az_02":{"mastery":0.42,"seen":3,"wrong":1,"dwellMs":15826,
+            "lastReviewedMs":1798873472008,"bookmarked":true}},"activity":{"2027-01-02":{"cards":1,
+            "scenarios":1,"xp":20,"lessons":2}},"completed":["az104/tenant","azure/identity"],"path":"devops"}"""
+        val file = File(folder.root, "progress.json").apply { writeText(old) }
+        val store = ProgressStore(file)
+
+        val progress = store.read()
+        store.write(ProgressRules.writeNote(progress, "az104/tenant", "One tenant per company", nowMs))
+        val converted = ProgressStore(file).read()
+
+        assertEquals(CardProgress(0.42f, 3, 1, 15826, 1798873472008, true), converted.cards["az_02"])
+        assertEquals(DailyActivity("2027-01-02", 1, 1, 20, 2), converted.activity["2027-01-02"])
+        assertEquals(setOf("az104/tenant", "azure/identity"), converted.completed)
+        assertEquals("devops", converted.pathId)
+        assertEquals("One tenant per company", converted.notes.getValue("az104/tenant").text)
+        assertEquals(old, File(folder.root, "progress.json.v1").readText())
+    }
+
+    @Test
+    fun `notes, bookmarks, positions and attempts survive a restart`() {
+        val id = "az104/tenant"
+        val attempt = Attempt(nowMs, 75, "I check the \"logs\" first\nthen DNS", mapOf("security" to 50))
+        val file = File(folder.root, "progress.json")
+        var progress = ProgressRules.writeNote(UserProgress(), id, "Tenant ≠ subscription", nowMs)
+        progress = ProgressRules.toggleBookmark(progress, id)
+        progress = ProgressRules.recordReading(progress, id, ReadPosition(2, 840, nowMs))
+        progress = ProgressRules.recordAttempt(progress, id, attempt)
+
+        ProgressStore(file).write(progress)
+
+        assertEquals(progress, ProgressStore(file).read())
+        assertEquals(listOf(attempt), progress.attempts[id])
+        assertFalse(File(folder.root, "progress.json.v1").exists())
+    }
+
+    @Test
+    fun `an empty note and a second tap on the bookmark remove them, and old attempts make room`() {
+        val noted = ProgressRules.writeNote(UserProgress(), "a", "text", nowMs)
+        assertEquals(UserProgress(), ProgressRules.writeNote(noted, "a", "  ", nowMs))
+        val marked = ProgressRules.toggleBookmark(UserProgress(), "a")
+        assertEquals(UserProgress(), ProgressRules.toggleBookmark(marked, "a"))
+
+        val many = (1..25).fold(UserProgress()) { progress, score ->
+            ProgressRules.recordAttempt(progress, "a", Attempt(nowMs, score))
+        }
+        assertEquals((6..25).toList(), many.attempts.getValue("a").map { it.score })
     }
 
     @Test

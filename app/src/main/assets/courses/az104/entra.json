@@ -2,8 +2,6 @@
  "concepts": [
   {
    "id": "tenant",
-   "title": "The Microsoft Entra tenant",
-   "minutes": 12,
    "simple": "A tenant is your organisation's own, separate directory in Microsoft Entra ID. It holds the people, groups, devices and applications that can sign in. When somebody signs in, the tenant answers one question: who is this?\n\nThink of an office building with a reception. The reception (tenant) knows every employee and hands out badges. The rooms (subscriptions) hold the equipment. A badge proves who you are. It does not open every room by itself.",
    "why": "A company with 4,000 employees uses Microsoft 365, Azure and 60 cloud applications. With one tenant, each person has one account for all of them, and one place where a leaver is blocked. Without it, every system has its own user list, and somebody always forgets to close one of the accounts.",
    "diagram": "        contoso.onmicrosoft.com\n      +------------------------+\n      |  Microsoft Entra tenant|\n      |  users  groups  apps   |\n      +-----------+------------+\n                  | is trusted by\n      +-----------+------------+\n      |           |            |\n Microsoft 365  Azure sub   Azure sub\n (mail, Teams)  Production  Test",
@@ -183,13 +181,10 @@
      "Entra Connect or Cloud Sync",
      "Entra Connect or Cloud Sync"
     ]
-   ],
-   "syllabus": "Microsoft Entra tenant: purpose, relationship to Azure subscriptions and Microsoft 365"
+   ]
   },
   {
    "id": "users",
-   "title": "Create, change, block and delete users",
-   "minutes": 13,
    "simple": "A user object is the digital file card of one person: name, sign-in name, department, manager, and whether the account may sign in. You create it on the first day and delete it some time after the last one.\n\nIt is like a staff badge. You can change the photo, switch the badge off for a while, or destroy it. Switching it off is fast and can be undone. That is why it comes first when somebody leaves.",
    "why": "On Friday at 16:00 HR tells you that an administrator was dismissed. Within minutes the account must not work any more, but the files and the mailbox must stay for the successor. If you delete at once, you lose things. If you wait until Monday, you take a risk. You need a fixed order.",
    "diagram": " Create --> Active --> Blocked --> Deleted\n                ^          |     (30 days in the bin)\n                |          |          |\n                +----------+          v\n                 can be undone   gone for ever",
@@ -368,13 +363,10 @@
      "Is freed",
      "No"
     ]
-   ],
-   "syllabus": "Users: create, update, delete, block sign-in, properties and user types"
+   ]
   },
   {
    "id": "guests",
-   "title": "Members, guests and B2B collaboration",
-   "minutes": 12,
    "simple": "Members belong to your organisation. Guests come from outside: partners, suppliers, consultants. A guest signs in with the account of their own company, so you never handle their password.\n\nIt is like a visitor badge. The visitor shows their own passport at the reception. You decide which rooms the badge opens, and for how long.",
    "why": "An agency works on your website for six months. Without guests, you would create normal accounts for them, with passwords that they share and that nobody deletes. With B2B, the agency blocks its own leavers, and that also closes the door to your tenant.",
    "diagram": " Agency tenant              Your tenant\n+--------------+          +------------------+\n| anna@agency  |--signs-->| anna_agency#EXT# |\n| password     |   in at  | type: Guest      |\n| MFA          |   home   | no password here |\n+--------------+          +--------+---------+\n                                   | group\n                                   v\n                          Reader on rg-web-test",
@@ -557,13 +549,10 @@
      "Needed",
      "Often not needed"
     ]
-   ],
-   "syllabus": "Member users versus guest users; external collaboration and B2B fundamentals"
+   ]
   },
   {
    "id": "groups",
-   "title": "Security groups and Microsoft 365 groups",
-   "minutes": 10,
    "simple": "A group is a list of people that you can treat as one. You give access to the list, and then you only change who is on it.\n\nA security group is like a key ring: everybody on the list gets these keys. A Microsoft 365 group is like a team room: it comes with a shared mailbox, a calendar and a place for files.",
    "why": "Thirty people operate the web servers. With single assignments you have thirty entries for each resource group, and each new colleague needs a ticket. With a group you have one entry. Azure also has a limit of 5,000 role assignments in a subscription, and large companies really reach it without groups.",
    "diagram": " Lina --+\n Omar --+--> sg-web-operators --> Contributor\n Sara --+      (one group)        on rg-web\n                                (one assignment)",
@@ -748,13 +737,10 @@
      "Do not count on it",
      "30 days"
     ]
-   ],
-   "syllabus": "Groups: security groups and Microsoft 365 groups"
+   ]
   },
   {
    "id": "membership",
-   "title": "Assigned and dynamic membership, and owners",
-   "minutes": 12,
    "simple": "With assigned membership, somebody puts people on the list by hand. With dynamic membership, a rule decides: \"everybody whose department is Sales\". When the department changes, the membership changes too.\n\nAssigned is like a guest list for a party. Dynamic is like a rule at the door: everybody with a blue badge may come in.",
    "why": "Every month 50 people change their department. With assigned groups they collect rights for years, because nobody removes the old ones. A dynamic group gives the new rights and also takes away the old ones. The condition is that HR keeps the data correct.",
    "diagram": " HR changes department: Sales -> Finance\n                |\n                v\n rule: user.department -eq \"Finance\"\n       /                         \\\n added to dyn-finance     removed from dyn-sales",
@@ -935,13 +921,10 @@
      "Old members stay",
      "Wrong data gives wrong access"
     ]
-   ],
-   "syllabus": "Assigned membership versus dynamic membership; group ownership and membership management"
+   ]
   },
   {
    "id": "adminunits",
-   "title": "Administrative units and delegated administration",
-   "minutes": 11,
    "simple": "An administrative unit (AU) is a box inside the tenant that you fill with users, groups or devices. Then you give somebody an administrator role that is valid only for this box.\n\nThink of a school with one headteacher and many class teachers. Each teacher may change things in their own class only.",
    "why": "A company has offices in Dubai, Berlin and Madrid. The local help desk should reset passwords, but Madrid must not reset the password of the board in Berlin. Without AUs the role Helpdesk Administrator is valid for the whole tenant. With AUs every location looks after its own people.",
    "diagram": " Tenant\n +-- AU Madrid  <-- Pablo: Password Administrator\n |     users of Madrid     (only here)\n +-- AU Berlin  <-- Jana: Password Administrator\n |     users of Berlin     (only here)\n +-- everybody else <-- central IT",
@@ -1116,13 +1099,10 @@
      "No",
      "Azure Policy"
     ]
-   ],
-   "syllabus": "Administrative units and delegated administration concepts"
+   ]
   },
   {
    "id": "bulk",
-   "title": "Bulk operations for users and groups",
-   "minutes": 9,
    "simple": "Bulk operations do one thing for many people at once. You download a table as a CSV file, fill in one row for each person and upload it. Entra ID works through the rows.\n\nIt is like handing the reception one list with 200 new badges, instead of standing at the desk 200 times.",
    "why": "In September 200 trainees start. By hand you need about three minutes for each: ten hours, with typing mistakes. With a CSV file from HR it is done in minutes, and the results file shows you which rows failed.",
    "diagram": " Download template -> fill in rows -> upload\n                                        |\n                        +---------------+\n                        v\n              check of the file\n                        v\n              job in the background\n                        v\n       Bulk operation results (what failed?)",
@@ -1267,13 +1247,10 @@
     "Repair and repeat only the failed rows.",
     "Scripts must survive a second run.",
     "CSV files with passwords are deleted after the work."
-   ],
-   "syllabus": "Bulk user and group operations"
+   ]
   },
   {
    "id": "licensing",
-   "title": "Licences: direct and through groups",
-   "minutes": 11,
    "simple": "Many features only work if the user has a licence, for example for Microsoft 365 or Entra ID P1. You can give it to a person directly, or to a group so that every member gets it.\n\nIt is like a canteen card. You can hand out cards one by one, or say: everybody in the production team has one.",
    "why": "A company pays for 2,000 licences, but 180 of them belong to people who left. With direct assignment nobody notices. If the licence hangs on a group, it becomes free as soon as somebody leaves the group.",
    "diagram": " dyn-employees ---- licence M365 E3\n      |                  |\n  Lina, Omar, ...   each member gets it\n      |\n  Lina leaves the group -> licence is free",
@@ -1448,13 +1425,10 @@
      "-",
      "Entra ID P1 or certain Microsoft 365 plans"
     ]
-   ],
-   "syllabus": "Licensing: direct and group-based assignment; prerequisites and common failures"
+   ]
   },
   {
    "id": "sspr",
-   "title": "Self-service password reset (SSPR)",
-   "minutes": 13,
    "simple": "With SSPR people reset their own forgotten password. They prove who they are in another way, for example with a code on the phone, and then choose a new password.\n\nIt is like a key safe beside your door. If you forget the key, you do not wake up the caretaker. But you must have set up the code before.",
    "why": "In many companies, every third call to the help desk is about a password. On Sunday evening nobody answers, and a shift cannot start. SSPR solves this in two minutes. It is also safer, because nobody can talk the help desk into a reset on the phone.",
    "diagram": " \"Forgot my password\"\n        |\n        v\n 1 or 2 methods (app, phone, mail)\n        |\n        v\n new password in Entra ID\n        |\n        | writeback (only in hybrid companies)\n        v\n Active Directory on-premises",
@@ -1627,13 +1601,10 @@
      "Administrator",
      "Yes, but always with stronger rules (two methods)"
     ]
-   ],
-   "syllabus": "Self-Service Password Reset (SSPR): configuration, registration and writeback concepts"
+   ]
   },
   {
    "id": "authmethods",
-   "title": "Authentication methods and the identity lifecycle",
-   "minutes": 12,
    "simple": "An authentication method is a way to prove that you are you: a password, a code, a fingerprint, a security key. The identity lifecycle is the story of an account from the first to the last day: join, move, leave.\n\nBoth belong together. On the first day you hand over a safe method, when somebody moves you adapt the access, and on the last day you take back everything.",
    "why": "Most break-ins begin with a stolen password. MFA stops almost all of these attacks. And most old access rights come from people who changed the department or left. So strong methods and a clean lifecycle are the two cheapest security measures there are.",
    "diagram": " JOIN            MOVE             LEAVE\n account         new department   block\n first method -> groups change -> revoke sessions\n groups          old rights go    remove access\n licence                          delete later",
@@ -1818,8 +1789,7 @@
      "Very low",
      "Do not use it alone"
     ]
-   ],
-   "syllabus": "Authentication methods and identity lifecycle basics relevant to administration"
+   ]
   }
  ],
  "case": {

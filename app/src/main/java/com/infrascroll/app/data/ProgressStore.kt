@@ -12,7 +12,8 @@ class ProgressStore(private val file: File) {
     fun read(): UserProgress {
         if (!file.exists()) return UserProgress()
         return try {
-            ProgressJson.decode(file.readText())
+            val text = file.readText()
+            ProgressJson.decode(text).also { keepOldVersion(ProgressJson.versionOf(text)) }
         } catch (_: JSONException) {
             // Keep the unreadable file for inspection instead of crashing on every start.
             moveReplacing(file, File(file.path + ".corrupt"))
@@ -25,6 +26,15 @@ class ProgressStore(private val file: File) {
         val temporary = File(file.path + ".tmp")
         temporary.writeText(ProgressJson.encode(progress))
         moveReplacing(temporary, file)
+    }
+
+    /** The next save converts an older file, so keep the original as progress.json.v1 first. */
+    private fun keepOldVersion(version: Int) {
+        val copy = File(file.path + ".v$version")
+        if (version >= ProgressJson.VERSION || copy.exists()) return
+        val temporary = File(copy.path + ".tmp")
+        file.copyTo(temporary, overwrite = true)
+        moveReplacing(temporary, copy)
     }
 
     private fun moveReplacing(from: File, to: File) {

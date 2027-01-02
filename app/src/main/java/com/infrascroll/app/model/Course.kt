@@ -1,7 +1,9 @@
 package com.infrascroll.app.model
 
-/** An exam course in the order of its syllabus. It is loaded from assets/az104. */
+/** A course in the order of its syllabus. Its outline is loaded at the start, from assets/courses. */
 data class Course(
+    /** The name of its folder, and the first part of its page paths and progress ids. */
+    val id: String = "",
     val title: String = "",
     /** The date of the exam outline that the course follows. */
     val skills: String = "",
@@ -37,16 +39,31 @@ data class CourseTopic(
     /** The points of the syllabus. Each of them becomes one [Concept]. */
     val points: List<String>,
     val concepts: List<Concept> = emptyList(),
-    val case: TopicCase? = null
+    val courseId: String = ""
 ) {
-    val testId: String get() = "$COURSE_ID/test-$id"
+    /** Saved progress uses this, so renaming a topic id loses its tick. */
+    val testId: String get() = "$courseId/test-$id"
 }
 
+/** One line of the outline. Its [ConceptLesson] is read when the learner opens the topic. */
 data class Concept(
     val id: String,
     val title: String,
     val syllabus: String,
     val minutes: Int,
+    val courseId: String
+) {
+    /** Saved progress uses this, so renaming a concept id loses its tick. */
+    val progressId: String get() = "$courseId/$id"
+}
+
+/** The long texts of one topic. They stay out of memory until they are needed. */
+data class TopicLessons(val lessons: List<ConceptLesson>, val case: TopicCase) {
+    fun lesson(conceptId: String): ConceptLesson = lessons.first { it.conceptId == conceptId }
+}
+
+data class ConceptLesson(
+    val conceptId: String,
     val simple: String,
     val why: String,
     val diagram: String,
@@ -63,10 +80,7 @@ data class Concept(
     val exam: List<String>,
     val quiz: List<Question>,
     val recap: List<String>
-) {
-    /** Saved progress uses this, so renaming a concept id loses its tick. */
-    val progressId: String get() = "$COURSE_ID/$id"
-}
+)
 
 data class Term(val term: String, val meaning: String)
 
@@ -96,6 +110,3 @@ data class TopicCase(
     val tasks: List<String>,
     val solution: List<String>
 )
-
-/** The first part of the page paths and progress ids of the course. */
-const val COURSE_ID = "az104"

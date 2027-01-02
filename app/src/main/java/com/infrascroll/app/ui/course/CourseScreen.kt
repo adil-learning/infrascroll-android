@@ -25,6 +25,7 @@ import com.infrascroll.app.algorithm.LearningRules
 import com.infrascroll.app.model.Course
 import com.infrascroll.app.model.CourseModule
 import com.infrascroll.app.model.CourseTopic
+import com.infrascroll.app.model.TopicCase
 import com.infrascroll.app.ui.common.GradientBar
 import com.infrascroll.app.ui.common.Panel
 import com.infrascroll.app.ui.common.Pill
@@ -144,6 +145,7 @@ private fun PlannedModule(module: CourseModule) {
 @Composable
 fun CourseTopicScreen(
     topic: CourseTopic,
+    case: TopicCase,
     moduleNumber: Int,
     completed: Set<String>,
     onBack: () -> Unit,
@@ -191,16 +193,14 @@ fun CourseTopicScreen(
                     }
                 }
             }
-            topic.case?.let { case ->
-                item {
-                    Panel {
-                        Pill("EXERCISE FROM WORK", courseStyle.accent)
-                        PanelTitle(case.title)
-                        Text(case.situation)
-                        case.tasks.forEachIndexed { index, task -> Marked("${index + 1}.", task) }
-                        Revealed("Show a good solution") {
-                            case.solution.forEach { Marked("✓", it) }
-                        }
+            item {
+                Panel {
+                    Pill("EXERCISE FROM WORK", courseStyle.accent)
+                    PanelTitle(case.title)
+                    Text(case.situation)
+                    case.tasks.forEachIndexed { index, task -> Marked("${index + 1}.", task) }
+                    Revealed("Show a good solution") {
+                        case.solution.forEach { Marked("✓", it) }
                     }
                 }
             }

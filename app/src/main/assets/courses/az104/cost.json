@@ -2,8 +2,6 @@
  "concepts": [
   {
    "id": "billing",
-   "title": "Cost Management and Billing",
-   "minutes": 10,
    "simple": "Azure is like a taxi: the meter runs as long as you sit in it. Cost Management shows you the meter, who is sitting in the taxi and how much it will cost by the end of the month. Billing is the invoice and the payment.",
    "why": "In your own data centre a forgotten server costs hardly anything extra. In the cloud it costs money every hour. A test environment with 20 VMs that nobody switched off can cost more in a month than the project earns.",
    "diagram": " Billing account  (contract, invoice, payment)\n    +- billing profile / invoice section\n         +- subscription     <- RBAC scope\n              +- resource group\n                   +- resource -> usage x price",
@@ -178,13 +176,10 @@
      "Budget, analysis",
      "Invoice, payment method"
     ]
-   ],
-   "syllabus": "Cost Management + Billing fundamentals"
+   ]
   },
   {
    "id": "budgets",
-   "title": "Budgets and alerts",
-   "minutes": 11,
    "simple": "A budget is a limit that you set, for example 200 euros a month. Azure sends you a message when you reach 50%, 80% or 100%, and also when the forecast says that you will go over it.\n\nIt is the fuel light in the car. It warns, but it does not stop the engine.",
    "why": "A student builds a cluster for a tutorial and forgets it. After four weeks the bill is 900 euros. With a budget of 20 euros there would have been a mail on the second day.",
    "diagram": " cost\n  |                         .. forecast 130%\n  |                     ..       -> mail now\n 100% ------------------x-------\n  80% ------------x-----         -> mail\n  50% ------x-----               -> mail\n  +----------------------------> days\n     evaluated about once a day",
@@ -364,13 +359,10 @@
      "No",
      "Prevents expensive sizes"
     ]
-   ],
-   "syllabus": "Budgets, cost alerts and forecast alerts"
+   ]
   },
   {
    "id": "analysis",
-   "title": "Cost analysis, filters and exports",
-   "minutes": 10,
    "simple": "Cost analysis is the magnifying glass for the bill. You choose a place and a time, and group by service, resource, region or tag until you see where the money goes.\n\nLike a bank statement that you can sort by shop, by day or by family member.",
    "why": "\"Storage is expensive\" helps nobody. \"In rg-backup-old there are 14 TB of snapshots from 2024 which cost 680 euros a month\" can be solved in ten minutes. Between the two sentences are three clicks.",
    "diagram": " whole bill 12,400\n    | group by: service\n    v\n storage 4,100\n    | filter: storage, group by: resource group\n    v\n rg-backup-old 680\n    | group by: resource\n    v\n snap-2024-...   <- the answer",
@@ -524,13 +516,10 @@
     "Group by service, group and resource, or by tag.",
     "Save views, export data.",
     "\"Untagged\" is a task, not a mistake of the tool."
-   ],
-   "syllabus": "Cost analysis: grouping, filtering, scopes and exports"
+   ]
   },
   {
    "id": "advisor",
-   "title": "Azure Advisor recommendations",
-   "minutes": 9,
    "simple": "Azure Advisor is a free consultant. It looks at your environment every day and says: this VM is almost idle, that disk belongs to nobody, here a reservation would be worth it.\n\nLike a good mechanic who tells you what is worn out. You decide what is repaired.",
    "why": "In three years a company collected 600 VMs. Nobody has the time to look at the use of each one. Advisor shows a list with the possible savings, and you begin at the top.",
    "diagram": " Usage data ---> Advisor ---> recommendations\n                    |\n   Cost  Security  Reliability  Performance\n                    |       Operational excellence\n                    v\n     check -> do it | postpone | dismiss",
@@ -710,13 +699,10 @@
      "Up to more than half, depending on type and term",
      "You are bound"
     ]
-   ],
-   "syllabus": "Azure Advisor cost recommendations"
+   ]
   },
   {
    "id": "tagstrategy",
-   "title": "Tag strategy and ownership",
-   "minutes": 9,
    "simple": "A single tag is easy. A strategy decides which tags everybody uses, which values are allowed, and who takes care of it. The most important question is: who is responsible for this resource?\n\nA lost umbrella with a name goes back to its owner. One without a name stays in the cupboard for ten years.",
    "why": "There is a VM called test2. It costs 140 euros a month. Nobody dares to delete it. It was created by somebody who left in 2024. Such resources exist in every company, sometimes by the hundred.",
    "diagram": " Owner known?   --yes--> ask --> keep or delete\n      |\n      no\n      v\n activity log (90 days): who created it?\n      |\n      no answer\n      v\n deallocate -> wait 30 days -> snapshot -> delete",
@@ -892,13 +878,10 @@
      "Policy",
      "A page in the wiki"
     ]
-   ],
-   "syllabus": "Tagging strategy and resource ownership"
+   ]
   },
   {
    "id": "naming",
-   "title": "Names and separate environments",
-   "minutes": 10,
    "simple": "A good name tells you at once what something is, what it belongs to and whether it is production. For that you need a fixed pattern that everybody uses.\n\nLike licence plates: after one look you know where the car comes from.",
    "why": "At two in the morning a command says: delete vm-shop-test-01. With vm1 and vm2 you would have to check first which one is production. Most resources cannot be renamed later, so a bad name stays for years.",
    "diagram": "   vm - shop - prod - neu - 01\n   |     |      |      |     |\n  type  app    env  region  number\n\n   rg-shop-prod-neu      resource group\n   stshopprodneu01       storage account\n   kv-shop-prod-neu      Key Vault",
@@ -1086,13 +1069,10 @@
      "Letters, numbers, - _ .",
      "The resource group"
     ]
-   ],
-   "syllabus": "Resource naming conventions and environment separation"
+   ]
   },
   {
    "id": "drivers",
-   "title": "What makes the bill high",
-   "minutes": 12,
    "simple": "Four things cause most of a bill: machines that run, data that lies there, data that leaves Azure, and managed services with a price per hour.\n\nLike in a flat: heating, rent for the storage room, telephone calls abroad and subscriptions. If you want to save, start with the heating, not with the light in the fridge.",
    "why": "A team deletes small files for two days and saves 3 euros. At the same time, a VPN gateway of an old test has been running for a year and costs more than a hundred euros a month. Who knows the drivers looks at the right place first.",
    "diagram": " Compute   |##################   hours x size\n Services  |#########            gateway, firewall, DB\n Storage   |######               GB + operations + tier\n Network   |###                  data leaving Azure\n           +---------------------------------- typical,\n                                  yours can differ",
@@ -1273,8 +1253,7 @@
      "Only if the disk stayed",
      "Only if it stayed"
     ]
-   ],
-   "syllabus": "Understand cost drivers: compute runtime, storage capacity/transactions, network egress and managed services"
+   ]
   }
  ],
  "case": {

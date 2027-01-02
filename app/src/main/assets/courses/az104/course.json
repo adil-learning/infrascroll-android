@@ -1,4 +1,5 @@
 {
+ "id": "az104",
  "title": "AZ-104 knowledge base",
  "skills": "17 April 2026",
  "checked": "2 January 2027",
@@ -32,7 +33,59 @@
       "Self-Service Password Reset (SSPR): configuration, registration and writeback concepts",
       "Authentication methods and identity lifecycle basics relevant to administration"
      ],
-     "id": "entra"
+     "id": "entra",
+     "concepts": [
+      {
+       "id": "tenant",
+       "title": "The Microsoft Entra tenant",
+       "minutes": 12
+      },
+      {
+       "id": "users",
+       "title": "Create, change, block and delete users",
+       "minutes": 13
+      },
+      {
+       "id": "guests",
+       "title": "Members, guests and B2B collaboration",
+       "minutes": 12
+      },
+      {
+       "id": "groups",
+       "title": "Security groups and Microsoft 365 groups",
+       "minutes": 10
+      },
+      {
+       "id": "membership",
+       "title": "Assigned and dynamic membership, and owners",
+       "minutes": 12
+      },
+      {
+       "id": "adminunits",
+       "title": "Administrative units and delegated administration",
+       "minutes": 11
+      },
+      {
+       "id": "bulk",
+       "title": "Bulk operations for users and groups",
+       "minutes": 9
+      },
+      {
+       "id": "licensing",
+       "title": "Licences: direct and through groups",
+       "minutes": 11
+      },
+      {
+       "id": "sspr",
+       "title": "Self-service password reset (SSPR)",
+       "minutes": 13
+      },
+      {
+       "id": "authmethods",
+       "title": "Authentication methods and the identity lifecycle",
+       "minutes": 12
+      }
+     ]
     },
     {
      "title": "Azure role-based access control (Azure RBAC)",
@@ -49,7 +102,59 @@
       "Custom roles: when to use them and how to define and assign them",
       "Troubleshoot missing access, deny assignments, propagation delays and scope mistakes"
      ],
-     "id": "rbac"
+     "id": "rbac",
+     "concepts": [
+      {
+       "id": "authn",
+       "title": "Authentication, authorisation, and two kinds of roles",
+       "minutes": 12
+      },
+      {
+       "id": "definition",
+       "title": "Inside a role: actions and data actions",
+       "minutes": 12
+      },
+      {
+       "id": "assignment",
+       "title": "Role assignment: who, what and where",
+       "minutes": 12
+      },
+      {
+       "id": "builtin",
+       "title": "The built-in roles you must know",
+       "minutes": 12
+      },
+      {
+       "id": "scopes",
+       "title": "Scopes: where a role is valid",
+       "minutes": 10
+      },
+      {
+       "id": "effective",
+       "title": "Inheritance and effective permissions",
+       "minutes": 11
+      },
+      {
+       "id": "leastpriv",
+       "title": "Least privilege and separation of duties",
+       "minutes": 11
+      },
+      {
+       "id": "principals",
+       "title": "Users, groups, service principals and managed identities",
+       "minutes": 12
+      },
+      {
+       "id": "customroles",
+       "title": "Custom roles",
+       "minutes": 12
+      },
+      {
+       "id": "rbactrouble",
+       "title": "Troubleshoot access",
+       "minutes": 12
+      }
+     ]
     },
     {
      "title": "Subscriptions, resource groups and management groups",
@@ -64,7 +169,49 @@
       "Azure Resource Manager (ARM) deployment model and resource IDs",
       "Resource deployment scopes and deployment history"
      ],
-     "id": "hierarchy"
+     "id": "hierarchy",
+     "concepts": [
+      {
+       "id": "levels",
+       "title": "The Azure hierarchy from tenant to resource",
+       "minutes": 10
+      },
+      {
+       "id": "subscription",
+       "title": "Subscriptions: billing, limits and transfer",
+       "minutes": 12
+      },
+      {
+       "id": "resourcegroups",
+       "title": "Resource groups",
+       "minutes": 11
+      },
+      {
+       "id": "moving",
+       "title": "Move resources",
+       "minutes": 11
+      },
+      {
+       "id": "mgmtgroups",
+       "title": "Management groups",
+       "minutes": 11
+      },
+      {
+       "id": "providers",
+       "title": "Resource providers and registration",
+       "minutes": 9
+      },
+      {
+       "id": "arm",
+       "title": "Azure Resource Manager and resource IDs",
+       "minutes": 11
+      },
+      {
+       "id": "deployments",
+       "title": "Deployment scopes and deployment history",
+       "minutes": 11
+      }
+     ]
     },
     {
      "title": "Azure Policy and governance",
@@ -82,7 +229,64 @@
       "Tags: apply, inherit, enforce and use for cost or ownership reporting",
       "Azure Blueprints as a legacy concept: understand current governance alternatives rather than treating it as the default approach"
      ],
-     "id": "policy"
+     "id": "policy",
+     "concepts": [
+      {
+       "id": "purpose",
+       "title": "What Azure Policy does, and what RBAC does",
+       "minutes": 10
+      },
+      {
+       "id": "definitions",
+       "title": "Definitions, parameters and assignments",
+       "minutes": 11
+      },
+      {
+       "id": "effects",
+       "title": "The policy effects",
+       "minutes": 13
+      },
+      {
+       "id": "initiatives",
+       "title": "Initiatives: many policies as one package",
+       "minutes": 9
+      },
+      {
+       "id": "exemptions",
+       "title": "Exclusions, exemptions and remediation",
+       "minutes": 11
+      },
+      {
+       "id": "compliance",
+       "title": "Compliance states and evaluation",
+       "minutes": 10
+      },
+      {
+       "id": "customdef",
+       "title": "Built-in and custom definitions",
+       "minutes": 11
+      },
+      {
+       "id": "policyscope",
+       "title": "Policy scope and inheritance",
+       "minutes": 9
+      },
+      {
+       "id": "locks",
+       "title": "Resource locks",
+       "minutes": 11
+      },
+      {
+       "id": "tags",
+       "title": "Tags",
+       "minutes": 12
+      },
+      {
+       "id": "blueprints",
+       "title": "Azure Blueprints and what replaces it",
+       "minutes": 9
+      }
+     ]
     },
     {
      "title": "Cost management and resource organisation",
@@ -96,7 +300,44 @@
       "Resource naming conventions and environment separation",
       "Understand cost drivers: compute runtime, storage capacity/transactions, network egress and managed services"
      ],
-     "id": "cost"
+     "id": "cost",
+     "concepts": [
+      {
+       "id": "billing",
+       "title": "Cost Management and Billing",
+       "minutes": 10
+      },
+      {
+       "id": "budgets",
+       "title": "Budgets and alerts",
+       "minutes": 11
+      },
+      {
+       "id": "analysis",
+       "title": "Cost analysis, filters and exports",
+       "minutes": 10
+      },
+      {
+       "id": "advisor",
+       "title": "Azure Advisor recommendations",
+       "minutes": 9
+      },
+      {
+       "id": "tagstrategy",
+       "title": "Tag strategy and ownership",
+       "minutes": 9
+      },
+      {
+       "id": "naming",
+       "title": "Names and separate environments",
+       "minutes": 10
+      },
+      {
+       "id": "drivers",
+       "title": "What makes the bill high",
+       "minutes": 12
+      }
+     ]
     }
    ]
   },
