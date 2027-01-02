@@ -36,7 +36,7 @@ data class InfraUiState(
     val topics: List<Topic> = emptyList(),
     val paths: List<LearningPath> = emptyList(),
     val pathId: String? = null,
-    val course: Course = Course(),
+    val courses: List<Course> = emptyList(),
     /** Finished lessons, labs, scenarios, drills, tasks, missions and projects. */
     val completed: Set<String> = emptySet(),
     val filter: FeedFilter = FeedFilter.All,
@@ -175,7 +175,7 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
             topics = curriculum.topics,
             paths = curriculum.paths,
             pathId = progress.pathId,
-            course = curriculum.course,
+            courses = curriculum.courses,
             completed = progress.completed,
             cards = cards,
             activity = progress.activity,

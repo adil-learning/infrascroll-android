@@ -63,11 +63,10 @@ fun ProgressScreen(state: InfraUiState) {
             val done = LearningRules.completion(topic, state.completed)
             Finished(topic.title, done, topicStyle(topic.id).brush)
         }
-        Finished(
-            state.course.title,
-            LearningRules.completion(state.course.concepts, state.completed),
-            topicStyle("azure").brush
-        )
+        state.courses.forEach { course ->
+            val done = LearningRules.completion(course.concepts, state.completed)
+            Finished(course.title, done, topicStyle("azure").brush)
+        }
     }
 }
 

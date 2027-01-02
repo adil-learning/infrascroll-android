@@ -2,8 +2,6 @@
  "concepts": [
   {
    "id": "purpose",
-   "title": "What Azure Policy does, and what RBAC does",
-   "minutes": 10,
    "simple": "RBAC asks: may this person do it? Azure Policy asks: may it look like this? RBAC is about people, and Policy is about the properties of resources.\n\nOn the road: the driving licence is RBAC. The speed limit is Policy. It is valid for everybody, also for the best driver.",
    "why": "A developer has Contributor and may create storage accounts. That is fine. But the account must be in Europe, must allow only encrypted connections and must have a cost centre. No role can express this. A policy can.",
    "diagram": " \"Create storage account in eastus\"\n        |\n   RBAC: may Lina do this?      yes\n        |\n   Policy: is eastus allowed?   no\n        |\n        v\n RequestDisallowedByPolicy",
@@ -184,13 +182,10 @@
      "-",
      "Are checked and reported"
     ]
-   ],
-   "syllabus": "Azure Policy purpose and difference from Azure RBAC"
+   ]
   },
   {
    "id": "definitions",
-   "title": "Definitions, parameters and assignments",
-   "minutes": 11,
    "simple": "A policy definition is a sentence of the form \"if ..., then ...\". Parameters are the empty fields in it. The assignment fills in the fields and says where the sentence is valid.\n\nLike a form: \"Dogs are allowed from ___ to ___.\" The form is printed once, and each park fills in its own times.",
    "why": "Europe wants the regions North and West Europe, and the team in Dubai wants UAE North. Without parameters you would write two rules. With a parameter you have one rule and two assignments.",
    "diagram": " Definition                       Assignment A\n if   location not in [list]  <-- list = northeurope\n then [effect]                    scope = mg-europe\n\n                                  Assignment B\n                              <-- list = uaenorth\n                                  scope = mg-gulf",
@@ -343,13 +338,10 @@
     "The assignment gives place and values.",
     "First report, then refuse.",
     "Write a helpful message."
-   ],
-   "syllabus": "Policy definitions, parameters, effects and assignments"
+   ]
   },
   {
    "id": "effects",
-   "title": "The policy effects",
-   "minutes": 13,
    "simple": "The effect says what happens when a resource breaks the rule: write it down (Audit), refuse it (Deny), add something (Append, Modify), create what is missing (DeployIfNotExists), or nothing (Disabled).\n\nA teacher reads a homework: makes a note, gives it back, corrects it by hand, or adds the missing page.",
    "why": "\"All VMs must send logs.\" With Deny people could no longer create VMs, and would be angry. With Audit you get a list, but no logs. With DeployIfNotExists the logging is set up by itself, and nobody has to think of it.",
    "diagram": " request -> Disabled? -> Append/Modify -> Deny? -> Audit\n                                            |\n                                         refused\n   ... resource is created ...\n                 |\n                 v\n   AuditIfNotExists / DeployIfNotExists\n   (looks for a related resource, and creates it)",
@@ -555,13 +547,10 @@
      "Nothing",
      "No"
     ]
-   ],
-   "syllabus": "Common effects: Audit, Deny, Append, Modify, DeployIfNotExists and Disabled"
+   ]
   },
   {
    "id": "initiatives",
-   "title": "Initiatives: many policies as one package",
-   "minutes": 9,
    "simple": "An initiative (also called policy set) is a package of several policies with one goal. You assign the package once, and not 40 rules one by one.\n\nLike a first-aid box: you do not buy plaster, bandage and scissors separately for each car.",
    "why": "An auditor asks: \"Do you fulfil ISO 27001 in the cloud?\" With an initiative you have one number for it, for example 87%, and behind it the list of what is missing.",
    "diagram": " Initiative \"Base rules Contoso\"\n   +- Allowed locations        (param: regions)\n   +- Require a tag            (param: owner)\n   +- Inherit a tag            (param: costcenter)\n   +- No public IP on NICs\n          |\n          | one assignment\n          v\n      mg-production  ->  one compliance number",
@@ -711,13 +700,10 @@
     "Values are entered once.",
     "Changes are valid everywhere: test them first.",
     "Begin with initiatives, also for a few rules."
-   ],
-   "syllabus": "Initiatives (policy sets), initiative definitions and assignments"
+   ]
   },
   {
    "id": "exemptions",
-   "title": "Exclusions, exemptions and remediation",
-   "minutes": 11,
    "simple": "Sometimes a rule must not be valid somewhere. An exclusion cuts a place out of the assignment: nobody looks there. An exemption is an official exception: it is known, has a reason and an end date.\n\nRemediation is repairing: it brings old resources up to the rule.",
    "why": "One old application needs a public address until June. If you switch off the rule for everybody, the hole is in all 40 subscriptions. With an exemption it is exactly one resource, until 30 June, with the name of the person who decided.",
    "diagram": " assignment on mg-production\n   +- sub-a      checked\n   +- sub-b      checked\n   |    +- vm-old   EXEMPTION until 30 June\n   |                (visible in the report)\n   +- sub-lab    EXCLUDED\n                  (not in the report at all)",
@@ -897,13 +883,10 @@
      "Whole areas, for example a sandbox",
      "Single cases"
     ]
-   ],
-   "syllabus": "Exemptions, exclusions and remediation tasks"
+   ]
   },
   {
    "id": "compliance",
-   "title": "Compliance states and evaluation",
-   "minutes": 10,
    "simple": "Azure Policy regularly checks all resources and gives each of them a state: compliant, non-compliant, exempt and some others. From this comes a percentage.\n\nLike the yearly inspection of a car: passed, not passed, or not inspected yet.",
    "why": "A manager sees \"62% compliant\" and is shocked. You open the list and see: one single rule about tags fails for 2,000 disks. One remediation task later it is 96%. Who can read the numbers works on the right thing.",
    "diagram": " new assignment ......... starts after ~5 min\n resource changed ....... result after ~15 min\n everything ............. once every 24 hours\n you are in a hurry ..... start a scan\n          |\n          v\n Compliant | Non-compliant | Exempt | Not started",
@@ -1059,13 +1042,10 @@
     "Read the reason, not only the percentage.",
     "Sort by danger.",
     "Non-compliant does not mean switched off."
-   ],
-   "syllabus": "Compliance states, evaluation and remediation"
+   ]
   },
   {
    "id": "customdef",
-   "title": "Built-in and custom definitions",
-   "minutes": 11,
    "simple": "Microsoft delivers hundreds of finished rules. If none fits, you write your own. It is a small JSON text with a condition and an effect.\n\nLike clothes: first look in the shop, and go to the tailor only if nothing fits.",
    "why": "Your company wants: names of resource groups must begin with rg-. There is no ready rule for it. Your own policy needs about ten lines, and after that nobody has to check names by hand.",
    "diagram": " {\n   \"if\": {\n     \"allOf\": [\n       { \"field\": \"type\",\n         \"equals\": \"<type: resource groups>\" },\n       { \"field\": \"name\", \"notLike\": \"rg-*\" }\n     ]\n   },\n   \"then\": { \"effect\": \"deny\" }\n }",
@@ -1246,13 +1226,10 @@
      "Everywhere",
      "At and below its location"
     ]
-   ],
-   "syllabus": "Built-in versus custom policy definitions"
+   ]
   },
   {
    "id": "policyscope",
-   "title": "Policy scope and inheritance",
-   "minutes": 9,
    "simple": "A policy works where you assign it and everywhere below. Several assignments work at the same time. A lower one cannot weaken an upper one.\n\nLike laws: the country forbids it, and the city may be stricter, but may not allow it.",
    "why": "A team leader assigns \"all regions allowed\" to his resource group and wonders why West US is still refused. The rule from above is still valid. With policies, allowing something below does not help.",
    "diagram": " mg-contoso      allowed: northeurope, westeurope\n    |\n sub-shop        allowed: northeurope\n    |\n rg-web          allowed: all\n    |\n    v\n result in rg-web: only northeurope\n (every rule must be fulfilled)",
@@ -1418,13 +1395,10 @@
      "-",
      "Exclusion, exemption"
     ]
-   ],
-   "syllabus": "Policy scope and inheritance"
+   ]
   },
   {
    "id": "locks",
-   "title": "Resource locks",
-   "minutes": 11,
    "simple": "A lock protects against accidents. CanNotDelete: you may change it, but not delete it. ReadOnly: you may only look at it. Locks are valid for everybody, also for Owners.\n\nIt is the plastic cover over the red button. Who really wants to press it must lift the cover first.",
    "why": "Somebody cleans up on a Friday and deletes rg-network-prod instead of rg-network-test. With a lock an error message appears. Without one, 40 servers are offline.",
    "diagram": " az group delete -n rg-network-prod\n        |\n   RBAC: Owner          ok\n        |\n   Lock: CanNotDelete   STOP -> ScopeLocked\n        |\n   remove the lock on purpose first",
@@ -1613,13 +1587,10 @@
      "Possible",
      "Possible with Entra sign-in and a data role"
     ]
-   ],
-   "syllabus": "Resource locks: CanNotDelete and ReadOnly; lock inheritance and operational impact"
+   ]
   },
   {
    "id": "tags",
-   "title": "Tags",
-   "minutes": 12,
    "simple": "A tag is a label with a name and a value on a resource, for example owner = lina or costcenter = 4711. You can sort, search and calculate costs with it.\n\nLike stickers on moving boxes: kitchen, living room, Anna. Without them you open every box.",
    "why": "The bill shows 41,000 euros. The finance department asks who used it. Without tags you spend days with lists. With a cost centre on each resource, it is one click in the cost analysis.",
    "diagram": " rg-shop   costcenter=4711  env=prod\n   |\n   |  not inherited automatically!\n   v\n vm-web    (no tags)\n   |\n   |  policy \"Inherit a tag ...\" (Modify)\n   v\n vm-web    costcenter=4711",
@@ -1797,13 +1768,10 @@
      "2027-06-30",
      "Cleaning up"
     ]
-   ],
-   "syllabus": "Tags: apply, inherit, enforce and use for cost or ownership reporting"
+   ]
   },
   {
    "id": "blueprints",
-   "title": "Azure Blueprints and what replaces it",
-   "minutes": 9,
    "simple": "Azure Blueprints was a way to give a new subscription everything at once: groups, policies, roles and templates. It never left the preview. Microsoft switches it off on 31 January 2027.\n\nIt is like an old kit whose producer closes. Whoever still has it needs the new one now.",
    "why": "You will find Blueprints in old documents, courses and exam questions. If somebody suggests it for a new project, you should know why not, and what is used instead.",
    "diagram": " Before:  Blueprint = policies + roles + templates\n                            |\n Today:                     v\n   Bicep or Terraform in Git     what is created\n   Deployment stacks             managed, protected\n   Template specs                shared, with versions\n   Policy initiatives            rules",
@@ -1975,8 +1943,7 @@
      "Policy artifact",
      "Policy and initiatives"
     ]
-   ],
-   "syllabus": "Azure Blueprints as a legacy concept: understand current governance alternatives rather than treating it as the default approach"
+   ]
   }
  ],
  "case": {

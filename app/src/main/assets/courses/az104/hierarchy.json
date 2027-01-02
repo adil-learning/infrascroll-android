@@ -2,8 +2,6 @@
  "concepts": [
   {
    "id": "levels",
-   "title": "The Azure hierarchy from tenant to resource",
-   "minutes": 10,
    "simple": "Everything in Azure has a place in a tree. At the top is the tenant, then management groups, then subscriptions, then resource groups, and at the bottom the resources.\n\nCompare it with a company archive: building, floor, cabinet, folder, sheet of paper. What you write on the cabinet is valid for all folders in it.",
    "why": "With ten VMs you can keep everything in your head. With 9,000 resources in 60 subscriptions you need order: one rule at the right level instead of 9,000 settings. Roles, policies and costs all use this tree.",
    "diagram": " Tenant (contoso)\n  +- Root management group\n      +- mg-production\n      |    +- sub-shop-prod\n      |         +- rg-shop-web\n      |              +- vm-web-01\n      |              +- nsg-web\n      +- mg-test\n           +- sub-shop-test",
@@ -180,13 +178,10 @@
      "Yes",
      "Yes (most)"
     ]
-   ],
-   "syllabus": "Azure hierarchy: tenant, management group, subscription, resource group and resource"
+   ]
   },
   {
    "id": "subscription",
-   "title": "Subscriptions: billing, limits and transfer",
-   "minutes": 12,
    "simple": "A subscription is a contract drawer: everything in it appears on one bill, has common limits, and can be managed separately from others.\n\nLike an electricity contract for a flat. You can have several flats and contracts. If one flat uses too much, the others still have light.",
    "why": "A team tests 200 VMs on Friday evening and uses up the processor quota. On Saturday production cannot grow, because both are in the same subscription. With two subscriptions the test would only have harmed itself.",
    "diagram": " Billing account\n   +- sub-shop-prod   bill + quotas + access\n   +- sub-shop-test   bill + quotas + access\n           |\n           +--- both trust the same tenant",
@@ -360,13 +355,10 @@
      "Separate access",
      "External company for one application"
     ]
-   ],
-   "syllabus": "Subscription purpose, limits, billing relationship and subscription transfer considerations"
+   ]
   },
   {
    "id": "resourcegroups",
-   "title": "Resource groups",
-   "minutes": 11,
    "simple": "A resource group is a folder for things that belong together and live equally long. If you delete the folder, everything in it is deleted.\n\nLike a moving box for a room: you pack it together, carry it together, and throw it away together.",
    "why": "For a demo you need a VM. Azure also creates a disk, a network card, a public address, a network and a security group. If you later delete only the VM, parts remain and cost money. If you delete the group, everything is gone.",
    "diagram": " rg-shop-web-prod           rg-shop-data-prod\n +------------------+       +-----------------+\n | vm  nic  disk    |------>| sql database    |\n | changes weekly   |       | lives for years |\n +------------------+       +-----------------+\n   different life  = different groups",
@@ -528,13 +520,10 @@
      "Deleted together",
      "Same region"
     ]
-   ],
-   "syllabus": "Create and manage resource groups; resource placement and lifecycle"
+   ]
   },
   {
    "id": "moving",
-   "title": "Move resources",
-   "minutes": 11,
    "simple": "You can move many resources to another resource group or another subscription without turning them off. The resource keeps running. Only its address in the tree changes.\n\nIt is like moving a file to another folder: the content is the same, but every link to the old path is broken.",
    "why": "A project grew in the subscription of a colleague, and now it should go to the right one. Building everything again would take weeks. A move can take minutes, if you checked the dependencies before.",
    "diagram": " /subscriptions/A/resourceGroups/rg-old/.../vm-1\n                    |\n                    |  move (both groups are locked\n                    v   for changes, VM keeps running)\n /subscriptions/B/resourceGroups/rg-new/.../vm-1\n   new resource ID -> alerts, scripts, roles?",
@@ -708,13 +697,10 @@
      "Other tenant",
      "Move the whole subscription, or create it again"
     ]
-   ],
-   "syllabus": "Move resources between resource groups or subscriptions: constraints and dependencies"
+   ]
   },
   {
    "id": "mgmtgroups",
-   "title": "Management groups",
-   "minutes": 11,
    "simple": "Management groups are folders for subscriptions. A rule or a role on the folder is valid for all subscriptions in it, and also for those that are added later.\n\nLike the head office of a hotel chain: a fire protection rule is written once and is valid in all hotels.",
    "why": "A company has 45 subscriptions. The rule \"no public databases\" would be 45 assignments, and the 46th would be forgotten. With a management group it is one.",
    "diagram": " Tenant root group\n  +- mg-contoso            policy: allowed regions\n      +- mg-platform       network, logs, identity\n      +- mg-workloads\n      |    +- mg-prod      policy: no public IP\n      |    |    +- sub-shop-prod\n      |    +- mg-test      budget, auto-shutdown\n      |         +- sub-shop-test\n      +- mg-sandbox        loose rules, small budget",
@@ -889,13 +875,10 @@
      "Seldom useful",
      "Policies can do this"
     ]
-   ],
-   "syllabus": "Management group hierarchy and subscription organisation"
+   ]
   },
   {
    "id": "providers",
-   "title": "Resource providers and registration",
-   "minutes": 9,
    "simple": "A resource provider is the department in Azure that is responsible for a kind of resource. Microsoft.Compute makes VMs, Microsoft.Storage makes storage accounts. Before a subscription can use a department, it must be registered.\n\nLike a wholesaler: the first time, you open a customer account, and then you can order.",
    "why": "A pipeline runs for months in the test subscription. In the new production subscription it stops with \"MissingSubscriptionRegistration\". The template is correct. The subscription has just never used this service.",
    "diagram": " Your request: create a web app\n        |\n        v\n Azure Resource Manager\n        |  Microsoft.Web registered in this\n        |  subscription?\n   yes  |  no -> MissingSubscriptionRegistration\n        v\n Resource provider Microsoft.Web -> web app",
@@ -1041,13 +1024,10 @@
     "Registration once for each subscription.",
     "The error message names the provider.",
     "Prepare it when the subscription is created."
-   ],
-   "syllabus": "Resource providers and registration"
+   ]
   },
   {
    "id": "arm",
-   "title": "Azure Resource Manager and resource IDs",
-   "minutes": 11,
    "simple": "Azure Resource Manager (ARM) is the front desk of Azure. Portal, CLI, PowerShell, Bicep and Terraform all go to the same desk. It checks who you are, what you may do, what the policies say, and then passes the order on.\n\nThe resource ID is the full postal address of each resource.",
    "why": "Once you know that there is only one door, many things become clear: a policy also works in Terraform, a lock also stops the portal, and everything is in the same activity log.",
    "diagram": " Portal  CLI  PowerShell  Bicep  Terraform\n     \\     \\      |       /      /\n      v     v     v      v      v\n        management.azure.com (ARM)\n   sign-in -> RBAC -> Policy -> Lock -> log\n                     |\n                     v\n             resource provider",
@@ -1221,13 +1201,10 @@
      "Child resource",
      "/extensions/monitoring"
     ]
-   ],
-   "syllabus": "Azure Resource Manager (ARM) deployment model and resource IDs"
+   ]
   },
   {
    "id": "deployments",
-   "title": "Deployment scopes and deployment history",
-   "minutes": 11,
    "simple": "A deployment is an order to ARM with a template: \"make it look like this.\" The deployment scope says on which level: in a resource group, a subscription, a management group or the tenant. Azure writes down each order in a history.\n\nLike a building file in the town hall: you can see who ordered what and when, and whether it worked.",
    "why": "On Tuesday something in production is different. The deployment history shows: Monday, 17:12, deployment \"network-v8\", with these parameters. You do not have to ask 20 people.",
    "diagram": " deployment scope       can create, for example\n tenant ............... management groups\n management group ..... policies, roles\n subscription ......... resource groups, budgets\n resource group ....... VMs, networks, storage",
@@ -1402,8 +1379,7 @@
      "az deployment tenant create",
      "Tenant"
     ]
-   ],
-   "syllabus": "Resource deployment scopes and deployment history"
+   ]
   }
  ],
  "case": {

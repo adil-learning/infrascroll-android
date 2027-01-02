@@ -1,8 +1,11 @@
 package com.infrascroll.app.algorithm
 
+import com.infrascroll.app.model.Attempt
 import com.infrascroll.app.model.CardType
 import com.infrascroll.app.model.DailyActivity
 import com.infrascroll.app.model.LearningCard
+import com.infrascroll.app.model.Note
+import com.infrascroll.app.model.ReadPosition
 import com.infrascroll.app.model.UserProgress
 import com.infrascroll.app.model.toProgress
 import com.infrascroll.app.model.withProgress
@@ -15,6 +18,7 @@ object ProgressRules {
 
     private const val XP_PER_LEVEL = 10
     private const val XP_FOR_TRYING = 2
+    private const val KEPT_ATTEMPTS = 20
 
     fun xpFor(card: LearningCard, wasCorrect: Boolean): Int =
         if (wasCorrect) card.difficulty.level * XP_PER_LEVEL else XP_FOR_TRYING
@@ -67,6 +71,26 @@ object ProgressRules {
             completed = progress.completed + itemId,
             activity = progress.activity + (date to updatedDay)
         )
+    }
+
+    /** An empty text removes the note. */
+    fun writeNote(progress: UserProgress, itemId: String, text: String, nowMs: Long): UserProgress =
+        progress.copy(
+            notes = if (text.isBlank()) progress.notes - itemId
+            else progress.notes + (itemId to Note(text, nowMs))
+        )
+
+    fun toggleBookmark(progress: UserProgress, itemId: String): UserProgress = progress.copy(
+        bookmarks = progress.bookmarks.let { if (itemId in it) it - itemId else it + itemId }
+    )
+
+    fun recordReading(progress: UserProgress, itemId: String, position: ReadPosition): UserProgress =
+        progress.copy(lastRead = progress.lastRead + (itemId to position))
+
+    /** Keeps the newest results only, so that the file stays small. */
+    fun recordAttempt(progress: UserProgress, itemId: String, attempt: Attempt): UserProgress {
+        val attempts = (progress.attempts[itemId].orEmpty() + attempt).takeLast(KEPT_ATTEMPTS)
+        return progress.copy(attempts = progress.attempts + (itemId to attempts))
     }
 
     /** Days in a row with activity. Today still counts as open, so it can't break the streak yet. */

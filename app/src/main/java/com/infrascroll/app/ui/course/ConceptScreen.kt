@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.infrascroll.app.algorithm.LearningRules
 import com.infrascroll.app.model.Concept
+import com.infrascroll.app.model.ConceptLesson
 import com.infrascroll.app.ui.common.CodeBlock
 import com.infrascroll.app.ui.common.GradientButton
 import com.infrascroll.app.ui.common.Panel
@@ -50,6 +51,7 @@ private enum class ConceptTab(val label: String) {
 @Composable
 fun ConceptScreen(
     concept: Concept,
+    lesson: ConceptLesson,
     topicTitle: String,
     isDone: Boolean,
     nextTitle: String?,
@@ -72,10 +74,10 @@ fun ConceptScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 when (tab) {
-                    ConceptTab.LEARN -> Learn(concept)
-                    ConceptTab.LAB -> Lab(concept)
-                    ConceptTab.FIX -> Fix(concept)
-                    ConceptTab.EXAM -> Exam(concept)
+                    ConceptTab.LEARN -> Learn(concept, lesson)
+                    ConceptTab.LAB -> Lab(lesson)
+                    ConceptTab.FIX -> Fix(lesson)
+                    ConceptTab.EXAM -> Exam(lesson)
                 }
                 val following = ConceptTab.entries.getOrNull(tab.ordinal + 1)
                 GradientButton(
@@ -97,23 +99,23 @@ fun ConceptScreen(
 }
 
 @Composable
-private fun Learn(concept: Concept) {
+private fun Learn(concept: Concept, lesson: ConceptLesson) {
     PageTitle(concept.title)
     Muted("${concept.minutes} min  ·  In the syllabus: ${concept.syllabus}")
-    Text(concept.simple, style = MaterialTheme.typography.bodyLarge)
+    Text(lesson.simple, style = MaterialTheme.typography.bodyLarge)
     Heading("Why companies need it")
-    Text(concept.why, style = MaterialTheme.typography.bodyLarge)
+    Text(lesson.why, style = MaterialTheme.typography.bodyLarge)
     Heading("The picture")
-    Diagram(concept.diagram, "Diagram: ${concept.title}")
+    Diagram(lesson.diagram, "Diagram: ${concept.title}")
     Heading("Words you need")
-    Panel { concept.terms.forEach { Labelled(it.term, it.meaning) } }
+    Panel { lesson.terms.forEach { Labelled(it.term, it.meaning) } }
     Heading("How it works")
-    concept.how.forEachIndexed { index, step -> Marked("${index + 1}.", step) }
-    if (concept.compare.isNotEmpty()) {
+    lesson.how.forEachIndexed { index, step -> Marked("${index + 1}.", step) }
+    if (lesson.compare.isNotEmpty()) {
         Heading("Compare")
-        val header = concept.compare.first()
+        val header = lesson.compare.first()
         // A table is too wide for a phone, so each row becomes a panel.
-        concept.compare.drop(1).forEach { row ->
+        lesson.compare.drop(1).forEach { row ->
             Panel {
                 PanelTitle(row[0])
                 header.zip(row).drop(1).forEach { (name, value) -> Labelled(name, value) }
@@ -121,16 +123,16 @@ private fun Learn(concept: Concept) {
         }
     }
     Heading("Security and administration")
-    Text(concept.security, style = MaterialTheme.typography.bodyLarge)
+    Text(lesson.security, style = MaterialTheme.typography.bodyLarge)
     Panel {
         PanelTitle("Remember this")
-        concept.recap.forEach { Marked("✦", it) }
+        lesson.recap.forEach { Marked("✦", it) }
     }
 }
 
 @Composable
-private fun Lab(concept: Concept) {
-    val lab = concept.lab
+private fun Lab(lesson: ConceptLesson) {
+    val lab = lesson.lab
     PageTitle("Azure portal")
     Panel {
         Labelled("You need", lab.needs)
@@ -143,16 +145,16 @@ private fun Lab(concept: Concept) {
     }
     Heading("PowerShell")
     Muted("Names such as contoso or rg-web are examples. Use your own.")
-    CodeBlock(concept.powershell, canCopy = true)
+    CodeBlock(lesson.powershell, canCopy = true)
     Heading("Azure CLI")
     Muted("Written for Bash, for example Azure Cloud Shell.")
-    CodeBlock(concept.cli, canCopy = true)
+    CodeBlock(lesson.cli, canCopy = true)
 }
 
 @Composable
-private fun Fix(concept: Concept) {
+private fun Fix(lesson: ConceptLesson) {
     PageTitle("When it goes wrong")
-    concept.trouble.forEach {
+    lesson.trouble.forEach {
         Panel {
             PanelTitle(it.symptom)
             Labelled("Likely cause", it.cause)
@@ -163,20 +165,20 @@ private fun Fix(concept: Concept) {
     }
     Heading("A case from work")
     Panel {
-        Text(concept.case.need)
+        Text(lesson.case.need)
         Revealed("Show a good solution") {
-            Labelled("Solution", concept.case.design)
-            Labelled("Why", concept.case.reasoning)
+            Labelled("Solution", lesson.case.design)
+            Labelled("Why", lesson.case.reasoning)
         }
     }
 }
 
 @Composable
-private fun Exam(concept: Concept) {
+private fun Exam(lesson: ConceptLesson) {
     PageTitle("For the exam")
-    Panel { concept.exam.forEach { Marked("!", it) } }
+    Panel { lesson.exam.forEach { Marked("!", it) } }
     Heading("Questions")
-    concept.quiz.forEachIndexed { index, question ->
+    lesson.quiz.forEachIndexed { index, question ->
         var chosen by rememberSaveable(question.question) { mutableStateOf<Int?>(null) }
         QuestionPanel("${index + 1}. ${question.question}", question, chosen) { chosen = it }
     }

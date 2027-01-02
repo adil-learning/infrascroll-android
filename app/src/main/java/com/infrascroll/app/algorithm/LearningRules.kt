@@ -1,6 +1,7 @@
 package com.infrascroll.app.algorithm
 
 import com.infrascroll.app.model.Concept
+import com.infrascroll.app.model.ConceptLesson
 import com.infrascroll.app.model.Drill
 import com.infrascroll.app.model.LearningPath
 import com.infrascroll.app.model.Lesson
@@ -63,8 +64,8 @@ object LearningRules {
         share(concepts.map { it.progressId }, completed)
 
     /** One question from each concept, in random order. */
-    fun test(concepts: List<Concept>, random: Random): List<Pair<Concept, Question>> =
-        concepts.shuffled(random).map { it to it.quiz.random(random) }
+    fun test(lessons: List<ConceptLesson>, random: Random): List<Pair<ConceptLesson, Question>> =
+        lessons.shuffled(random).map { it to it.quiz.random(random) }
 
     fun isPassed(right: Int, questions: Int): Boolean = right * 100 >= questions * 80
 

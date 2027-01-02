@@ -7,9 +7,11 @@ import com.infrascroll.app.data.CourseJson
 import com.infrascroll.app.data.CurriculumJson
 import com.infrascroll.app.data.CurriculumSource
 import com.infrascroll.app.data.ProgressJson
+import com.infrascroll.app.model.CourseTopic
 import com.infrascroll.app.model.Level
 import com.infrascroll.app.model.UserProgress
 import com.infrascroll.app.ui.InfraUiState
+import com.infrascroll.app.ui.parentOf
 import java.io.File
 import java.net.URI
 import java.time.LocalDate
@@ -28,10 +30,11 @@ class CurriculumTest {
     private val paths = CurriculumJson.parsePaths(File("src/main/assets/roadmaps.json").readText())
     /** The full roadmap. It comes first, so it is the default. */
     private val path = paths.first()
-    private val course = File("src/main/assets/az104").let { folder ->
-        CourseJson.parse(File(folder, "course.json").readText()) { File(folder, "$it.json").readText() }
-    }
-    private val curriculum = CurriculumSource.build(topics, paths, course)
+    private val coursesFolder = File("src/main/assets/courses")
+    private val courses = coursesFolder.listFiles()!!
+        .map { CourseJson.parseOutline(File(it, "course.json").readText()) }
+    private val course = courses.single()
+    private val curriculum = CurriculumSource.build(topics, paths, courses)
     private val azure = curriculum.topic("azure")!!
     private val today = LocalDate.of(2027, 1, 2)
 
@@ -39,6 +42,9 @@ class CurriculumTest {
         (topic.lessons.map { it.id } + topic.labs.map { it.id } + topic.scenarios.map { it.id })
             .map(topic::progressId)
     }
+
+    private fun lessonsOf(topic: CourseTopic) =
+        CourseJson.parseLessons(File(coursesFolder, "${topic.courseId}/${topic.id}.json").readText())
 
     private fun assertUnique(what: String, ids: List<String>) {
         val repeated = ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
@@ -207,20 +213,22 @@ class CurriculumTest {
         assertEquals(listOf(10, 10, 8, 11, 7), course.modules[0].topics.map { it.concepts.size })
         course.topics.filter { it.id != null }.forEach { topic ->
             assertEquals(topic.title, topic.points, topic.concepts.map { it.syllabus })
-            assertTrue(topic.title, topic.case!!.solution.isNotEmpty())
+            // The outline and the file with the lessons must list the same concepts.
+            assertEquals(topic.title, topic.concepts.map { it.id }, lessonsOf(topic).lessons.map { it.conceptId })
+            assertTrue(topic.title, lessonsOf(topic).case.solution.isNotEmpty())
         }
         assertUnique("course pages", course.concepts.map { it.id } + course.topics.mapNotNull { it.id })
     }
 
     @Test
     fun `every concept is a complete lesson`() {
-        course.concepts.forEach { concept ->
+        course.topics.filter { it.id != null }.flatMap { lessonsOf(it).lessons }.forEach { concept ->
             val texts = with(concept) { listOf(simple, why, diagram, security, powershell, cli, case.design) }
-            texts.forEach { assertTrue(concept.id, it.length > 30) }
-            assertTrue(concept.id, concept.lab.steps.size >= 4 && concept.how.size >= 3)
-            assertTrue(concept.id, concept.terms.size >= 3 && concept.trouble.size >= 3)
-            assertTrue(concept.id, concept.compare.all { it.size == concept.compare[0].size })
-            assertEquals(concept.id, 5, concept.quiz.size)
+            texts.forEach { assertTrue(concept.conceptId, it.length > 30) }
+            assertTrue(concept.conceptId, concept.lab.steps.size >= 4 && concept.how.size >= 3)
+            assertTrue(concept.conceptId, concept.terms.size >= 3 && concept.trouble.size >= 3)
+            assertTrue(concept.conceptId, concept.compare.all { it.size == concept.compare[0].size })
+            assertEquals(concept.conceptId, 5, concept.quiz.size)
             concept.quiz.forEach {
                 assertEquals(it.question, 4, it.options.toSet().size)
                 assertTrue(it.question, it.correct in it.options.indices && it.why.isNotEmpty())
@@ -228,12 +236,42 @@ class CurriculumTest {
         }
     }
 
+    /** Ticks, notes and scores on the phone hang on these ids. New ones may be added to the list. */
+    @Test
+    fun `no id that a phone may have saved has disappeared`() {
+        val ids = topics.flatMap { it.progressIds } + paths.flatMap { it.weeks }.flatMap { it.progressIds } +
+            courses.flatMap { it.concepts }.map { it.progressId } +
+            courses.flatMap { it.topics }.filter { it.id != null }.map { it.testId }
+        val saved = File("src/test/resources/saved-ids.txt").readLines()
+
+        assertEquals(601, saved.size)
+        assertEquals(emptyList<String>(), saved - ids.toSet())
+    }
+
+    @Test
+    fun `a course has its own folder and no name that another page uses`() {
+        courses.forEach { assertTrue(it.id, File(coursesFolder, it.id).isDirectory) }
+        assertUnique("page names", courses.map { it.id } + topics.map { it.id } + "path")
+    }
+
+    @Test
+    fun `back leads from a concept and its test to the topic`() {
+        fun back(path: String) = parentOf(path, courses)
+
+        assertEquals("az104/topic/entra", back("az104/concept/tenant"))
+        assertEquals("az104/topic/rbac", back("az104/test/rbac"))
+        assertEquals("az104", back("az104/topic/rbac"))
+        assertEquals("", back("az104"))
+        assertEquals("azure", back("azure/lesson/identity"))
+        assertEquals("path", back("path/week/3"))
+    }
+
     @Test
     fun `a course test asks about each concept once, and 80 percent passes`() {
         val topic = course.topics.first()
-        val test = LearningRules.test(topic.concepts, Random(1))
+        val test = LearningRules.test(lessonsOf(topic).lessons, Random(1))
 
-        assertEquals(topic.concepts.toSet(), test.map { it.first }.toSet())
+        assertEquals(topic.concepts.map { it.id }.toSet(), test.map { it.first.conceptId }.toSet())
         assertTrue(test.all { (concept, question) -> question in concept.quiz })
         assertTrue(LearningRules.isPassed(8, 10))
         assertFalse(LearningRules.isPassed(5, 7))

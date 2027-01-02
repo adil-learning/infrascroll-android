@@ -2,8 +2,6 @@
  "concepts": [
   {
    "id": "authn",
-   "title": "Authentication, authorisation, and two kinds of roles",
-   "minutes": 12,
    "simple": "Authentication asks: who are you? Authorisation asks: what may you do? First you show your passport, then somebody looks at whether your name is on the list for this room.\n\nAzure has two separate lists. Microsoft Entra roles are about people and the directory. Azure roles are about resources such as VMs and storage. A key from one list does not open doors on the other.",
    "why": "A new colleague is Global Administrator and cannot start a VM. Another one is Owner of the subscription and cannot reset a password. Both open tickets. If you know the two lists, you solve this in a minute, and nobody gets too much power out of helplessness.",
    "diagram": "              sign-in (authentication)\n                       |\n        +--------------+--------------+\n        v                             v\n  Entra roles                    Azure roles\n  users, groups, licences        VMs, networks, storage\n  scope: tenant or AU            scope: management group\n                                 ... down to a resource",
@@ -187,13 +185,10 @@
      "Need P1",
      "No extra licence"
     ]
-   ],
-   "syllabus": "Authentication versus authorisation; Microsoft Entra roles versus Azure RBAC roles"
+   ]
   },
   {
    "id": "definition",
-   "title": "Inside a role: actions and data actions",
-   "minutes": 12,
    "simple": "A role definition is a list of permissions with a name. It says what is allowed, what is taken out of it again, and where the role may be used.\n\nIt is like a job description: \"May manage all machines in the hall, except selling them.\"",
    "why": "A backup team gets the role Contributor for storage and still cannot read files with their own account. Others want to forbid something with notActions, and the person can still do it. Both are surprised because they never looked into a role.",
    "diagram": " Role definition\n +- Actions        control plane: manage the resource\n |    - NotActions      minus these\n +- DataActions    data plane: read or write the content\n |    - NotDataActions  minus these\n +- AssignableScopes    where it may be assigned\n\n allowed = Actions - NotActions",
@@ -366,13 +361,10 @@
      "Control",
      "Microsoft.Compute/virtualMachines/restart/action"
     ]
-   ],
-   "syllabus": "Role definition: actions, notActions, dataActions and notDataActions"
+   ]
   },
   {
    "id": "assignment",
-   "title": "Role assignment: who, what and where",
-   "minutes": 12,
    "simple": "A role assignment joins three things: who (a person, a group or an identity), what (the role) and where (the scope). Only all three together give access.\n\nIt is like a sentence: \"The web team | may manage | the resource group rg-web.\"",
    "why": "Most access problems are a mistake in one of the three parts: the wrong person, the wrong role or the wrong place. If you read each assignment as a sentence, you find the mistake quickly.",
    "diagram": "   WHO             WHAT            WHERE\n sg-web-ops  +  Contributor  +  rg-web\n principal      definition      scope\n       \\            |           /\n        +---- role assignment -+",
@@ -521,13 +513,10 @@
     "Wait up to ten minutes, and sign in again.",
     "Who and where cannot be changed afterwards.",
     "Assign to groups and write a description."
-   ],
-   "syllabus": "Role assignment: security principal, role definition and scope"
+   ]
   },
   {
    "id": "builtin",
-   "title": "The built-in roles you must know",
-   "minutes": 12,
    "simple": "Azure comes with hundreds of ready-made roles. Four of them are the base: Owner (everything), Contributor (everything except giving access), Reader (only looking) and User Access Administrator (only giving access).\n\nThink of a house: the Owner has all keys and can copy them. The Contributor can change the furniture. The Reader looks through the window. The User Access Administrator only copies keys.",
    "why": "In many companies half of the people are Owner, \"because it works then\". When one of these accounts is stolen, everything is open. There is nearly always a smaller role that is enough.",
    "diagram": " power\n   ^   Owner = Contributor + giving access\n   |   Contributor    create, change, delete\n   |   VM Contributor only VMs\n   |   Reader         only look\n   +---------------------------------------->\n       User Access Administrator: only access",
@@ -709,13 +698,10 @@
      "No",
      "No"
     ]
-   ],
-   "syllabus": "Built-in roles: Owner, Contributor, Reader, User Access Administrator and common resource-specific roles"
+   ]
   },
   {
    "id": "scopes",
-   "title": "Scopes: where a role is valid",
-   "minutes": 10,
    "simple": "The scope is the place where a role is valid. There are four levels: management group, subscription, resource group and resource. A role on a level is valid for everything below.\n\nIt is like keys in a hotel: one for the whole chain, one for a hotel, one for a floor, one for a room.",
    "why": "A developer gets Contributor \"only for the test database\", but somebody assigns it at the subscription. Three weeks later production is changed by mistake. The role was right, and the place was wrong.",
    "diagram": " /providers/Microsoft.Management/managementGroups/mg-prod\n   |\n   +- /subscriptions/<id>\n        |\n        +- .../resourceGroups/rg-web\n             |\n             +- .../providers/Microsoft.Compute/\n                    virtualMachines/vm-web-01\n wide  --------------------------------->  narrow",
@@ -874,13 +860,10 @@
      "Resource",
      "One identity that may read one Key Vault"
     ]
-   ],
-   "syllabus": "Management group, subscription, resource group and resource scopes"
+   ]
   },
   {
    "id": "effective",
-   "title": "Inheritance and effective permissions",
-   "minutes": 11,
    "simple": "Effective permissions are what a person can really do at one place, after everything is added together: own assignments, assignments of their groups, and all levels above.\n\nIt is like your money: what counts is the sum of all accounts, not the one in front of you.",
    "why": "\"I removed the role, and he can still delete the VM!\" This sentence comes up in each audit. There was a second assignment: through a group, or from the level above. Who looks at only one list sees only a part.",
    "diagram": " mg-company    sg-security: Security Reader\n   |\n sub-prod      Lina: Reader\n   |\n rg-web        sg-web-ops (Lina is in it): Contributor\n   |\n vm-web-01     effective for Lina:\n               Reader + Contributor = Contributor",
@@ -1025,13 +1008,10 @@
     "Inherited roles are changed above.",
     "Check access shows the sum.",
     "Keys go past the roles."
-   ],
-   "syllabus": "Role inheritance and effective permissions"
+   ]
   },
   {
    "id": "leastpriv",
-   "title": "Least privilege and separation of duties",
-   "minutes": 11,
    "simple": "Least privilege means: as little access as possible, for as short a time as possible, at as small a place as possible. Separation of duties means: one person alone cannot do something dangerous from start to end.\n\nIn a bank the cashier cannot open the vault alone. That protects the bank, and also the cashier.",
    "why": "Most large incidents are not caused by a genius, but by a normal account with too many rights: an employee opens a bad attachment, or types a command in the wrong window. Small rights turn a disaster into an annoying morning.",
    "diagram": " Too much:  person ---- Owner (always) ----> production\n\n Better:    person ---- Reader (always) ---> production\n               |\n               +-- asks with PIM --> Contributor, 2 hours\n                        ^\n                  approved by a colleague",
@@ -1200,13 +1180,10 @@
      "One person builds and approves",
      "Pull request with a second person"
     ]
-   ],
-   "syllabus": "Least privilege and separation of duties"
+   ]
   },
   {
    "id": "principals",
-   "title": "Users, groups, service principals and managed identities",
-   "minutes": 12,
    "simple": "Not only people need access. Scripts, applications and VMs need it too. For them there are service principals and managed identities.\n\nA service principal is an employee card for a program, with a password or certificate that you must look after. A managed identity is the same, but Azure itself keeps the secret and changes it. You never see it.",
    "why": "An application reads from a storage account. In the source code there is the key. The code goes to GitHub, and two hours later strangers have the data. With a managed identity there is nothing in the code that could be stolen.",
    "diagram": " App on a VM                     Storage account\n     |  1. \"I need a token\"          ^\n     v                               |\n 169.254.169.254 (only inside)       | 3. call with token\n     |  2. token from Entra ID       |\n     +-------------------------------+\n   no password in the code",
@@ -1393,13 +1370,10 @@
      "One app, one job",
      "Many equal VMs, prepared rights"
     ]
-   ],
-   "syllabus": "Assigning roles to users, groups, service principals and managed identities"
+   ]
   },
   {
    "id": "customroles",
-   "title": "Custom roles",
-   "minutes": 12,
    "simple": "If no built-in role fits, you write your own. A custom role is a small JSON file with a name, the allowed actions and the places where it may be used.\n\nIt is like a key cut to order. It is exact, but you have to look after it yourself.",
    "why": "The night shift must restart VMs, but not delete them and not change the network. Virtual Machine Contributor allows too much, and Reader too little. A role with four actions is exactly right.",
    "diagram": " {\n   \"Name\": \"VM Restart Operator\",\n   \"Actions\": [\n     \".../virtualMachines/read\",\n     \".../virtualMachines/start/action\",\n     \".../virtualMachines/restart/action\",\n     \".../virtualMachines/deallocate/action\"\n   ],\n   \"AssignableScopes\": [ \"/subscriptions/<id>\" ]\n }",
@@ -1545,13 +1519,10 @@
     "List the allowed actions, without *.",
     "Test what must fail as well.",
     "Delete assignments before the role."
-   ],
-   "syllabus": "Custom roles: when to use them and how to define and assign them"
+   ]
   },
   {
    "id": "rbactrouble",
-   "title": "Troubleshoot access",
-   "minutes": 12,
    "simple": "If somebody gets \"access denied\", you check the same four things each time: the right person, the right role, the right place, and enough time since the change.\n\nLike a doctor, you first ask the same short questions and only then look for rare illnesses.",
    "why": "Access problems cost many hours, because people try things: a second role, Contributor for a moment, in the end Owner. The problem is gone, and a security hole stays. With a fixed order you find the cause in a few minutes.",
    "diagram": " \"AuthorizationFailed\"\n      |\n 1. Who? right account, right tenant?\n      |\n 2. What? action in the message -> in the role?\n      |\n 3. Where? scope in the message -> assignment above it?\n      |\n 4. When? changed less than 10 minutes ago?\n      |\n 5. Something else? deny, policy, lock, firewall",
@@ -1738,8 +1709,7 @@
      "Firewall of the storage account",
      "Storage or network team"
     ]
-   ],
-   "syllabus": "Troubleshoot missing access, deny assignments, propagation delays and scope mistakes"
+   ]
   }
  ],
  "case": {

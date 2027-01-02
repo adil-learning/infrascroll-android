@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.infrascroll.app.algorithm.LearningRules
 import com.infrascroll.app.model.CourseTopic
 import com.infrascroll.app.model.Question
+import com.infrascroll.app.model.TopicLessons
 import com.infrascroll.app.ui.common.GradientBar
 import com.infrascroll.app.ui.common.GradientButton
 import com.infrascroll.app.ui.common.Panel
@@ -34,10 +35,10 @@ import kotlin.random.Random
 
 /** One question from each concept of the topic, in a new mix each time. */
 @Composable
-fun TestScreen(topic: CourseTopic, onBack: () -> Unit, onPassed: () -> Unit) {
+fun TestScreen(topic: CourseTopic, lessons: TopicLessons, onBack: () -> Unit, onPassed: () -> Unit) {
     var seed by rememberSaveable { mutableIntStateOf(Random.nextInt()) }
     key(seed) {
-        val questions = remember { LearningRules.test(topic.concepts, Random(seed)) }
+        val questions = remember { LearningRules.test(lessons.lessons, Random(seed)) }
         var position by rememberSaveable { mutableIntStateOf(0) }
         var right by rememberSaveable { mutableIntStateOf(0) }
         var chosen by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -65,14 +66,14 @@ fun TestScreen(topic: CourseTopic, onBack: () -> Unit, onPassed: () -> Unit) {
                         )
                         GradientButton("Try a new mix", courseStyle.brush, { seed = Random.nextInt() })
                     } else {
-                        val (concept, question) = current
+                        val (lesson, question) = current
                         Muted("Question ${position + 1} of ${questions.size}")
                         QuestionPanel(question.question, question, chosen) {
                             chosen = it
                             if (it == question.correct) right++
                         }
                         if (chosen != null) {
-                            Muted("This was about: ${concept.title}")
+                            Muted("This was about: ${topic.concepts.first { it.id == lesson.conceptId }.title}")
                             GradientButton(
                                 if (position == questions.lastIndex) "Show my result" else "Next question",
                                 courseStyle.brush,
