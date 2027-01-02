@@ -298,7 +298,7 @@ class CurriculumTest {
     @Test
     fun `a course has its own folder and no name that another page uses`() {
         courses.forEach { assertTrue(it.id, File(coursesFolder, it.id).isDirectory) }
-        assertUnique("page names", courses.map { it.id } + topics.map { it.id } + "path")
+        assertUnique("page names", courses.map { it.id } + topics.map { it.id } + "path" + "documents")
     }
 
     @Test

@@ -47,6 +47,7 @@ import com.infrascroll.app.model.feedFilter
 import com.infrascroll.app.ui.course.ConceptScreen
 import com.infrascroll.app.ui.course.CourseScreen
 import com.infrascroll.app.ui.course.CourseTopicScreen
+import com.infrascroll.app.ui.course.DocumentScreen
 import com.infrascroll.app.ui.course.LocalCourseStyle
 import com.infrascroll.app.ui.course.OutlineScreen
 import com.infrascroll.app.ui.course.TestScreen
@@ -82,6 +83,7 @@ private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
  */
 private const val PLAN = "path"
 private const val CHOOSE = "path/choose"
+private const val DOCUMENTS = "documents"
 
 internal fun parentOf(path: String, courses: List<Course>): String {
     val parts = path.split('/')
@@ -211,6 +213,22 @@ fun InfraApp(viewModel: InfraViewModel) {
                     }
                     return@AnimatedContent
                 }
+                if (shownPath == DOCUMENTS) {
+                    pages.SaveableStateProvider(shownPath) {
+                        DocumentScreen(
+                            courses = state.courses,
+                            documents = state.documents,
+                            import = state.import,
+                            onBack = ::goBack,
+                            onPick = viewModel::openDocument,
+                            onChooseCourse = viewModel::chooseImportCourse,
+                            onConfirm = viewModel::confirmImport,
+                            onCancel = viewModel::cancelImport,
+                            onRemove = viewModel::removeDocument
+                        )
+                    }
+                    return@AnimatedContent
+                }
                 val course = state.courses.find { it.id == parts[0] }
                 if (course != null) {
                     pages.SaveableStateProvider(shownPath) {
@@ -248,6 +266,10 @@ fun InfraApp(viewModel: InfraViewModel) {
                                 },
                                 onOpenWeek = { path = "$PLAN/week/$it" },
                                 onOpenCourse = { path = it },
+                                onOpenDocuments = {
+                                    viewModel.cancelImport()
+                                    path = DOCUMENTS
+                                },
                                 onOpenTopic = { openTopic(it, TopicSection.LESSONS) },
                                 onOpenLesson = { topicId, lessonId ->
                                     section = TopicSection.LESSONS
@@ -386,7 +408,15 @@ private fun CoursePage(
     val onNext = { if (next == null) onBack() else onOpen("${course.id}/concept/${next.id}") }
     if (concept != null && concept.status != ConceptStatus.READY) {
         OutlineScreen(
-            concept, state.topics, topic.title, state.completed, next?.title, onBack, onOpenLesson, onNext
+            concept = concept,
+            topics = state.topics,
+            topicTitle = topic.title,
+            completed = state.completed,
+            nextTitle = next?.title,
+            onBack = onBack,
+            onOpenLesson = onOpenLesson,
+            onComplete = { onComplete(concept.progressId, LearningRules.CONCEPT_XP) },
+            onNext = onNext
         )
         return
     }

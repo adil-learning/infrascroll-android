@@ -128,6 +128,7 @@ private fun Learn(concept: Concept, lesson: ConceptLesson) {
         PanelTitle("Remember this")
         lesson.recap.forEach { Marked("✦", it) }
     }
+    ImportedLesson(concept)
 }
 
 @Composable

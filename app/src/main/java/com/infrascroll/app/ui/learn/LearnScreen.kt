@@ -54,6 +54,7 @@ fun LearnScreen(
     onChoosePath: () -> Unit,
     onOpenWeek: (number: Int) -> Unit,
     onOpenCourse: (courseId: String) -> Unit,
+    onOpenDocuments: () -> Unit,
     onOpenTopic: (topicId: String) -> Unit,
     onOpenLesson: (topicId: String, lessonId: String) -> Unit
 ) {
@@ -78,6 +79,9 @@ fun LearnScreen(
         item(span = fullWidth) { SectionTitle("Learning paths") }
         items(state.courses, key = { "course/${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { course ->
             CourseCard(course, state.completed) { onOpenCourse(course.id) }
+        }
+        item(span = fullWidth) {
+            TextButton(onClick = onOpenDocuments) { Text("Import or update from a Word file") }
         }
         item(span = fullWidth) { SectionTitle("Topics") }
         items(state.topics, key = { it.id }) { topic ->
