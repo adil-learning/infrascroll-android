@@ -23,6 +23,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import com.infrascroll.app.R
 import com.infrascroll.app.algorithm.LearningRules
 import com.infrascroll.app.data.CurriculumSource
+import com.infrascroll.app.model.ConceptStatus
 import com.infrascroll.app.model.Course
 import com.infrascroll.app.model.CourseTopic
 import com.infrascroll.app.model.TopicLessons
@@ -45,6 +47,8 @@ import com.infrascroll.app.model.feedFilter
 import com.infrascroll.app.ui.course.ConceptScreen
 import com.infrascroll.app.ui.course.CourseScreen
 import com.infrascroll.app.ui.course.CourseTopicScreen
+import com.infrascroll.app.ui.course.LocalCourseStyle
+import com.infrascroll.app.ui.course.OutlineScreen
 import com.infrascroll.app.ui.course.TestScreen
 import com.infrascroll.app.ui.feed.FeedScreen
 import com.infrascroll.app.ui.interview.InterviewScreen
@@ -59,6 +63,7 @@ import com.infrascroll.app.ui.path.PathScreen
 import com.infrascroll.app.ui.path.RoadmapsScreen
 import com.infrascroll.app.ui.path.WeekScreen
 import com.infrascroll.app.ui.progress.ProgressScreen
+import com.infrascroll.app.ui.theme.topicStyle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -102,12 +107,19 @@ fun InfraApp(viewModel: InfraViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.LEARN) }
     var path by rememberSaveable { mutableStateOf("") }
     var section by rememberSaveable { mutableStateOf(TopicSection.LESSONS) }
-    // The week from which a lesson or lab was opened, so that back returns to it.
+    // The week or concept from which a lesson or lab was opened, so that back returns to it.
     var openedFrom by rememberSaveable { mutableStateOf("") }
+    // The same for a topic that was opened from a learning path.
+    var topicOpenedFrom by rememberSaveable { mutableStateOf("") }
     // Remembers scroll positions while another page is open.
     val pages = rememberSaveableStateHolder()
 
     fun goBack() {
+        if (topicOpenedFrom.isNotEmpty() && '/' !in path) {
+            path = topicOpenedFrom
+            topicOpenedFrom = ""
+            return
+        }
         path = openedFrom.ifEmpty { parentOf(path, state.courses) }
         openedFrom = ""
     }
@@ -202,7 +214,24 @@ fun InfraApp(viewModel: InfraViewModel) {
                 val course = state.courses.find { it.id == parts[0] }
                 if (course != null) {
                     pages.SaveableStateProvider(shownPath) {
-                        CoursePage(course, parts, state, ::goBack, { path = it }, viewModel::completeItem)
+                        CompositionLocalProvider(LocalCourseStyle provides topicStyle(course.styleTopic)) {
+                            CoursePage(
+                                course = course,
+                                parts = parts,
+                                state = state,
+                                onBack = ::goBack,
+                                onOpen = { path = it },
+                                onOpenLesson = { id ->
+                                    openedFrom = shownPath
+                                    path = id.replace("/", "/lesson/")
+                                },
+                                onOpenSkill = {
+                                    topicOpenedFrom = shownPath
+                                    openTopic(it, TopicSection.LABS)
+                                },
+                                onComplete = viewModel::completeItem
+                            )
+                        }
                     }
                     return@AnimatedContent
                 }
@@ -248,15 +277,20 @@ fun InfraApp(viewModel: InfraViewModel) {
                     when (parts.getOrNull(1)) {
                         "lesson" -> topic.lessons.find { it.id == itemId }?.let { lesson ->
                             val week = state.path.weeks.find { openedFrom == "$PLAN/week/${it.number}" }
-                            val lessons = week?.items?.mapNotNull { LearningRules.lesson(state.topics, it) }
-                                ?: topic.lessons.map { topic to it }
+                            val concept = state.courses.flatMap { it.concepts }
+                                .find { openedFrom == "${it.courseId}/concept/${it.id}" }
+                            val lessons = when {
+                                week != null -> week.items.mapNotNull { LearningRules.lesson(state.topics, it) }
+                                concept != null -> emptyList()
+                                else -> topic.lessons.map { topic to it }
+                            }
                             val next = lessons.getOrNull(lessons.indexOf(topic to lesson) + 1)
                             LessonScreen(
                                 topic = topic,
                                 lesson = lesson,
                                 isDone = isDone(lesson.id),
                                 nextTitle = next?.second?.title,
-                                backTitle = if (week == null) topic.title else week.label,
+                                backTitle = week?.label ?: concept?.title ?: topic.title,
                                 onBack = ::goBack,
                                 onComplete = {
                                     viewModel.completeItem(
@@ -316,6 +350,7 @@ fun InfraApp(viewModel: InfraViewModel) {
                             onPractise = {
                                 viewModel.selectFilter(topic.feedFilter)
                                 tab = Tab.FEED
+                                topicOpenedFrom = ""
                                 path = ""
                             }
                         )
@@ -334,43 +369,50 @@ private fun CoursePage(
     state: InfraUiState,
     onBack: () -> Unit,
     onOpen: (path: String) -> Unit,
+    onOpenLesson: (progressId: String) -> Unit,
+    onOpenSkill: (topicId: String) -> Unit,
     onComplete: (progressId: String, xp: Int) -> Unit
 ) {
     val kind = parts.getOrNull(1)
     val id = parts.getOrNull(2).orEmpty()
     val topic = if (kind == "concept") course.topicOf(id) else course.topics.find { it.id == id }
     if (topic == null) {
-        CourseScreen(course, state.completed, onBack) { onOpen("${course.id}/topic/$it") }
+        CourseScreen(course, state.completed, onBack, { onOpen("${course.id}/topic/$it") }, onOpenSkill)
         return
     }
-    val lessons = lessonsOf(topic)
-    if (lessons == null) {
+    val position = topic.concepts.indexOfFirst { it.id == id }
+    val concept = topic.concepts.getOrNull(position)
+    val next = topic.concepts.getOrNull(position + 1)
+    val onNext = { if (next == null) onBack() else onOpen("${course.id}/concept/${next.id}") }
+    if (concept != null && concept.status != ConceptStatus.READY) {
+        OutlineScreen(
+            concept, state.topics, topic.title, state.completed, next?.title, onBack, onOpenLesson, onNext
+        )
+        return
+    }
+    val lessons = if (topic.hasLessons) lessonsOf(topic) else null
+    if (lessons == null && topic.hasLessons) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         return
     }
-    when (kind) {
-        "concept" -> {
-            val position = topic.concepts.indexOfFirst { it.id == id }
-            val concept = topic.concepts[position]
-            val next = topic.concepts.getOrNull(position + 1)
-            ConceptScreen(
-                concept = concept,
-                lesson = lessons.lesson(id),
-                topicTitle = topic.title,
-                isDone = concept.progressId in state.completed,
-                nextTitle = next?.title,
-                onBack = onBack,
-                onComplete = { onComplete(concept.progressId, LearningRules.CONCEPT_XP) },
-                onNext = { if (next == null) onBack() else onOpen("${course.id}/concept/${next.id}") }
-            )
-        }
-        "test" -> TestScreen(topic, lessons, onBack) {
+    when {
+        concept != null && lessons != null -> ConceptScreen(
+            concept = concept,
+            lesson = lessons.lesson(id),
+            topicTitle = topic.title,
+            isDone = concept.progressId in state.completed,
+            nextTitle = next?.title,
+            onBack = onBack,
+            onComplete = { onComplete(concept.progressId, LearningRules.CONCEPT_XP) },
+            onNext = onNext
+        )
+        kind == "test" && lessons != null -> TestScreen(topic, lessons, onBack) {
             onComplete(topic.testId, LearningRules.TEST_XP)
         }
         else -> CourseTopicScreen(
             topic = topic,
-            case = lessons.case,
-            moduleNumber = course.modules.first { topic in it.topics }.number,
+            case = lessons?.case,
+            moduleTitle = course.moduleOf(topic).title,
             completed = state.completed,
             onBack = onBack,
             onOpenConcept = { onOpen("${course.id}/concept/$it") },

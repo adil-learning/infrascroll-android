@@ -1,0 +1,334 @@
+{
+ "id": "gethired",
+ "order": 3,
+ "title": "Get Hired",
+ "unit": "",
+ "styleTopic": "career",
+ "about": "Role, CV, portfolio, interviews and job search.",
+ "modules": [
+  {
+   "number": 1,
+   "title": "Career and interview readiness",
+   "topicId": "career",
+   "weight": "",
+   "goal": "Show what you can do, and turn your operations experience into a DevOps job.",
+   "checklist": [
+    "My CV and LinkedIn profile fit one target role.",
+    "Three projects in my portfolio have a README, a diagram and test results.",
+    "I have eight true stories in the STAR form.",
+    "I track every application in a list.",
+    "I did a mock interview aloud and improved my weak answers."
+   ],
+   "topics": [
+    {
+     "id": "career-role-targeting-positioning",
+     "title": "Role targeting and positioning",
+     "angle": "",
+     "bullets": [
+      "DevOps Engineer, Cloud Engineer, Platform Engineer, SRE and DevSecOps role differences",
+      "Map current experience to job descriptions and skill gaps",
+      "Choose a realistic target role and seniority level",
+      "Build a skills matrix: evidence, confidence and next action",
+      "Translate infrastructure/operations experience into cloud and automation outcomes"
+     ],
+     "concepts": [
+      {
+       "id": "career-devops-engineer-cloud-engineer",
+       "title": "DevOps Engineer, Cloud Engineer, Platform Engineer, SRE and DevSecOps role differences",
+       "covers": [
+        "career/market"
+       ]
+      },
+      {
+       "id": "career-map-current-experience-job",
+       "title": "Map current experience to job descriptions and skill gaps",
+       "covers": [
+        "career/market",
+        "career/experience"
+       ]
+      },
+      {
+       "id": "career-choose-realistic-target-role",
+       "title": "Choose a realistic target role and seniority level",
+       "related": [
+        "career/market"
+       ]
+      },
+      {
+       "id": "career-build-skills-matrix-evidence",
+       "title": "Build a skills matrix: evidence, confidence and next action"
+      },
+      {
+       "id": "career-translate-infrastructure-operations-experience",
+       "title": "Translate infrastructure/operations experience into cloud and automation outcomes",
+       "covers": [
+        "career/experience"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "career-cv-professional-profile",
+     "title": "CV and professional profile",
+     "angle": "",
+     "bullets": [
+      "ATS-friendly CV structure and keyword alignment",
+      "Achievement statements using action, scope and measurable result",
+      "Project descriptions with architecture, tools and outcomes",
+      "LinkedIn headline, About section and skills",
+      "Avoid unsupported claims and keyword stuffing"
+     ],
+     "concepts": [
+      {
+       "id": "career-ats-friendly-cv-structure",
+       "title": "ATS-friendly CV structure and keyword alignment",
+       "related": [
+        "career/cv"
+       ]
+      },
+      {
+       "id": "career-achievement-statements-action-scope",
+       "title": "Achievement statements using action, scope and measurable result",
+       "covers": [
+        "career/cv",
+        "career/experience"
+       ]
+      },
+      {
+       "id": "career-project-descriptions-architecture-tools",
+       "title": "Project descriptions with architecture, tools and outcomes",
+       "covers": [
+        "career/cv",
+        "career/portfolio"
+       ]
+      },
+      {
+       "id": "career-linkedin-headline-about-section",
+       "title": "LinkedIn headline, About section and skills",
+       "covers": [
+        "career/cv"
+       ]
+      },
+      {
+       "id": "career-avoid-unsupported-claims-keyword",
+       "title": "Avoid unsupported claims and keyword stuffing",
+       "covers": [
+        "career/experience",
+        "career/cv"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "career-portfolio-practical-evidence",
+     "title": "Portfolio and practical evidence",
+     "angle": "",
+     "bullets": [
+      "Build demonstrable projects with README and architecture diagrams",
+      "Document decisions, trade-offs, tests and troubleshooting",
+      "Publish safe code without secrets or employer information",
+      "Create Terraform, CI/CD, container and monitoring demonstrations",
+      "Prepare a concise project walkthrough"
+     ],
+     "concepts": [
+      {
+       "id": "career-build-demonstrable-projects-readme",
+       "title": "Build demonstrable projects with README and architecture diagrams",
+       "covers": [
+        "career/portfolio"
+       ]
+      },
+      {
+       "id": "career-document-decisions-trade-offs",
+       "title": "Document decisions, trade-offs, tests and troubleshooting",
+       "covers": [
+        "career/portfolio"
+       ]
+      },
+      {
+       "id": "career-publish-safe-code-without",
+       "title": "Publish safe code without secrets or employer information",
+       "covers": [
+        "career/portfolio"
+       ]
+      },
+      {
+       "id": "career-create-terraform-ci-cd",
+       "title": "Create Terraform, CI/CD, container and monitoring demonstrations",
+       "covers": [
+        "career/portfolio"
+       ]
+      },
+      {
+       "id": "career-prepare-concise-project-walkthrough",
+       "title": "Prepare a concise project walkthrough",
+       "covers": [
+        "career/portfolio"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "career-technical-interview-preparation",
+     "title": "Technical interview preparation",
+     "angle": "",
+     "bullets": [
+      "Explain concepts clearly using a problem → design → implementation → validation structure",
+      "Troubleshooting interviews and evidence-led diagnosis",
+      "System design and architecture trade-offs",
+      "CI/CD pipeline walkthrough",
+      "Cloud networking, identity, security and DR questions",
+      "Behavioural questions and STAR method"
+     ],
+     "concepts": [
+      {
+       "id": "career-explain-clearly-problem-design",
+       "title": "Explain concepts clearly using a problem → design → implementation → validation structure",
+       "covers": [
+        "career/answer"
+       ]
+      },
+      {
+       "id": "career-troubleshooting-interviews-evidence-led",
+       "title": "Troubleshooting interviews and evidence-led diagnosis",
+       "covers": [
+        "career/interview",
+        "career/answer"
+       ]
+      },
+      {
+       "id": "career-system-design-architecture-trade",
+       "title": "System design and architecture trade-offs",
+       "covers": [
+        "career/design"
+       ]
+      },
+      {
+       "id": "career-ci-cd-pipeline-walkthrough",
+       "title": "CI/CD pipeline walkthrough",
+       "related": [
+        "career/portfolio"
+       ]
+      },
+      {
+       "id": "career-cloud-networking-identity-security",
+       "title": "Cloud networking, identity, security and DR questions",
+       "related": [
+        "career/interview",
+        "career/design"
+       ]
+      },
+      {
+       "id": "career-behavioural-questions-star-method",
+       "title": "Behavioural questions and STAR method",
+       "covers": [
+        "career/answer",
+        "career/interview"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "career-communication-senior-level-behaviours",
+     "title": "Communication and senior-level behaviours",
+     "angle": "",
+     "bullets": [
+      "Incident communication and stakeholder updates",
+      "Explain risk, impact, mitigation and rollback",
+      "Change management and technical decision records",
+      "Mentoring, ownership and cross-team collaboration",
+      "Handling unknown questions honestly and structuring investigation"
+     ],
+     "concepts": [
+      {
+       "id": "career-incident-communication-stakeholder-updates",
+       "title": "Incident communication and stakeholder updates",
+       "related": [
+        "sdlc/incident"
+       ]
+      },
+      {
+       "id": "career-explain-risk-impact-mitigation",
+       "title": "Explain risk, impact, mitigation and rollback",
+       "related": [
+        "career/answer",
+        "career/experience"
+       ]
+      },
+      {
+       "id": "career-change-management-technical-decision",
+       "title": "Change management and technical decision records"
+      },
+      {
+       "id": "career-mentoring-ownership-cross-team",
+       "title": "Mentoring, ownership and cross-team collaboration"
+      },
+      {
+       "id": "career-handling-unknown-questions-honestly",
+       "title": "Handling unknown questions honestly and structuring investigation",
+       "covers": [
+        "career/interview"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "career-job-search-interview-execution",
+     "title": "Job search and interview execution",
+     "angle": "",
+     "bullets": [
+      "Search terms, role filters and job tracking",
+      "Recruiter screening and salary expectation preparation",
+      "Technical round, hiring manager and final round expectations",
+      "Follow-up messages and professional communication",
+      "Offer evaluation, notice period and joining readiness"
+     ],
+     "concepts": [
+      {
+       "id": "career-search-terms-role-filters",
+       "title": "Search terms, role filters and job tracking",
+       "related": [
+        "career/apply"
+       ]
+      },
+      {
+       "id": "career-recruiter-screening-salary-expectation",
+       "title": "Recruiter screening and salary expectation preparation",
+       "covers": [
+        "career/offer",
+        "career/interview"
+       ]
+      },
+      {
+       "id": "career-technical-round-hiring-manager",
+       "title": "Technical round, hiring manager and final round expectations",
+       "covers": [
+        "career/interview"
+       ]
+      },
+      {
+       "id": "career-follow-up-messages-professional",
+       "title": "Follow-up messages and professional communication",
+       "covers": [
+        "career/apply",
+        "career/last48"
+       ]
+      },
+      {
+       "id": "career-offer-evaluation-notice-period",
+       "title": "Offer evaluation, notice period and joining readiness",
+       "related": [
+        "career/offer"
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "rules": [
+  "Write only what is true and what you can explain.",
+  "Say whether you did something in a lab or in production.",
+  "Never publish names, addresses or secrets of an employer."
+ ]
+}

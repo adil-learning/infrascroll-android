@@ -28,7 +28,12 @@ object CurriculumSource {
 
     fun build(topics: List<Topic>, paths: List<LearningPath>, courses: List<Course>): Curriculum {
         val sorted = topics.sortedBy { it.order }
-        return Curriculum(sorted, SeedCurriculum.getInitialCards() + sorted.flatMap { it.quiz }, paths, courses)
+        return Curriculum(
+            topics = sorted,
+            cards = SeedCurriculum.getInitialCards() + sorted.flatMap { it.quiz },
+            paths = paths,
+            courses = courses.sortedBy { it.order }
+        )
     }
 
     /** The lessons of a topic if they are in memory, or null. */

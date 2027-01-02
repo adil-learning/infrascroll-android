@@ -1,0 +1,3880 @@
+{
+ "id": "devops",
+ "order": 2,
+ "title": "DevOps Engineering",
+ "unit": "Skill",
+ "styleTopic": "sdlc",
+ "about": "Twelve skills, from planning to secure delivery.",
+ "modules": [
+  {
+   "number": 1,
+   "title": "Azure DevOps",
+   "topicId": "azuredevops",
+   "weight": "",
+   "goal": "Plan work, review code and deliver it safely with one connected set of tools.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "azuredevops-azure-devops",
+     "title": "Azure DevOps fundamentals",
+     "angle": "",
+     "bullets": [
+      "Azure DevOps Services versus Azure DevOps Server",
+      "Organisation, project, team and process",
+      "Azure Boards, Repos, Pipelines, Test Plans and Artifacts",
+      "Project visibility, permissions, service connections and agent pools"
+     ],
+     "concepts": [
+      {
+       "id": "azuredevops-azure-devops-services-azure",
+       "title": "Azure DevOps Services versus Azure DevOps Server",
+       "covers": [
+        "azuredevops/start"
+       ]
+      },
+      {
+       "id": "azuredevops-organisation-project-team-process",
+       "title": "Organisation, project, team and process",
+       "covers": [
+        "azuredevops/services",
+        "azuredevops/start"
+       ]
+      },
+      {
+       "id": "azuredevops-azure-boards-repos-pipelines",
+       "title": "Azure Boards, Repos, Pipelines, Test Plans and Artifacts",
+       "covers": [
+        "azuredevops/services"
+       ]
+      },
+      {
+       "id": "azuredevops-project-visibility-permissions-service",
+       "title": "Project visibility, permissions, service connections and agent pools",
+       "related": [
+        "azuredevops/start",
+        "azuredevops/identity"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "azuredevops-azure-boards-agile-planning",
+     "title": "Azure Boards and Agile planning",
+     "angle": "",
+     "bullets": [
+      "Work items: Epic, Feature, User Story, Task, Bug",
+      "Backlogs, boards, sprints, iterations and area paths",
+      "Agile, Scrum and Kanban concepts",
+      "Queries, dashboards, delivery plans and work-item linking"
+     ],
+     "concepts": [
+      {
+       "id": "azuredevops-work-items-epic-feature",
+       "title": "Work items: Epic, Feature, User Story, Task, Bug",
+       "covers": [
+        "azuredevops/boards"
+       ]
+      },
+      {
+       "id": "azuredevops-backlogs-boards-sprints-iterations",
+       "title": "Backlogs, boards, sprints, iterations and area paths",
+       "related": [
+        "azuredevops/boards"
+       ]
+      },
+      {
+       "id": "azuredevops-agile-scrum-kanban",
+       "title": "Agile, Scrum and Kanban concepts",
+       "covers": [
+        "azuredevops/collab",
+        "sdlc/metrics"
+       ]
+      },
+      {
+       "id": "azuredevops-queries-dashboards-delivery-plans",
+       "title": "Queries, dashboards, delivery plans and work-item linking",
+       "related": [
+        "azuredevops/boards",
+        "azuredevops/collab"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "azuredevops-azure-repos-source-control",
+     "title": "Azure Repos and source control",
+     "angle": "",
+     "bullets": [
+      "Git repositories, branch policies and pull requests",
+      "Branching strategies and protected branches",
+      "Code reviews, reviewers, merge strategies and conflict handling",
+      "Repository permissions and audit considerations"
+     ],
+     "concepts": [
+      {
+       "id": "azuredevops-git-repositories-branch-policies",
+       "title": "Git repositories, branch policies and pull requests",
+       "covers": [
+        "azuredevops/repos"
+       ]
+      },
+      {
+       "id": "azuredevops-branching-strategies-protected-branches",
+       "title": "Branching strategies and protected branches",
+       "covers": [
+        "azuredevops/repos",
+        "git/branching"
+       ]
+      },
+      {
+       "id": "azuredevops-code-reviews-reviewers-merge",
+       "title": "Code reviews, reviewers, merge strategies and conflict handling",
+       "covers": [
+        "azuredevops/repos",
+        "git/branching",
+        "git/undo"
+       ]
+      },
+      {
+       "id": "azuredevops-repository-permissions-audit-considerations",
+       "title": "Repository permissions and audit considerations",
+       "related": [
+        "azuredevops/repos"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "azuredevops-azure-pipelines",
+     "title": "Azure Pipelines",
+     "angle": "",
+     "bullets": [
+      "YAML and classic pipelines; when each is encountered",
+      "Stages, jobs, steps, tasks, conditions and dependencies",
+      "Triggers, variables, variable groups and templates",
+      "Microsoft-hosted versus self-hosted agents",
+      "Artifacts, pipeline caching and deployment jobs",
+      "Environments, approvals, checks and release strategies"
+     ],
+     "concepts": [
+      {
+       "id": "azuredevops-yaml-classic-pipelines-encountered",
+       "title": "YAML and classic pipelines; when each is encountered",
+       "related": [
+        "azuredevops/pipeline"
+       ]
+      },
+      {
+       "id": "azuredevops-stages-jobs-steps-tasks",
+       "title": "Stages, jobs, steps, tasks, conditions and dependencies",
+       "covers": [
+        "azuredevops/pipeline",
+        "azuredevops/variables"
+       ]
+      },
+      {
+       "id": "azuredevops-triggers-variables-variable-groups",
+       "title": "Triggers, variables, variable groups and templates",
+       "covers": [
+        "azuredevops/variables",
+        "azuredevops/templates"
+       ]
+      },
+      {
+       "id": "azuredevops-microsoft-hosted-self-hosted",
+       "title": "Microsoft-hosted versus self-hosted agents",
+       "covers": [
+        "azuredevops/templates"
+       ]
+      },
+      {
+       "id": "azuredevops-artifacts-pipeline-caching-deployment",
+       "title": "Artifacts, pipeline caching and deployment jobs",
+       "covers": [
+        "azuredevops/artifacts",
+        "azuredevops/deploy",
+        "azuredevops/templates"
+       ]
+      },
+      {
+       "id": "azuredevops-environments-approvals-checks-release",
+       "title": "Environments, approvals, checks and release strategies",
+       "covers": [
+        "azuredevops/deploy"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "azuredevops-package-artifact-management",
+     "title": "Package and artifact management",
+     "angle": "",
+     "bullets": [
+      "Azure Artifacts feeds",
+      "NuGet, npm, Maven, Python package concepts",
+      "Upstream sources, versions and retention",
+      "Package permissions and dependency hygiene"
+     ],
+     "concepts": [
+      {
+       "id": "azuredevops-azure-artifacts-feeds",
+       "title": "Azure Artifacts feeds",
+       "covers": [
+        "azuredevops/artifacts"
+       ]
+      },
+      {
+       "id": "azuredevops-nuget-npm-maven-python",
+       "title": "NuGet, npm, Maven, Python package concepts",
+       "covers": [
+        "azuredevops/artifacts"
+       ]
+      },
+      {
+       "id": "azuredevops-upstream-sources-versions-retention",
+       "title": "Upstream sources, versions and retention",
+       "covers": [
+        "azuredevops/artifacts"
+       ]
+      },
+      {
+       "id": "azuredevops-package-permissions-dependency-hygiene",
+       "title": "Package permissions and dependency hygiene",
+       "related": [
+        "azuredevops/artifacts"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "azuredevops-service-connections-security",
+     "title": "Service connections and security",
+     "angle": "",
+     "bullets": [
+      "Service connection types and workload identity federation",
+      "Managed identities and service principals",
+      "Secret handling with Key Vault",
+      "Pipeline permissions, approvals and least privilege",
+      "Secure files, variable groups and masking limitations"
+     ],
+     "concepts": [
+      {
+       "id": "azuredevops-service-connection-types-workload",
+       "title": "Service connection types and workload identity federation",
+       "covers": [
+        "azuredevops/identity"
+       ]
+      },
+      {
+       "id": "azuredevops-managed-identities-service-principals",
+       "title": "Managed identities and service principals",
+       "covers": [
+        "azuredevops/identity"
+       ]
+      },
+      {
+       "id": "azuredevops-secret-handling-key-vault",
+       "title": "Secret handling with Key Vault",
+       "covers": [
+        "azuredevops/variables",
+        "azuredevops/identity"
+       ]
+      },
+      {
+       "id": "azuredevops-pipeline-permissions-approvals-least",
+       "title": "Pipeline permissions, approvals and least privilege",
+       "covers": [
+        "azuredevops/identity",
+        "azuredevops/deploy"
+       ]
+      },
+      {
+       "id": "azuredevops-secure-files-variable-groups",
+       "title": "Secure files, variable groups and masking limitations",
+       "related": [
+        "azuredevops/variables"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "azuredevops-testing-releases-operations",
+     "title": "Testing, releases and operations",
+     "angle": "",
+     "bullets": [
+      "Build validation, unit/integration tests and quality gates",
+      "Deployment to dev/test/staging/production",
+      "Rollback, redeployment and release verification",
+      "Pipeline logs, diagnostics, agent troubleshooting and audit trails"
+     ],
+     "concepts": [
+      {
+       "id": "azuredevops-build-validation-unit-integration",
+       "title": "Build validation, unit/integration tests and quality gates",
+       "related": [
+        "azuredevops/repos",
+        "azuredevops/artifacts",
+        "sdlc/devsecops"
+       ]
+      },
+      {
+       "id": "azuredevops-deployment-dev-test-staging",
+       "title": "Deployment to dev/test/staging/production",
+       "covers": [
+        "azuredevops/deploy"
+       ]
+      },
+      {
+       "id": "azuredevops-rollback-redeployment-release-verification",
+       "title": "Rollback, redeployment and release verification",
+       "related": [
+        "azuredevops/deploy",
+        "sdlc/release"
+       ]
+      },
+      {
+       "id": "azuredevops-pipeline-logs-diagnostics-agent",
+       "title": "Pipeline logs, diagnostics, agent troubleshooting and audit trails",
+       "related": [
+        "azuredevops/templates"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "Terraform",
+   "topicId": "terraform",
+   "weight": "",
+   "goal": "Describe infrastructure as code, keep its state safe and change it without surprises.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "terraform-infrastructure-code-foundations",
+     "title": "Infrastructure as Code foundations",
+     "angle": "",
+     "bullets": [
+      "Declarative versus imperative provisioning",
+      "Terraform workflow: init, fmt, validate, plan, apply, destroy",
+      "Providers, resources, data sources and modules",
+      "HCL syntax, expressions, types, functions and interpolation"
+     ],
+     "concepts": [
+      {
+       "id": "terraform-declarative-imperative-provisioning",
+       "title": "Declarative versus imperative provisioning",
+       "covers": [
+        "terraform/core"
+       ]
+      },
+      {
+       "id": "terraform-terraform-workflow-init-fmt",
+       "title": "Terraform workflow: init, fmt, validate, plan, apply, destroy",
+       "covers": [
+        "terraform/core"
+       ]
+      },
+      {
+       "id": "terraform-providers-resources-data-sources",
+       "title": "Providers, resources, data sources and modules",
+       "covers": [
+        "terraform/core",
+        "terraform/providers",
+        "terraform/language",
+        "terraform/reuse"
+       ]
+      },
+      {
+       "id": "terraform-hcl-syntax-expressions-types",
+       "title": "HCL syntax, expressions, types, functions and interpolation",
+       "related": [
+        "terraform/language"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "terraform-state-lifecycle",
+     "title": "State and lifecycle",
+     "angle": "",
+     "bullets": [
+      "What Terraform state stores and why it matters",
+      "Local versus remote state",
+      "State locking, concurrent runs and state consistency",
+      "Backend configuration and state access security",
+      "Import existing resources; moved and removed blocks",
+      "Sensitive values and state-file exposure",
+      "Lifecycle meta-arguments: create_before_destroy, prevent_destroy and ignore_changes"
+     ],
+     "concepts": [
+      {
+       "id": "terraform-what-terraform-state-stores",
+       "title": "What Terraform state stores and why it matters",
+       "covers": [
+        "terraform/core",
+        "terraform/state"
+       ]
+      },
+      {
+       "id": "terraform-local-remote-state",
+       "title": "Local versus remote state",
+       "covers": [
+        "terraform/state"
+       ]
+      },
+      {
+       "id": "terraform-state-locking-concurrent-runs",
+       "title": "State locking, concurrent runs and state consistency",
+       "covers": [
+        "terraform/state"
+       ]
+      },
+      {
+       "id": "terraform-backend-configuration-state-access",
+       "title": "Backend configuration and state access security",
+       "covers": [
+        "terraform/state",
+        "terraform/secrets"
+       ]
+      },
+      {
+       "id": "terraform-import-existing-resources-moved",
+       "title": "Import existing resources; moved and removed blocks",
+       "covers": [
+        "terraform/surgery",
+        "terraform/advanced"
+       ]
+      },
+      {
+       "id": "terraform-sensitive-values-state-file",
+       "title": "Sensitive values and state-file exposure",
+       "covers": [
+        "terraform/secrets"
+       ]
+      },
+      {
+       "id": "terraform-lifecycle-meta-arguments-create",
+       "title": "Lifecycle meta-arguments: create_before_destroy, prevent_destroy and ignore_changes",
+       "covers": [
+        "terraform/lifecycle"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "terraform-variables-reusable-design",
+     "title": "Variables and reusable design",
+     "angle": "",
+     "bullets": [
+      "Input variables, validation and variable precedence",
+      "Outputs, locals, maps, lists, objects and sets",
+      "for_each, count, dynamic blocks and for expressions",
+      "Module inputs/outputs, versioning and module composition",
+      "Environment separation: workspaces versus separate state/configuration"
+     ],
+     "concepts": [
+      {
+       "id": "terraform-input-variables-validation-variable",
+       "title": "Input variables, validation and variable precedence",
+       "related": [
+        "terraform/reuse",
+        "terraform/language"
+       ]
+      },
+      {
+       "id": "terraform-outputs-locals-maps-lists",
+       "title": "Outputs, locals, maps, lists, objects and sets",
+       "covers": [
+        "terraform/reuse",
+        "terraform/language"
+       ]
+      },
+      {
+       "id": "terraform-count-dynamic-blocks-expressions",
+       "title": "for_each, count, dynamic blocks and for expressions",
+       "covers": [
+        "terraform/reuse",
+        "terraform/language"
+       ]
+      },
+      {
+       "id": "terraform-module-inputs-outputs-versioning",
+       "title": "Module inputs/outputs, versioning and module composition",
+       "covers": [
+        "terraform/reuse",
+        "terraform/structure"
+       ]
+      },
+      {
+       "id": "terraform-environment-separation-workspaces-separate",
+       "title": "Environment separation: workspaces versus separate state/configuration",
+       "covers": [
+        "terraform/structure"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "terraform-provider-resource-management",
+     "title": "Provider and resource management",
+     "angle": "",
+     "bullets": [
+      "Provider configuration and aliases",
+      "Version constraints and dependency lock file",
+      "Resource dependencies and depends_on",
+      "Data sources and resource references",
+      "Drift detection and reconciliation",
+      "Handling replacement, immutable fields and dependency graphs"
+     ],
+     "concepts": [
+      {
+       "id": "terraform-provider-configuration-aliases",
+       "title": "Provider configuration and aliases",
+       "covers": [
+        "terraform/providers"
+       ]
+      },
+      {
+       "id": "terraform-version-constraints-dependency-lock",
+       "title": "Version constraints and dependency lock file",
+       "covers": [
+        "terraform/providers"
+       ]
+      },
+      {
+       "id": "terraform-resource-dependencies-depends",
+       "title": "Resource dependencies and depends_on",
+       "covers": [
+        "terraform/lifecycle",
+        "terraform/language"
+       ]
+      },
+      {
+       "id": "terraform-data-sources-resource-references",
+       "title": "Data sources and resource references",
+       "covers": [
+        "terraform/language"
+       ]
+      },
+      {
+       "id": "terraform-drift-detection-reconciliation",
+       "title": "Drift detection and reconciliation",
+       "covers": [
+        "terraform/state"
+       ]
+      },
+      {
+       "id": "terraform-handling-replacement-immutable-fields",
+       "title": "Handling replacement, immutable fields and dependency graphs",
+       "covers": [
+        "terraform/lifecycle"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "terraform-team-workflows-governance",
+     "title": "Team workflows and governance",
+     "angle": "",
+     "bullets": [
+      "Remote backends such as Azure Storage",
+      "CI/CD plan and apply separation",
+      "Approval and policy gates",
+      "Terraform Cloud/Enterprise concepts where relevant",
+      "Policy as code and cost estimation concepts",
+      "Secret management and workload identity",
+      "Repository structure, code review and change control"
+     ],
+     "concepts": [
+      {
+       "id": "terraform-remote-backends-such-azure",
+       "title": "Remote backends such as Azure Storage",
+       "covers": [
+        "terraform/state"
+       ]
+      },
+      {
+       "id": "terraform-ci-cd-plan-apply",
+       "title": "CI/CD plan and apply separation",
+       "covers": [
+        "terraform/pipeline"
+       ]
+      },
+      {
+       "id": "terraform-approval-policy-gates",
+       "title": "Approval and policy gates",
+       "covers": [
+        "terraform/pipeline",
+        "terraform/lifecycle"
+       ]
+      },
+      {
+       "id": "terraform-terraform-cloud-enterprise-relevant",
+       "title": "Terraform Cloud/Enterprise concepts where relevant",
+       "covers": [
+        "terraform/hcp",
+        "terraform/hcpops"
+       ]
+      },
+      {
+       "id": "terraform-policy-code-cost-estimation",
+       "title": "Policy as code and cost estimation concepts",
+       "related": [
+        "terraform/pipeline",
+        "terraform/hcp"
+       ]
+      },
+      {
+       "id": "terraform-secret-management-workload-identity",
+       "title": "Secret management and workload identity",
+       "covers": [
+        "terraform/secrets",
+        "terraform/pipeline",
+        "terraform/hcpops"
+       ]
+      },
+      {
+       "id": "terraform-repository-structure-code-review",
+       "title": "Repository structure, code review and change control",
+       "covers": [
+        "terraform/structure",
+        "terraform/pipeline"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "terraform-testing-troubleshooting",
+     "title": "Testing and troubleshooting",
+     "angle": "",
+     "bullets": [
+      "Plan review and unexpected changes",
+      "Provider authentication and subscription/tenant selection",
+      "State lock failures and recovery",
+      "Resource already exists and import workflow",
+      "Dependency cycles and invalid references",
+      "Provider/API throttling, timeouts and eventual consistency",
+      "Safe recovery after interrupted apply"
+     ],
+     "concepts": [
+      {
+       "id": "terraform-plan-review-unexpected-changes",
+       "title": "Plan review and unexpected changes",
+       "covers": [
+        "terraform/pipeline",
+        "terraform/core"
+       ]
+      },
+      {
+       "id": "terraform-provider-authentication-subscription-tenant",
+       "title": "Provider authentication and subscription/tenant selection",
+       "related": [
+        "terraform/providers",
+        "terraform/pipeline"
+       ]
+      },
+      {
+       "id": "terraform-state-lock-failures-recovery",
+       "title": "State lock failures and recovery",
+       "covers": [
+        "terraform/state",
+        "terraform/surgery"
+       ]
+      },
+      {
+       "id": "terraform-resource-already-exists-import",
+       "title": "Resource already exists and import workflow",
+       "covers": [
+        "terraform/surgery"
+       ]
+      },
+      {
+       "id": "terraform-dependency-cycles-invalid-references",
+       "title": "Dependency cycles and invalid references",
+       "covers": [
+        "terraform/lifecycle"
+       ]
+      },
+      {
+       "id": "terraform-provider-api-throttling-timeouts",
+       "title": "Provider/API throttling, timeouts and eventual consistency"
+      },
+      {
+       "id": "terraform-safe-recovery-after-interrupted",
+       "title": "Safe recovery after interrupted apply",
+       "covers": [
+        "terraform/surgery"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "Docker",
+   "topicId": "docker",
+   "weight": "",
+   "goal": "Package an application once and run it the same way everywhere, small and secure.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "docker-container",
+     "title": "Container fundamentals",
+     "angle": "",
+     "bullets": [
+      "Containers versus virtual machines",
+      "Images, layers, containers, registries and runtimes",
+      "Namespaces, cgroups and isolation at a conceptual level",
+      "Docker Engine, CLI, daemon and container lifecycle"
+     ],
+     "concepts": [
+      {
+       "id": "docker-containers-virtual-machines",
+       "title": "Containers versus virtual machines",
+       "covers": [
+        "docker/what"
+       ]
+      },
+      {
+       "id": "docker-images-layers-containers-registries",
+       "title": "Images, layers, containers, registries and runtimes",
+       "covers": [
+        "docker/what",
+        "docker/layers",
+        "docker/registry"
+       ]
+      },
+      {
+       "id": "docker-namespaces-cgroups-isolation-at",
+       "title": "Namespaces, cgroups and isolation at a conceptual level",
+       "covers": [
+        "docker/what"
+       ]
+      },
+      {
+       "id": "docker-docker-engine-cli-daemon",
+       "title": "Docker Engine, CLI, daemon and container lifecycle",
+       "covers": [
+        "docker/what"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "docker-images-dockerfiles",
+     "title": "Images and Dockerfiles",
+     "angle": "",
+     "bullets": [
+      "FROM, RUN, COPY, ADD, WORKDIR, USER, ENV, ARG, EXPOSE and CMD/ENTRYPOINT",
+      "Build context and .dockerignore",
+      "Layer caching and reproducible builds",
+      "Multi-stage builds and minimal base images",
+      "Image tags, digests and version pinning"
+     ],
+     "concepts": [
+      {
+       "id": "docker-from-run-copy-add",
+       "title": "FROM, RUN, COPY, ADD, WORKDIR, USER, ENV, ARG, EXPOSE and CMD/ENTRYPOINT",
+       "covers": [
+        "docker/dockerfile"
+       ]
+      },
+      {
+       "id": "docker-build-context-dockerignore",
+       "title": "Build context and .dockerignore",
+       "covers": [
+        "docker/dockerfile"
+       ]
+      },
+      {
+       "id": "docker-layer-caching-reproducible-builds",
+       "title": "Layer caching and reproducible builds",
+       "covers": [
+        "docker/dockerfile",
+        "docker/registry"
+       ]
+      },
+      {
+       "id": "docker-multi-stage-builds-minimal",
+       "title": "Multi-stage builds and minimal base images",
+       "covers": [
+        "docker/multistage"
+       ]
+      },
+      {
+       "id": "docker-image-tags-digests-version",
+       "title": "Image tags, digests and version pinning",
+       "covers": [
+        "docker/registry",
+        "docker/security"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "docker-container-runtime-operations",
+     "title": "Container runtime operations",
+     "angle": "",
+     "bullets": [
+      "run, ps, exec, logs, inspect, stop, start and rm",
+      "Port publishing and container networking",
+      "Environment variables and configuration injection",
+      "Volumes, bind mounts and persistent data",
+      "Resource limits, restart policies and health checks"
+     ],
+     "concepts": [
+      {
+       "id": "docker-run-ps-exec-logs",
+       "title": "run, ps, exec, logs, inspect, stop, start and rm",
+       "covers": [
+        "docker/containerize"
+       ]
+      },
+      {
+       "id": "docker-port-publishing-container-networking",
+       "title": "Port publishing and container networking",
+       "covers": [
+        "docker/network"
+       ]
+      },
+      {
+       "id": "docker-environment-variables-configuration-injection",
+       "title": "Environment variables and configuration injection",
+       "covers": [
+        "docker/data"
+       ]
+      },
+      {
+       "id": "docker-volumes-bind-mounts-persistent",
+       "title": "Volumes, bind mounts and persistent data",
+       "covers": [
+        "docker/data",
+        "docker/netvol"
+       ]
+      },
+      {
+       "id": "docker-resource-limits-restart-policies",
+       "title": "Resource limits, restart policies and health checks",
+       "related": [
+        "docker/limits",
+        "docker/data"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "docker-networking-orchestration-basics",
+     "title": "Networking and orchestration basics",
+     "angle": "",
+     "bullets": [
+      "Bridge, host and overlay network concepts",
+      "DNS/service discovery between containers",
+      "Docker Compose services, networks, volumes and dependencies",
+      "Container-to-container communication",
+      "When Compose is suitable and when an orchestrator is needed"
+     ],
+     "concepts": [
+      {
+       "id": "docker-bridge-host-overlay-network",
+       "title": "Bridge, host and overlay network concepts",
+       "covers": [
+        "docker/netvol",
+        "docker/network"
+       ]
+      },
+      {
+       "id": "docker-dns-service-discovery-between",
+       "title": "DNS/service discovery between containers",
+       "covers": [
+        "docker/network"
+       ]
+      },
+      {
+       "id": "docker-docker-compose-services-networks",
+       "title": "Docker Compose services, networks, volumes and dependencies",
+       "covers": [
+        "docker/data"
+       ]
+      },
+      {
+       "id": "docker-container-container-communication",
+       "title": "Container-to-container communication",
+       "covers": [
+        "docker/network"
+       ]
+      },
+      {
+       "id": "docker-compose-suitable-orchestrator-needed",
+       "title": "When Compose is suitable and when an orchestrator is needed",
+       "covers": [
+        "docker/swarm"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "docker-security-supply-chain",
+     "title": "Security and supply chain",
+     "angle": "",
+     "bullets": [
+      "Non-root users and least privilege",
+      "Read-only filesystems and Linux capabilities",
+      "Secrets handling and avoiding secrets in image layers",
+      "Image scanning, SBOM and trusted base images",
+      "Registry authentication, image signing and provenance concepts",
+      "Patch and rebuild strategy"
+     ],
+     "concepts": [
+      {
+       "id": "docker-non-root-users-least",
+       "title": "Non-root users and least privilege",
+       "covers": [
+        "docker/security"
+       ]
+      },
+      {
+       "id": "docker-read-only-filesystems-linux",
+       "title": "Read-only filesystems and Linux capabilities",
+       "covers": [
+        "docker/security"
+       ]
+      },
+      {
+       "id": "docker-secrets-handling-avoiding-secrets",
+       "title": "Secrets handling and avoiding secrets in image layers",
+       "covers": [
+        "docker/security"
+       ]
+      },
+      {
+       "id": "docker-image-scanning-sbom-trusted",
+       "title": "Image scanning, SBOM and trusted base images",
+       "covers": [
+        "docker/layers",
+        "docker/security"
+       ]
+      },
+      {
+       "id": "docker-registry-authentication-image-signing",
+       "title": "Registry authentication, image signing and provenance concepts",
+       "covers": [
+        "docker/privreg",
+        "docker/security"
+       ]
+      },
+      {
+       "id": "docker-patch-rebuild-strategy",
+       "title": "Patch and rebuild strategy",
+       "related": [
+        "docker/layers",
+        "docker/dockerfile"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "docker-debugging-production-practices",
+     "title": "Debugging and production practices",
+     "angle": "",
+     "bullets": [
+      "Container exits and exit codes",
+      "Entrypoint/CMD mistakes",
+      "DNS, port binding and connectivity issues",
+      "Disk, memory and CPU pressure",
+      "Log collection and graceful shutdown",
+      "Image size, build speed and deployment consistency"
+     ],
+     "concepts": [
+      {
+       "id": "docker-container-exits-exit-codes",
+       "title": "Container exits and exit codes",
+       "covers": [
+        "docker/limits"
+       ]
+      },
+      {
+       "id": "docker-entrypoint-cmd-mistakes",
+       "title": "Entrypoint/CMD mistakes",
+       "covers": [
+        "docker/dockerfile"
+       ]
+      },
+      {
+       "id": "docker-dns-port-binding-connectivity",
+       "title": "DNS, port binding and connectivity issues",
+       "covers": [
+        "docker/network"
+       ]
+      },
+      {
+       "id": "docker-disk-memory-cpu-pressure",
+       "title": "Disk, memory and CPU pressure",
+       "covers": [
+        "docker/limits",
+        "docker/registry"
+       ]
+      },
+      {
+       "id": "docker-log-collection-graceful-shutdown",
+       "title": "Log collection and graceful shutdown",
+       "covers": [
+        "docker/logging",
+        "docker/limits"
+       ]
+      },
+      {
+       "id": "docker-image-size-build-speed",
+       "title": "Image size, build speed and deployment consistency",
+       "covers": [
+        "docker/multistage",
+        "docker/registry"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Kubernetes",
+   "topicId": "kubernetes",
+   "weight": "",
+   "goal": "Run containers on a cluster, release without downtime and find out why something does not start.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "kubernetes-kubernetes-architecture",
+     "title": "Kubernetes architecture",
+     "angle": "",
+     "bullets": [
+      "Cluster, control plane and worker nodes",
+      "API server, scheduler, controller manager and etcd",
+      "Kubelet, kube-proxy and container runtime",
+      "Desired state, reconciliation loops and declarative configuration"
+     ],
+     "concepts": [
+      {
+       "id": "kubernetes-cluster-control-plane-worker",
+       "title": "Cluster, control plane and worker nodes",
+       "covers": [
+        "kubernetes/arch"
+       ]
+      },
+      {
+       "id": "kubernetes-api-server-scheduler-controller",
+       "title": "API server, scheduler, controller manager and etcd",
+       "covers": [
+        "kubernetes/arch"
+       ]
+      },
+      {
+       "id": "kubernetes-kubelet-kube-proxy-container",
+       "title": "Kubelet, kube-proxy and container runtime",
+       "covers": [
+        "kubernetes/arch"
+       ]
+      },
+      {
+       "id": "kubernetes-desired-state-reconciliation-loops",
+       "title": "Desired state, reconciliation loops and declarative configuration",
+       "covers": [
+        "kubernetes/arch"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "kubernetes-core-workloads-objects",
+     "title": "Core workloads and objects",
+     "angle": "",
+     "bullets": [
+      "Pods, ReplicaSets and Deployments",
+      "Namespaces and labels/selectors",
+      "DaemonSets, StatefulSets and Jobs/CronJobs",
+      "ConfigMaps and Secrets",
+      "Init containers, sidecars and resource requests/limits"
+     ],
+     "concepts": [
+      {
+       "id": "kubernetes-pods-replicasets-deployments",
+       "title": "Pods, ReplicaSets and Deployments",
+       "covers": [
+        "kubernetes/pods"
+       ]
+      },
+      {
+       "id": "kubernetes-namespaces-labels-selectors",
+       "title": "Namespaces and labels/selectors",
+       "covers": [
+        "kubernetes/tenancy",
+        "kubernetes/pods"
+       ]
+      },
+      {
+       "id": "kubernetes-daemonsets-statefulsets-jobs-cronjobs",
+       "title": "DaemonSets, StatefulSets and Jobs/CronJobs",
+       "covers": [
+        "kubernetes/workloads",
+        "kubernetes/storage"
+       ]
+      },
+      {
+       "id": "kubernetes-configmaps-secrets",
+       "title": "ConfigMaps and Secrets",
+       "covers": [
+        "kubernetes/config"
+       ]
+      },
+      {
+       "id": "kubernetes-init-containers-sidecars-resource",
+       "title": "Init containers, sidecars and resource requests/limits",
+       "covers": [
+        "kubernetes/workloads",
+        "kubernetes/resources"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "kubernetes-networking-service-discovery",
+     "title": "Networking and service discovery",
+     "angle": "",
+     "bullets": [
+      "ClusterIP, NodePort and LoadBalancer Services",
+      "Ingress and Gateway API concepts; controller dependency",
+      "Pod networking and CNI overview",
+      "DNS and service discovery",
+      "NetworkPolicy and traffic segmentation",
+      "Readiness, liveness and startup probes"
+     ],
+     "concepts": [
+      {
+       "id": "kubernetes-clusterip-nodeport-loadbalancer-services",
+       "title": "ClusterIP, NodePort and LoadBalancer Services",
+       "covers": [
+        "kubernetes/services"
+       ]
+      },
+      {
+       "id": "kubernetes-ingress-gateway-api-controller",
+       "title": "Ingress and Gateway API concepts; controller dependency",
+       "covers": [
+        "kubernetes/networking"
+       ]
+      },
+      {
+       "id": "kubernetes-pod-networking-cni-overview",
+       "title": "Pod networking and CNI overview",
+       "covers": [
+        "kubernetes/networking"
+       ]
+      },
+      {
+       "id": "kubernetes-dns-service-discovery",
+       "title": "DNS and service discovery",
+       "covers": [
+        "kubernetes/services"
+       ]
+      },
+      {
+       "id": "kubernetes-networkpolicy-traffic-segmentation",
+       "title": "NetworkPolicy and traffic segmentation",
+       "covers": [
+        "kubernetes/networking"
+       ]
+      },
+      {
+       "id": "kubernetes-readiness-liveness-startup-probes",
+       "title": "Readiness, liveness and startup probes",
+       "covers": [
+        "kubernetes/config"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "kubernetes-storage-stateful-applications",
+     "title": "Storage and stateful applications",
+     "angle": "",
+     "bullets": [
+      "PersistentVolumes and PersistentVolumeClaims",
+      "StorageClasses and dynamic provisioning",
+      "Access modes and reclaim policies",
+      "StatefulSet storage patterns",
+      "Snapshot and backup concepts"
+     ],
+     "concepts": [
+      {
+       "id": "kubernetes-persistentvolumes-persistentvolumeclaims",
+       "title": "PersistentVolumes and PersistentVolumeClaims",
+       "covers": [
+        "kubernetes/storage"
+       ]
+      },
+      {
+       "id": "kubernetes-storageclasses-dynamic-provisioning",
+       "title": "StorageClasses and dynamic provisioning",
+       "covers": [
+        "kubernetes/storage",
+        "kubernetes/cleanup"
+       ]
+      },
+      {
+       "id": "kubernetes-access-modes-reclaim-policies",
+       "title": "Access modes and reclaim policies",
+       "covers": [
+        "kubernetes/storage",
+        "kubernetes/cleanup"
+       ]
+      },
+      {
+       "id": "kubernetes-statefulset-storage-patterns",
+       "title": "StatefulSet storage patterns",
+       "covers": [
+        "kubernetes/storage"
+       ]
+      },
+      {
+       "id": "kubernetes-snapshot-backup",
+       "title": "Snapshot and backup concepts",
+       "covers": [
+        "kubernetes/cleanup"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "kubernetes-scheduling-scaling-reliability",
+     "title": "Scheduling, scaling and reliability",
+     "angle": "",
+     "bullets": [
+      "Node selectors, affinity and anti-affinity",
+      "Taints and tolerations",
+      "Horizontal Pod Autoscaler",
+      "Cluster autoscaling concepts",
+      "Pod disruption budgets",
+      "Rolling updates, rollout history and rollback",
+      "High availability and failure domains"
+     ],
+     "concepts": [
+      {
+       "id": "kubernetes-node-selectors-affinity-anti",
+       "title": "Node selectors, affinity and anti-affinity",
+       "covers": [
+        "kubernetes/scheduling"
+       ]
+      },
+      {
+       "id": "kubernetes-taints-tolerations",
+       "title": "Taints and tolerations",
+       "covers": [
+        "kubernetes/scheduling"
+       ]
+      },
+      {
+       "id": "kubernetes-horizontal-pod-autoscaler",
+       "title": "Horizontal Pod Autoscaler",
+       "covers": [
+        "kubernetes/resources",
+        "kubernetes/autoscale"
+       ]
+      },
+      {
+       "id": "kubernetes-cluster-autoscaling",
+       "title": "Cluster autoscaling concepts",
+       "covers": [
+        "kubernetes/autoscale",
+        "kubernetes/resources"
+       ]
+      },
+      {
+       "id": "kubernetes-pod-disruption-budgets",
+       "title": "Pod disruption budgets",
+       "covers": [
+        "kubernetes/goodyaml",
+        "kubernetes/operate"
+       ]
+      },
+      {
+       "id": "kubernetes-rolling-updates-rollout-history",
+       "title": "Rolling updates, rollout history and rollback",
+       "covers": [
+        "kubernetes/rollout"
+       ]
+      },
+      {
+       "id": "kubernetes-high-availability-failure-domains",
+       "title": "High availability and failure domains",
+       "covers": [
+        "kubernetes/scheduling",
+        "kubernetes/storage"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "kubernetes-security-operations",
+     "title": "Security and operations",
+     "angle": "",
+     "bullets": [
+      "RBAC: Roles, ClusterRoles and bindings",
+      "ServiceAccounts and workload identity concepts",
+      "Pod Security Standards and admission controls",
+      "Secrets encryption and external secret stores",
+      "Image pull secrets and private registries",
+      "Audit logs, policy and least privilege",
+      "kubectl get, describe, logs, exec, events and rollout commands"
+     ],
+     "concepts": [
+      {
+       "id": "kubernetes-rbac-roles-clusterroles-bindings",
+       "title": "RBAC: Roles, ClusterRoles and bindings",
+       "covers": [
+        "kubernetes/security"
+       ]
+      },
+      {
+       "id": "kubernetes-serviceaccounts-workload-identity",
+       "title": "ServiceAccounts and workload identity concepts",
+       "covers": [
+        "kubernetes/security"
+       ]
+      },
+      {
+       "id": "kubernetes-pod-security-standards-admission",
+       "title": "Pod Security Standards and admission controls",
+       "covers": [
+        "kubernetes/security"
+       ]
+      },
+      {
+       "id": "kubernetes-secrets-encryption-external-secret",
+       "title": "Secrets encryption and external secret stores",
+       "covers": [
+        "kubernetes/config"
+       ]
+      },
+      {
+       "id": "kubernetes-image-pull-secrets-private",
+       "title": "Image pull secrets and private registries",
+       "covers": [
+        "kubernetes/images"
+       ]
+      },
+      {
+       "id": "kubernetes-audit-logs-policy-least",
+       "title": "Audit logs, policy and least privilege",
+       "related": [
+        "kubernetes/security"
+       ]
+      },
+      {
+       "id": "kubernetes-kubectl-get-describe-logs",
+       "title": "kubectl get, describe, logs, exec, events and rollout commands",
+       "covers": [
+        "kubernetes/operate",
+        "kubernetes/firstlook"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "kubernetes-troubleshooting",
+     "title": "Troubleshooting",
+     "angle": "",
+     "bullets": [
+      "Pending, CrashLoopBackOff, ImagePullBackOff and OOMKilled",
+      "Scheduling failures and resource pressure",
+      "Service selector and endpoint mismatch",
+      "DNS and network policy failures",
+      "PVC Pending and storage mount errors",
+      "Probe failures and application startup timing",
+      "Node NotReady and control-plane symptoms"
+     ],
+     "concepts": [
+      {
+       "id": "kubernetes-pending-crashloopbackoff-imagepullbackoff-oomkilled",
+       "title": "Pending, CrashLoopBackOff, ImagePullBackOff and OOMKilled",
+       "covers": [
+        "kubernetes/operate",
+        "kubernetes/images",
+        "docker/limits"
+       ]
+      },
+      {
+       "id": "kubernetes-scheduling-failures-resource-pressure",
+       "title": "Scheduling failures and resource pressure",
+       "covers": [
+        "kubernetes/scheduling",
+        "kubernetes/resources"
+       ]
+      },
+      {
+       "id": "kubernetes-service-selector-endpoint-mismatch",
+       "title": "Service selector and endpoint mismatch",
+       "covers": [
+        "kubernetes/services",
+        "kubernetes/pods"
+       ]
+      },
+      {
+       "id": "kubernetes-dns-network-policy-failures",
+       "title": "DNS and network policy failures",
+       "covers": [
+        "kubernetes/networking"
+       ]
+      },
+      {
+       "id": "kubernetes-pvc-pending-storage-mount",
+       "title": "PVC Pending and storage mount errors",
+       "covers": [
+        "kubernetes/storage",
+        "kubernetes/cleanup"
+       ]
+      },
+      {
+       "id": "kubernetes-probe-failures-application-startup",
+       "title": "Probe failures and application startup timing",
+       "covers": [
+        "kubernetes/config"
+       ]
+      },
+      {
+       "id": "kubernetes-node-notready-control-plane",
+       "title": "Node NotReady and control-plane symptoms",
+       "covers": [
+        "kubernetes/firstlook",
+        "kubernetes/arch"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Git and GitHub",
+   "topicId": "git",
+   "weight": "",
+   "goal": "Keep a clean history, work in a team with pull requests and get lost work back.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "git-git",
+     "title": "Git fundamentals",
+     "angle": "",
+     "bullets": [
+      "Distributed version control and repository structure",
+      "Working tree, staging area, local repository and remote",
+      "clone, status, add, commit, log, diff, fetch, pull and push",
+      "HEAD, branches, tags and references"
+     ],
+     "concepts": [
+      {
+       "id": "git-distributed-version-control-repository",
+       "title": "Distributed version control and repository structure",
+       "related": [
+        "git/model",
+        "git/inside"
+       ]
+      },
+      {
+       "id": "git-working-tree-staging-area",
+       "title": "Working tree, staging area, local repository and remote",
+       "covers": [
+        "git/model"
+       ]
+      },
+      {
+       "id": "git-clone-status-add-commit",
+       "title": "clone, status, add, commit, log, diff, fetch, pull and push",
+       "related": [
+        "git/model"
+       ]
+      },
+      {
+       "id": "git-head-branches-tags-references",
+       "title": "HEAD, branches, tags and references",
+       "covers": [
+        "git/inside",
+        "git/model"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "git-branching-collaboration",
+     "title": "Branching and collaboration",
+     "angle": "",
+     "bullets": [
+      "Feature branch, trunk-based development and GitFlow trade-offs",
+      "Pull requests and code review",
+      "Merge commits, squash merge and rebase",
+      "Merge conflicts and conflict resolution",
+      "Branch protection and required checks"
+     ],
+     "concepts": [
+      {
+       "id": "git-feature-branch-trunk-based",
+       "title": "Feature branch, trunk-based development and GitFlow trade-offs",
+       "covers": [
+        "git/branching"
+       ]
+      },
+      {
+       "id": "git-pull-requests-code-review",
+       "title": "Pull requests and code review",
+       "covers": [
+        "git/branching"
+       ]
+      },
+      {
+       "id": "git-merge-commits-squash-merge",
+       "title": "Merge commits, squash merge and rebase",
+       "covers": [
+        "git/undo",
+        "git/branching"
+       ]
+      },
+      {
+       "id": "git-merge-conflicts-conflict-resolution",
+       "title": "Merge conflicts and conflict resolution",
+       "covers": [
+        "git/undo"
+       ]
+      },
+      {
+       "id": "git-branch-protection-required-checks",
+       "title": "Branch protection and required checks",
+       "covers": [
+        "git/branching",
+        "git/actions"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "git-history-recovery",
+     "title": "History and recovery",
+     "angle": "",
+     "bullets": [
+      "reset --soft, --mixed and --hard",
+      "revert versus reset",
+      "cherry-pick and interactive rebase",
+      "restore, checkout and reflog",
+      "Recovering lost commits and uncommitted work"
+     ],
+     "concepts": [
+      {
+       "id": "git-reset-soft-mixed-hard",
+       "title": "reset --soft, --mixed and --hard",
+       "covers": [
+        "git/undo"
+       ]
+      },
+      {
+       "id": "git-revert-reset",
+       "title": "revert versus reset",
+       "covers": [
+        "git/undo"
+       ]
+      },
+      {
+       "id": "git-cherry-pick-interactive-rebase",
+       "title": "cherry-pick and interactive rebase",
+       "related": [
+        "git/detective",
+        "git/undo"
+       ]
+      },
+      {
+       "id": "git-restore-checkout-reflog",
+       "title": "restore, checkout and reflog",
+       "covers": [
+        "git/undo",
+        "git/inside"
+       ]
+      },
+      {
+       "id": "git-recovering-lost-commits-uncommitted",
+       "title": "Recovering lost commits and uncommitted work",
+       "covers": [
+        "git/undo",
+        "git/inside"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "git-github-collaboration-features",
+     "title": "GitHub collaboration features",
+     "angle": "",
+     "bullets": [
+      "Issues, projects, milestones and discussions",
+      "Forks and upstream remotes",
+      "CODEOWNERS and review rules",
+      "Releases, tags and release notes",
+      "GitHub permissions, teams and repository visibility"
+     ],
+     "concepts": [
+      {
+       "id": "git-issues-projects-milestones-discussions",
+       "title": "Issues, projects, milestones and discussions"
+      },
+      {
+       "id": "git-forks-upstream-remotes",
+       "title": "Forks and upstream remotes"
+      },
+      {
+       "id": "git-codeowners-review-rules",
+       "title": "CODEOWNERS and review rules",
+       "covers": [
+        "git/branching"
+       ]
+      },
+      {
+       "id": "git-releases-tags-release-notes",
+       "title": "Releases, tags and release notes",
+       "related": [
+        "sdlc/flow"
+       ]
+      },
+      {
+       "id": "git-github-permissions-teams-repository",
+       "title": "GitHub permissions, teams and repository visibility"
+      }
+     ]
+    },
+    {
+     "id": "git-repository-quality-security",
+     "title": "Repository quality and security",
+     "angle": "",
+     "bullets": [
+      "Commit conventions and readable history",
+      ".gitignore and accidentally tracked files",
+      "Secret scanning and push protection concepts",
+      "Dependabot and dependency updates",
+      "Signed commits and verified identity",
+      "Large files and Git LFS concepts"
+     ],
+     "concepts": [
+      {
+       "id": "git-commit-conventions-readable-history",
+       "title": "Commit conventions and readable history",
+       "covers": [
+        "git/branching"
+       ]
+      },
+      {
+       "id": "git-gitignore-accidentally-tracked-files",
+       "title": ".gitignore and accidentally tracked files"
+      },
+      {
+       "id": "git-secret-scanning-push-protection",
+       "title": "Secret scanning and push protection concepts",
+       "related": [
+        "git/detective",
+        "devsecops/secrets"
+       ]
+      },
+      {
+       "id": "git-dependabot-dependency-updates",
+       "title": "Dependabot and dependency updates",
+       "related": [
+        "git/actions-pro",
+        "githubactions/security"
+       ]
+      },
+      {
+       "id": "git-signed-commits-verified-identity",
+       "title": "Signed commits and verified identity"
+      },
+      {
+       "id": "git-large-files-git-lfs",
+       "title": "Large files and Git LFS concepts",
+       "covers": [
+        "git/detective"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 6,
+   "title": "Jenkins",
+   "topicId": "jenkins",
+   "weight": "",
+   "goal": "Write pipelines as code, run them on agents and keep the controller healthy.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "jenkins-jenkins-architecture",
+     "title": "Jenkins architecture",
+     "angle": "",
+     "bullets": [
+      "Controller and agent architecture",
+      "Executors, nodes, labels and workspaces",
+      "Plugins and plugin lifecycle",
+      "Freestyle versus Pipeline jobs"
+     ],
+     "concepts": [
+      {
+       "id": "jenkins-controller-agent-architecture",
+       "title": "Controller and agent architecture",
+       "covers": [
+        "jenkins/basics"
+       ]
+      },
+      {
+       "id": "jenkins-executors-nodes-labels-workspaces",
+       "title": "Executors, nodes, labels and workspaces",
+       "covers": [
+        "jenkins/agents",
+        "jenkins/basics"
+       ]
+      },
+      {
+       "id": "jenkins-plugins-plugin-lifecycle",
+       "title": "Plugins and plugin lifecycle",
+       "covers": [
+        "jenkins/shared"
+       ]
+      },
+      {
+       "id": "jenkins-freestyle-pipeline-jobs",
+       "title": "Freestyle versus Pipeline jobs",
+       "related": [
+        "jenkins/basics"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "jenkins-pipeline-code",
+     "title": "Pipeline as Code",
+     "angle": "",
+     "bullets": [
+      "Declarative and scripted pipelines",
+      "Jenkinsfile structure and stages",
+      "Agents, tools, environment and options",
+      "Parameters, triggers, input and post conditions",
+      "Shared libraries and reusable pipeline code"
+     ],
+     "concepts": [
+      {
+       "id": "jenkins-declarative-scripted-pipelines",
+       "title": "Declarative and scripted pipelines",
+       "related": [
+        "jenkins/pipeline"
+       ]
+      },
+      {
+       "id": "jenkins-jenkinsfile-structure-stages",
+       "title": "Jenkinsfile structure and stages",
+       "covers": [
+        "jenkins/pipeline"
+       ]
+      },
+      {
+       "id": "jenkins-agents-tools-environment-options",
+       "title": "Agents, tools, environment and options",
+       "related": [
+        "jenkins/pipeline",
+        "jenkins/agents"
+       ]
+      },
+      {
+       "id": "jenkins-parameters-triggers-input-post",
+       "title": "Parameters, triggers, input and post conditions",
+       "related": [
+        "jenkins/pipeline",
+        "jenkins/patterns"
+       ]
+      },
+      {
+       "id": "jenkins-shared-libraries-reusable-pipeline",
+       "title": "Shared libraries and reusable pipeline code",
+       "covers": [
+        "jenkins/shared",
+        "jenkins/secure"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "jenkins-build-delivery-workflows",
+     "title": "Build and delivery workflows",
+     "angle": "",
+     "bullets": [
+      "Checkout, build, test, package and deploy stages",
+      "Artifact storage and promotion",
+      "Parallel stages and matrix builds",
+      "Approvals and deployment gates",
+      "Credentials Binding and secret masking limitations"
+     ],
+     "concepts": [
+      {
+       "id": "jenkins-checkout-build-test-package",
+       "title": "Checkout, build, test, package and deploy stages",
+       "covers": [
+        "jenkins/pipeline",
+        "jenkins/patterns"
+       ]
+      },
+      {
+       "id": "jenkins-artifact-storage-promotion",
+       "title": "Artifact storage and promotion",
+       "covers": [
+        "jenkins/patterns"
+       ]
+      },
+      {
+       "id": "jenkins-parallel-stages-matrix-builds",
+       "title": "Parallel stages and matrix builds",
+       "related": [
+        "jenkins/patterns"
+       ]
+      },
+      {
+       "id": "jenkins-approvals-deployment-gates",
+       "title": "Approvals and deployment gates",
+       "covers": [
+        "jenkins/patterns"
+       ]
+      },
+      {
+       "id": "jenkins-credentials-binding-secret-masking",
+       "title": "Credentials Binding and secret masking limitations",
+       "covers": [
+        "jenkins/secure",
+        "jenkins/secure-pro"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "jenkins-agents-integrations",
+     "title": "Agents and integrations",
+     "angle": "",
+     "bullets": [
+      "Static and ephemeral agents",
+      "Linux/Windows agents and labels",
+      "Git, Docker, Kubernetes and cloud integrations",
+      "Webhook triggers and SCM polling",
+      "Tool installations and environment configuration"
+     ],
+     "concepts": [
+      {
+       "id": "jenkins-static-ephemeral-agents",
+       "title": "Static and ephemeral agents",
+       "covers": [
+        "jenkins/agents"
+       ]
+      },
+      {
+       "id": "jenkins-linux-windows-agents-labels",
+       "title": "Linux/Windows agents and labels",
+       "covers": [
+        "jenkins/agents",
+        "jenkins/pipeline"
+       ]
+      },
+      {
+       "id": "jenkins-git-docker-kubernetes-cloud",
+       "title": "Git, Docker, Kubernetes and cloud integrations",
+       "related": [
+        "jenkins/agents"
+       ]
+      },
+      {
+       "id": "jenkins-webhook-triggers-scm-polling",
+       "title": "Webhook triggers and SCM polling",
+       "covers": [
+        "jenkins/pipeline"
+       ]
+      },
+      {
+       "id": "jenkins-tool-installations-environment-configuration",
+       "title": "Tool installations and environment configuration",
+       "related": [
+        "jenkins/pipeline"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "jenkins-security-reliability-troubleshooting",
+     "title": "Security, reliability and troubleshooting",
+     "angle": "",
+     "bullets": [
+      "Role-based access and folder permissions",
+      "Credential store and credential rotation",
+      "Controller backup and restore",
+      "Plugin compatibility and update strategy",
+      "Build queue, executor and workspace problems",
+      "Pipeline logs, timeout and retry strategies",
+      "Jenkins controller hardening and network exposure"
+     ],
+     "concepts": [
+      {
+       "id": "jenkins-role-based-access-folder",
+       "title": "Role-based access and folder permissions",
+       "covers": [
+        "jenkins/secure-pro"
+       ]
+      },
+      {
+       "id": "jenkins-credential-store-credential-rotation",
+       "title": "Credential store and credential rotation",
+       "covers": [
+        "jenkins/secure",
+        "jenkins/secure-pro"
+       ]
+      },
+      {
+       "id": "jenkins-controller-backup-restore",
+       "title": "Controller backup and restore",
+       "covers": [
+        "jenkins/shared"
+       ]
+      },
+      {
+       "id": "jenkins-plugin-compatibility-update-strategy",
+       "title": "Plugin compatibility and update strategy",
+       "covers": [
+        "jenkins/shared"
+       ]
+      },
+      {
+       "id": "jenkins-build-queue-executor-workspace",
+       "title": "Build queue, executor and workspace problems",
+       "covers": [
+        "jenkins/agents",
+        "jenkins/secure-pro"
+       ]
+      },
+      {
+       "id": "jenkins-pipeline-logs-timeout-retry",
+       "title": "Pipeline logs, timeout and retry strategies",
+       "covers": [
+        "jenkins/secure-pro",
+        "jenkins/patterns"
+       ]
+      },
+      {
+       "id": "jenkins-jenkins-controller-hardening-network",
+       "title": "Jenkins controller hardening and network exposure",
+       "related": [
+        "jenkins/secure-pro",
+        "jenkins/secure"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 7,
+   "title": "Bash Scripting",
+   "topicId": "bash",
+   "weight": "",
+   "goal": "Automate work on servers with scripts that fail early and are safe to repeat.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "bash-shell-foundations",
+     "title": "Shell foundations",
+     "angle": "",
+     "bullets": [
+      "Shell versus terminal and Bash execution model",
+      "Variables, quoting, expansion and command substitution",
+      "Exit codes, stdout, stderr and redirection",
+      "Pipes, filters and text processing",
+      "Environment variables and PATH"
+     ],
+     "concepts": [
+      {
+       "id": "bash-shell-terminal-bash-execution",
+       "title": "Shell versus terminal and Bash execution model",
+       "related": [
+        "bash/basics"
+       ]
+      },
+      {
+       "id": "bash-variables-quoting-expansion-command",
+       "title": "Variables, quoting, expansion and command substitution",
+       "covers": [
+        "bash/basics",
+        "bash/functions"
+       ]
+      },
+      {
+       "id": "bash-exit-codes-stdout-stderr",
+       "title": "Exit codes, stdout, stderr and redirection",
+       "covers": [
+        "bash/basics",
+        "bash/functions"
+       ]
+      },
+      {
+       "id": "bash-pipes-filters-text-processing",
+       "title": "Pipes, filters and text processing",
+       "covers": [
+        "bash/logic",
+        "bash/text"
+       ]
+      },
+      {
+       "id": "bash-environment-variables-path",
+       "title": "Environment variables and PATH",
+       "related": [
+        "bash/basics",
+        "bash/reliable"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bash-control-flow-functions",
+     "title": "Control flow and functions",
+     "angle": "",
+     "bullets": [
+      "if, case, for, while and until",
+      "Functions, arguments, return codes and local variables",
+      "Arrays and associative arrays",
+      "getopts and command-line argument validation",
+      "set -e, set -u, pipefail and their caveats"
+     ],
+     "concepts": [
+      {
+       "id": "bash-if-case-while-until",
+       "title": "if, case, for, while and until",
+       "related": [
+        "bash/logic"
+       ]
+      },
+      {
+       "id": "bash-functions-arguments-return-codes",
+       "title": "Functions, arguments, return codes and local variables",
+       "covers": [
+        "bash/functions",
+        "bash/logic"
+       ]
+      },
+      {
+       "id": "bash-arrays-associative-arrays",
+       "title": "Arrays and associative arrays",
+       "covers": [
+        "bash/functions"
+       ]
+      },
+      {
+       "id": "bash-getopts-command-line-argument",
+       "title": "getopts and command-line argument validation",
+       "covers": [
+        "bash/functions",
+        "bash/robust"
+       ]
+      },
+      {
+       "id": "bash-set-e-set-u",
+       "title": "set -e, set -u, pipefail and their caveats",
+       "covers": [
+        "bash/robust",
+        "bash/functions"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bash-files-processes-system-operations",
+     "title": "Files, processes and system operations",
+     "angle": "",
+     "bullets": [
+      "find, grep, sed, awk, sort, cut, xargs and jq",
+      "Permissions, ownership and umask",
+      "Processes, signals, jobs and background execution",
+      "Temporary files and cleanup traps",
+      "Cron and scheduled execution"
+     ],
+     "concepts": [
+      {
+       "id": "bash-find-grep-sed-awk",
+       "title": "find, grep, sed, awk, sort, cut, xargs and jq",
+       "covers": [
+        "bash/text"
+       ]
+      },
+      {
+       "id": "bash-permissions-ownership-umask",
+       "title": "Permissions, ownership and umask",
+       "covers": [
+        "linux/files",
+        "linux/teams"
+       ]
+      },
+      {
+       "id": "bash-processes-signals-jobs-background",
+       "title": "Processes, signals, jobs and background execution",
+       "covers": [
+        "linux/process",
+        "bash/reliable"
+       ]
+      },
+      {
+       "id": "bash-temporary-files-cleanup-traps",
+       "title": "Temporary files and cleanup traps",
+       "covers": [
+        "bash/robust"
+       ]
+      },
+      {
+       "id": "bash-cron-scheduled-execution",
+       "title": "Cron and scheduled execution",
+       "covers": [
+        "bash/reliable"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bash-robust-automation",
+     "title": "Robust automation",
+     "angle": "",
+     "bullets": [
+      "Input validation and safe defaults",
+      "Idempotency and rerun safety",
+      "Logging, timestamps and structured output",
+      "Error handling and cleanup with trap",
+      "Timeouts, retries and backoff",
+      "ShellCheck and script testing",
+      "Avoiding unsafe eval and unquoted expansions"
+     ],
+     "concepts": [
+      {
+       "id": "bash-input-validation-safe-defaults",
+       "title": "Input validation and safe defaults",
+       "covers": [
+        "bash/robust"
+       ]
+      },
+      {
+       "id": "bash-idempotency-rerun-safety",
+       "title": "Idempotency and rerun safety",
+       "covers": [
+        "bash/reliable"
+       ]
+      },
+      {
+       "id": "bash-logging-timestamps-structured-output",
+       "title": "Logging, timestamps and structured output",
+       "related": [
+        "bash/functions",
+        "bash/robust"
+       ]
+      },
+      {
+       "id": "bash-error-handling-cleanup-trap",
+       "title": "Error handling and cleanup with trap",
+       "covers": [
+        "bash/robust"
+       ]
+      },
+      {
+       "id": "bash-timeouts-retries-backoff",
+       "title": "Timeouts, retries and backoff",
+       "covers": [
+        "bash/reliable"
+       ]
+      },
+      {
+       "id": "bash-shellcheck-script-testing",
+       "title": "ShellCheck and script testing",
+       "covers": [
+        "bash/quality"
+       ]
+      },
+      {
+       "id": "bash-avoiding-unsafe-eval-unquoted",
+       "title": "Avoiding unsafe eval and unquoted expansions",
+       "covers": [
+        "bash/quality",
+        "bash/basics"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "bash-devops-use-cases",
+     "title": "DevOps use cases",
+     "angle": "",
+     "bullets": [
+      "Health checks and deployment scripts",
+      "Log rotation and housekeeping",
+      "Backup validation and file synchronisation",
+      "API calls with curl and jq",
+      "Environment bootstrap and CI runner scripts",
+      "Secure secret injection and avoiding command-line leakage"
+     ],
+     "concepts": [
+      {
+       "id": "bash-health-checks-deployment-scripts",
+       "title": "Health checks and deployment scripts"
+      },
+      {
+       "id": "bash-log-rotation-housekeeping",
+       "title": "Log rotation and housekeeping"
+      },
+      {
+       "id": "bash-backup-validation-file-synchronisation",
+       "title": "Backup validation and file synchronisation"
+      },
+      {
+       "id": "bash-api-calls-curl-jq",
+       "title": "API calls with curl and jq",
+       "covers": [
+        "bash/text"
+       ]
+      },
+      {
+       "id": "bash-environment-bootstrap-ci-runner",
+       "title": "Environment bootstrap and CI runner scripts"
+      },
+      {
+       "id": "bash-secure-secret-injection-avoiding",
+       "title": "Secure secret injection and avoiding command-line leakage"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 8,
+   "title": "Observability",
+   "topicId": "observability",
+   "weight": "",
+   "goal": "See what a system does with metrics, logs and traces, and get alerts that people trust.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "observability-observability-foundations",
+     "title": "Observability foundations",
+     "angle": "",
+     "bullets": [
+      "Monitoring versus observability",
+      "Metrics, logs and distributed traces",
+      "Events, profiles and context propagation",
+      "Golden signals: latency, traffic, errors and saturation",
+      "SLIs, SLOs, SLAs and error budgets"
+     ],
+     "concepts": [
+      {
+       "id": "observability-monitoring-observability",
+       "title": "Monitoring versus observability",
+       "covers": [
+        "observability/why"
+       ]
+      },
+      {
+       "id": "observability-metrics-logs-distributed-traces",
+       "title": "Metrics, logs and distributed traces",
+       "covers": [
+        "observability/why"
+       ]
+      },
+      {
+       "id": "observability-events-profiles-context-propagation",
+       "title": "Events, profiles and context propagation",
+       "related": [
+        "observability/why",
+        "observability/practice",
+        "observability/context"
+       ]
+      },
+      {
+       "id": "observability-golden-signals-latency-traffic",
+       "title": "Golden signals: latency, traffic, errors and saturation",
+       "covers": [
+        "observability/metrics",
+        "observability/why"
+       ]
+      },
+      {
+       "id": "observability-slis-slos-slas-error",
+       "title": "SLIs, SLOs, SLAs and error budgets",
+       "covers": [
+        "observability/alerts"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "observability-metrics",
+     "title": "Metrics",
+     "angle": "",
+     "bullets": [
+      "Counters, gauges, histograms and summaries",
+      "Labels/tags and cardinality",
+      "Scrape versus push models",
+      "Prometheus architecture and PromQL fundamentals",
+      "Recording rules and alerting rules"
+     ],
+     "concepts": [
+      {
+       "id": "observability-counters-gauges-histograms-summaries",
+       "title": "Counters, gauges, histograms and summaries",
+       "covers": [
+        "observability/metrics"
+       ]
+      },
+      {
+       "id": "observability-labels-tags-cardinality",
+       "title": "Labels/tags and cardinality",
+       "covers": [
+        "observability/cost",
+        "observability/metrics"
+       ]
+      },
+      {
+       "id": "observability-scrape-push-models",
+       "title": "Scrape versus push models",
+       "covers": [
+        "observability/metrics"
+       ]
+      },
+      {
+       "id": "observability-prometheus-architecture-promql",
+       "title": "Prometheus architecture and PromQL fundamentals",
+       "covers": [
+        "observability/metrics",
+        "observability/promql"
+       ]
+      },
+      {
+       "id": "observability-recording-rules-alerting-rules",
+       "title": "Recording rules and alerting rules",
+       "covers": [
+        "observability/promql",
+        "observability/alerts"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "observability-logs",
+     "title": "Logs",
+     "angle": "",
+     "bullets": [
+      "Structured versus unstructured logs",
+      "Log levels, correlation IDs and trace IDs",
+      "Centralised collection, parsing and retention",
+      "OpenSearch/ELK-style architecture concepts",
+      "Log search, filtering and aggregation"
+     ],
+     "concepts": [
+      {
+       "id": "observability-structured-unstructured-logs",
+       "title": "Structured versus unstructured logs",
+       "covers": [
+        "observability/logs"
+       ]
+      },
+      {
+       "id": "observability-log-levels-correlation-ids",
+       "title": "Log levels, correlation IDs and trace IDs",
+       "covers": [
+        "observability/logs",
+        "observability/traces"
+       ]
+      },
+      {
+       "id": "observability-centralised-collection-parsing-retention",
+       "title": "Centralised collection, parsing and retention",
+       "covers": [
+        "observability/logs",
+        "observability/cost"
+       ]
+      },
+      {
+       "id": "observability-opensearch-elk-style-architecture",
+       "title": "OpenSearch/ELK-style architecture concepts",
+       "covers": [
+        "observability/logs"
+       ]
+      },
+      {
+       "id": "observability-log-search-filtering-aggregation",
+       "title": "Log search, filtering and aggregation",
+       "covers": [
+        "observability/logs"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "observability-distributed-tracing-instrumentation",
+     "title": "Distributed tracing and instrumentation",
+     "angle": "",
+     "bullets": [
+      "Spans, traces, parent-child relationships and baggage",
+      "OpenTelemetry SDK, Collector and semantic conventions",
+      "Context propagation across services",
+      "Sampling strategies and trace storage",
+      "Instrumenting applications and infrastructure"
+     ],
+     "concepts": [
+      {
+       "id": "observability-spans-traces-parent-child",
+       "title": "Spans, traces, parent-child relationships and baggage",
+       "covers": [
+        "observability/traces"
+       ]
+      },
+      {
+       "id": "observability-opentelemetry-sdk-collector-semantic",
+       "title": "OpenTelemetry SDK, Collector and semantic conventions",
+       "covers": [
+        "observability/otel",
+        "observability/context"
+       ]
+      },
+      {
+       "id": "observability-context-propagation-across-services",
+       "title": "Context propagation across services",
+       "covers": [
+        "observability/traces"
+       ]
+      },
+      {
+       "id": "observability-sampling-strategies-trace-storage",
+       "title": "Sampling strategies and trace storage",
+       "covers": [
+        "observability/traces"
+       ]
+      },
+      {
+       "id": "observability-instrumenting-applications-infrastructure",
+       "title": "Instrumenting applications and infrastructure",
+       "covers": [
+        "observability/otel"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "observability-dashboards-alerting",
+     "title": "Dashboards and alerting",
+     "angle": "",
+     "bullets": [
+      "Grafana dashboards and variables",
+      "Alert thresholds, routing and escalation",
+      "Noise reduction, deduplication and inhibition",
+      "On-call practices and incident timelines",
+      "Dashboard design around user impact and SLOs"
+     ],
+     "concepts": [
+      {
+       "id": "observability-grafana-dashboards-variables",
+       "title": "Grafana dashboards and variables",
+       "related": [
+        "observability/practice"
+       ]
+      },
+      {
+       "id": "observability-alert-thresholds-routing-escalation",
+       "title": "Alert thresholds, routing and escalation",
+       "related": [
+        "observability/alerts"
+       ]
+      },
+      {
+       "id": "observability-noise-reduction-deduplication-inhibition",
+       "title": "Noise reduction, deduplication and inhibition",
+       "covers": [
+        "observability/alerts"
+       ]
+      },
+      {
+       "id": "observability-call-practices-incident-timelines",
+       "title": "On-call practices and incident timelines",
+       "related": [
+        "sdlc/incident",
+        "sdlc/sre"
+       ]
+      },
+      {
+       "id": "observability-dashboard-design-around-user",
+       "title": "Dashboard design around user impact and SLOs"
+      }
+     ]
+    },
+    {
+     "id": "observability-reliability-engineering",
+     "title": "Reliability engineering",
+     "angle": "",
+     "bullets": [
+      "Service dependency maps",
+      "Capacity, saturation and performance baselines",
+      "Incident response and postmortems",
+      "Root cause versus contributing factors",
+      "Burn-rate alerts and error-budget policies",
+      "Observability cost, retention and data governance"
+     ],
+     "concepts": [
+      {
+       "id": "observability-service-dependency-maps",
+       "title": "Service dependency maps",
+       "related": [
+        "observability/practice"
+       ]
+      },
+      {
+       "id": "observability-capacity-saturation-performance-baselines",
+       "title": "Capacity, saturation and performance baselines",
+       "related": [
+        "observability/metrics"
+       ]
+      },
+      {
+       "id": "observability-incident-response-postmortems",
+       "title": "Incident response and postmortems",
+       "covers": [
+        "sdlc/incident"
+       ]
+      },
+      {
+       "id": "observability-root-cause-contributing-factors",
+       "title": "Root cause versus contributing factors",
+       "related": [
+        "sdlc/incident"
+       ]
+      },
+      {
+       "id": "observability-burn-rate-alerts-error",
+       "title": "Burn-rate alerts and error-budget policies",
+       "covers": [
+        "observability/alerts"
+       ]
+      },
+      {
+       "id": "observability-observability-cost-retention-data",
+       "title": "Observability cost, retention and data governance",
+       "covers": [
+        "observability/cost",
+        "observability/logs"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 9,
+   "title": "SDLC and DevOps",
+   "topicId": "sdlc",
+   "weight": "",
+   "goal": "Understand the way from an idea to production, and how teams release often without fear.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "sdlc-software-development-lifecycle",
+     "title": "Software Development Lifecycle",
+     "angle": "",
+     "bullets": [
+      "Requirements, design, development, testing, release and maintenance",
+      "Waterfall, Agile, Scrum and Kanban",
+      "User stories, acceptance criteria and definition of done",
+      "Change management and traceability"
+     ],
+     "concepts": [
+      {
+       "id": "sdlc-requirements-design-development-testing",
+       "title": "Requirements, design, development, testing, release and maintenance",
+       "covers": [
+        "sdlc/cycle"
+       ]
+      },
+      {
+       "id": "sdlc-waterfall-agile-scrum-kanban",
+       "title": "Waterfall, Agile, Scrum and Kanban",
+       "covers": [
+        "sdlc/cycle",
+        "sdlc/metrics"
+       ]
+      },
+      {
+       "id": "sdlc-user-stories-acceptance-criteria",
+       "title": "User stories, acceptance criteria and definition of done",
+       "related": [
+        "azuredevops/boards"
+       ]
+      },
+      {
+       "id": "sdlc-change-management-traceability",
+       "title": "Change management and traceability",
+       "related": [
+        "azuredevops/collab"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sdlc-devops-culture-operating-model",
+     "title": "DevOps culture and operating model",
+     "angle": "",
+     "bullets": [
+      "Collaboration between development, operations, security and product",
+      "Shared ownership and feedback loops",
+      "Continuous Integration, Continuous Delivery and Continuous Deployment",
+      "Value stream and bottleneck identification"
+     ],
+     "concepts": [
+      {
+       "id": "sdlc-collaboration-between-development-operations",
+       "title": "Collaboration between development, operations, security and product",
+       "covers": [
+        "sdlc/lifecycle",
+        "sdlc/toolchain"
+       ]
+      },
+      {
+       "id": "sdlc-shared-ownership-feedback-loops",
+       "title": "Shared ownership and feedback loops",
+       "covers": [
+        "sdlc/toolchain",
+        "sdlc/sevencs"
+       ]
+      },
+      {
+       "id": "sdlc-continuous-integration-continuous-delivery",
+       "title": "Continuous Integration, Continuous Delivery and Continuous Deployment",
+       "covers": [
+        "sdlc/cycle",
+        "sdlc/sevencs"
+       ]
+      },
+      {
+       "id": "sdlc-value-stream-bottleneck-identification",
+       "title": "Value stream and bottleneck identification"
+      }
+     ]
+    },
+    {
+     "id": "sdlc-ci-cd-release-engineering",
+     "title": "CI/CD and release engineering",
+     "angle": "",
+     "bullets": [
+      "Build, test, package, deploy and verify",
+      "Artifact immutability and promotion",
+      "Environment strategy and configuration management",
+      "Blue-green, canary, rolling and recreate deployments",
+      "Feature flags and rollback strategy"
+     ],
+     "concepts": [
+      {
+       "id": "sdlc-build-test-package-deploy",
+       "title": "Build, test, package, deploy and verify",
+       "covers": [
+        "sdlc/lifecycle"
+       ]
+      },
+      {
+       "id": "sdlc-artifact-immutability-promotion",
+       "title": "Artifact immutability and promotion",
+       "covers": [
+        "sdlc/flow",
+        "sdlc/twelve"
+       ]
+      },
+      {
+       "id": "sdlc-environment-strategy-configuration-management",
+       "title": "Environment strategy and configuration management",
+       "covers": [
+        "sdlc/flow",
+        "sdlc/twelve"
+       ]
+      },
+      {
+       "id": "sdlc-blue-green-canary-rolling",
+       "title": "Blue-green, canary, rolling and recreate deployments",
+       "covers": [
+        "sdlc/strategies",
+        "sdlc/choose-strategy"
+       ]
+      },
+      {
+       "id": "sdlc-feature-flags-rollback-strategy",
+       "title": "Feature flags and rollback strategy",
+       "covers": [
+        "sdlc/strategies",
+        "sdlc/release"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sdlc-quality-engineering",
+     "title": "Quality engineering",
+     "angle": "",
+     "bullets": [
+      "Unit, integration, system, acceptance and regression tests",
+      "Test automation pyramid and test data",
+      "Code quality, static analysis and coverage",
+      "Performance, resilience and security testing",
+      "Quality gates and flaky-test management"
+     ],
+     "concepts": [
+      {
+       "id": "sdlc-unit-integration-system-acceptance",
+       "title": "Unit, integration, system, acceptance and regression tests",
+       "related": [
+        "sdlc/sevencs",
+        "sdlc/lifecycle"
+       ]
+      },
+      {
+       "id": "sdlc-test-automation-pyramid-test",
+       "title": "Test automation pyramid and test data"
+      },
+      {
+       "id": "sdlc-code-quality-static-analysis",
+       "title": "Code quality, static analysis and coverage",
+       "covers": [
+        "sdlc/phases",
+        "sdlc/devsecops"
+       ]
+      },
+      {
+       "id": "sdlc-performance-resilience-security-testing",
+       "title": "Performance, resilience and security testing",
+       "related": [
+        "sdlc/phases",
+        "sdlc/chaos"
+       ]
+      },
+      {
+       "id": "sdlc-quality-gates-flaky-test",
+       "title": "Quality gates and flaky-test management",
+       "related": [
+        "githubactions/speed"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sdlc-operations-governance",
+     "title": "Operations and governance",
+     "angle": "",
+     "bullets": [
+      "Incident, problem and change management",
+      "Release approvals and separation of duties",
+      "Runbooks, operational readiness and service ownership",
+      "DORA metrics and their interpretation",
+      "Post-incident reviews and continuous improvement"
+     ],
+     "concepts": [
+      {
+       "id": "sdlc-incident-problem-change-management",
+       "title": "Incident, problem and change management",
+       "related": [
+        "sdlc/incident"
+       ]
+      },
+      {
+       "id": "sdlc-release-approvals-separation-duties",
+       "title": "Release approvals and separation of duties",
+       "covers": [
+        "sdlc/devsecops",
+        "sdlc/phases"
+       ]
+      },
+      {
+       "id": "sdlc-runbooks-operational-readiness-service",
+       "title": "Runbooks, operational readiness and service ownership",
+       "related": [
+        "sdlc/sre"
+       ]
+      },
+      {
+       "id": "sdlc-dora-metrics-interpretation",
+       "title": "DORA metrics and their interpretation",
+       "covers": [
+        "sdlc/metrics"
+       ]
+      },
+      {
+       "id": "sdlc-post-incident-reviews-continuous",
+       "title": "Post-incident reviews and continuous improvement",
+       "covers": [
+        "sdlc/incident",
+        "sdlc/release"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "sdlc-architecture-delivery-practices",
+     "title": "Architecture and delivery practices",
+     "angle": "",
+     "bullets": [
+      "Monolith versus microservices trade-offs",
+      "API contracts and backward compatibility",
+      "Database migration strategies",
+      "Configuration and environment parity",
+      "Technical debt and reliability trade-offs"
+     ],
+     "concepts": [
+      {
+       "id": "sdlc-monolith-microservices-trade-offs",
+       "title": "Monolith versus microservices trade-offs"
+      },
+      {
+       "id": "sdlc-api-contracts-backward-compatibility",
+       "title": "API contracts and backward compatibility"
+      },
+      {
+       "id": "sdlc-database-migration-strategies",
+       "title": "Database migration strategies",
+       "covers": [
+        "sdlc/choose-strategy"
+       ]
+      },
+      {
+       "id": "sdlc-configuration-environment-parity",
+       "title": "Configuration and environment parity",
+       "covers": [
+        "sdlc/twelve"
+       ]
+      },
+      {
+       "id": "sdlc-technical-debt-reliability-trade",
+       "title": "Technical debt and reliability trade-offs",
+       "related": [
+        "sdlc/sre"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 10,
+   "title": "Python",
+   "topicId": "python",
+   "weight": "",
+   "goal": "Write tools and automation that can be tested, maintained and trusted.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "python-python-foundations",
+     "title": "Python foundations",
+     "angle": "",
+     "bullets": [
+      "Interpreter, virtual environments and package management",
+      "Variables, types, strings, numbers and collections",
+      "Conditions, loops, functions and modules",
+      "Exceptions and error handling",
+      "File I/O, paths and context managers"
+     ],
+     "concepts": [
+      {
+       "id": "python-interpreter-virtual-environments-package",
+       "title": "Interpreter, virtual environments and package management",
+       "covers": [
+        "python/start",
+        "python/project"
+       ]
+      },
+      {
+       "id": "python-variables-types-strings-numbers",
+       "title": "Variables, types, strings, numbers and collections",
+       "covers": [
+        "python/start"
+       ]
+      },
+      {
+       "id": "python-conditions-loops-functions-modules",
+       "title": "Conditions, loops, functions and modules",
+       "covers": [
+        "python/start",
+        "python/functions"
+       ]
+      },
+      {
+       "id": "python-exceptions-error-handling",
+       "title": "Exceptions and error handling",
+       "covers": [
+        "python/errors"
+       ]
+      },
+      {
+       "id": "python-file-i-o-paths",
+       "title": "File I/O, paths and context managers",
+       "covers": [
+        "python/functions"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "python-intermediate-python",
+     "title": "Intermediate Python",
+     "angle": "",
+     "bullets": [
+      "List/dict/set comprehensions and generators",
+      "Iterators, decorators and context managers",
+      "Classes, objects, inheritance and dataclasses",
+      "Type hints and static checking concepts",
+      "Logging and configuration"
+     ],
+     "concepts": [
+      {
+       "id": "python-list-dict-set-comprehensions",
+       "title": "List/dict/set comprehensions and generators"
+      },
+      {
+       "id": "python-iterators-decorators-context-managers",
+       "title": "Iterators, decorators and context managers"
+      },
+      {
+       "id": "python-classes-objects-inheritance-dataclasses",
+       "title": "Classes, objects, inheritance and dataclasses"
+      },
+      {
+       "id": "python-type-hints-static-checking",
+       "title": "Type hints and static checking concepts"
+      },
+      {
+       "id": "python-logging-configuration",
+       "title": "Logging and configuration",
+       "covers": [
+        "python/errors"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "python-automation-integration",
+     "title": "Automation and integration",
+     "angle": "",
+     "bullets": [
+      "Working with JSON, YAML and CSV",
+      "HTTP requests, REST APIs and authentication patterns",
+      "Subprocess execution and safe command handling",
+      "Filesystem, process and system automation",
+      "Azure SDK and cloud automation concepts"
+     ],
+     "concepts": [
+      {
+       "id": "python-working-json-yaml-csv",
+       "title": "Working with JSON, YAML and CSV",
+       "related": [
+        "python/functions",
+        "python/api"
+       ]
+      },
+      {
+       "id": "python-http-requests-rest-apis",
+       "title": "HTTP requests, REST APIs and authentication patterns",
+       "covers": [
+        "python/api"
+       ]
+      },
+      {
+       "id": "python-subprocess-execution-safe-command",
+       "title": "Subprocess execution and safe command handling",
+       "covers": [
+        "python/run"
+       ]
+      },
+      {
+       "id": "python-filesystem-process-system-automation",
+       "title": "Filesystem, process and system automation",
+       "covers": [
+        "python/functions",
+        "python/run"
+       ]
+      },
+      {
+       "id": "python-azure-sdk-cloud-automation",
+       "title": "Azure SDK and cloud automation concepts",
+       "covers": [
+        "python/cloud"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "python-testing-maintainability",
+     "title": "Testing and maintainability",
+     "angle": "",
+     "bullets": [
+      "pytest fundamentals, fixtures and parametrisation",
+      "Unit tests versus integration tests",
+      "Mocking external services",
+      "Code organisation and reusable packages",
+      "Linting, formatting and dependency pinning"
+     ],
+     "concepts": [
+      {
+       "id": "python-pytest-fixtures-parametrisation",
+       "title": "pytest fundamentals, fixtures and parametrisation",
+       "covers": [
+        "python/tests"
+       ]
+      },
+      {
+       "id": "python-unit-tests-integration-tests",
+       "title": "Unit tests versus integration tests",
+       "related": [
+        "python/tests"
+       ]
+      },
+      {
+       "id": "python-mocking-external-services",
+       "title": "Mocking external services",
+       "covers": [
+        "python/tests"
+       ]
+      },
+      {
+       "id": "python-code-organisation-reusable-packages",
+       "title": "Code organisation and reusable packages",
+       "covers": [
+        "python/project",
+        "python/functions"
+       ]
+      },
+      {
+       "id": "python-linting-formatting-dependency-pinning",
+       "title": "Linting, formatting and dependency pinning",
+       "covers": [
+        "python/project"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "python-production-quality-scripts",
+     "title": "Production-quality scripts",
+     "angle": "",
+     "bullets": [
+      "Retries, timeouts and backoff",
+      "Structured logging and observability",
+      "Secrets and environment configuration",
+      "Concurrency and asynchronous programming fundamentals",
+      "Input validation and secure coding",
+      "Packaging, deployment and runtime troubleshooting"
+     ],
+     "concepts": [
+      {
+       "id": "python-retries-timeouts-backoff",
+       "title": "Retries, timeouts and backoff",
+       "covers": [
+        "python/api"
+       ]
+      },
+      {
+       "id": "python-structured-logging-observability",
+       "title": "Structured logging and observability",
+       "covers": [
+        "python/errors"
+       ]
+      },
+      {
+       "id": "python-secrets-environment-configuration",
+       "title": "Secrets and environment configuration",
+       "covers": [
+        "python/api",
+        "python/project"
+       ]
+      },
+      {
+       "id": "python-concurrency-asynchronous-programming",
+       "title": "Concurrency and asynchronous programming fundamentals",
+       "covers": [
+        "python/speed"
+       ]
+      },
+      {
+       "id": "python-input-validation-secure-coding",
+       "title": "Input validation and secure coding",
+       "covers": [
+        "python/cli",
+        "python/run"
+       ]
+      },
+      {
+       "id": "python-packaging-deployment-runtime-troubleshooting",
+       "title": "Packaging, deployment and runtime troubleshooting",
+       "related": [
+        "python/project"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 11,
+   "title": "GitHub Actions",
+   "topicId": "githubactions",
+   "weight": "",
+   "goal": "Build, test and deploy from GitHub, quickly and without stored cloud keys.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "githubactions-github-actions",
+     "title": "GitHub Actions fundamentals",
+     "angle": "",
+     "bullets": [
+      "Workflow YAML structure and events",
+      "Jobs, steps, runners and actions",
+      "Workflow, job and step contexts",
+      "Expressions, conditions and status functions",
+      "Reusable workflows and composite actions"
+     ],
+     "concepts": [
+      {
+       "id": "githubactions-workflow-yaml-structure-events",
+       "title": "Workflow YAML structure and events",
+       "covers": [
+        "githubactions/start",
+        "githubactions/events"
+       ]
+      },
+      {
+       "id": "githubactions-jobs-steps-runners-actions",
+       "title": "Jobs, steps, runners and actions",
+       "covers": [
+        "githubactions/start"
+       ]
+      },
+      {
+       "id": "githubactions-workflow-job-step-contexts",
+       "title": "Workflow, job and step contexts",
+       "related": [
+        "githubactions/data",
+        "githubactions/events"
+       ]
+      },
+      {
+       "id": "githubactions-expressions-conditions-status-functions",
+       "title": "Expressions, conditions and status functions",
+       "covers": [
+        "githubactions/events",
+        "githubactions/data"
+       ]
+      },
+      {
+       "id": "githubactions-reusable-workflows-composite-actions",
+       "title": "Reusable workflows and composite actions",
+       "covers": [
+        "githubactions/matrix"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "githubactions-triggers-execution",
+     "title": "Triggers and execution",
+     "angle": "",
+     "bullets": [
+      "push, pull_request, workflow_dispatch and schedule",
+      "Branch, path and tag filters",
+      "Concurrency groups and cancellation",
+      "Matrix strategies and fail-fast behaviour",
+      "Job dependencies and outputs"
+     ],
+     "concepts": [
+      {
+       "id": "githubactions-push-pull-request-workflow",
+       "title": "push, pull_request, workflow_dispatch and schedule",
+       "covers": [
+        "githubactions/events"
+       ]
+      },
+      {
+       "id": "githubactions-branch-path-tag-filters",
+       "title": "Branch, path and tag filters",
+       "related": [
+        "githubactions/events",
+        "githubactions/start"
+       ]
+      },
+      {
+       "id": "githubactions-concurrency-groups-cancellation",
+       "title": "Concurrency groups and cancellation",
+       "covers": [
+        "githubactions/events"
+       ]
+      },
+      {
+       "id": "githubactions-matrix-strategies-fail-fast",
+       "title": "Matrix strategies and fail-fast behaviour",
+       "covers": [
+        "githubactions/matrix"
+       ]
+      },
+      {
+       "id": "githubactions-job-dependencies-outputs",
+       "title": "Job dependencies and outputs",
+       "covers": [
+        "githubactions/data",
+        "githubactions/events"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "githubactions-runners-artifacts",
+     "title": "Runners and artifacts",
+     "angle": "",
+     "bullets": [
+      "GitHub-hosted versus self-hosted runners",
+      "Runner labels and execution environment",
+      "Caching dependencies",
+      "Uploading and downloading artifacts",
+      "Build retention and artifact promotion"
+     ],
+     "concepts": [
+      {
+       "id": "githubactions-github-hosted-self-hosted",
+       "title": "GitHub-hosted versus self-hosted runners",
+       "covers": [
+        "githubactions/security",
+        "githubactions/speed"
+       ]
+      },
+      {
+       "id": "githubactions-runner-labels-execution-environment",
+       "title": "Runner labels and execution environment",
+       "related": [
+        "githubactions/speed",
+        "githubactions/security"
+       ]
+      },
+      {
+       "id": "githubactions-caching-dependencies",
+       "title": "Caching dependencies",
+       "covers": [
+        "githubactions/data"
+       ]
+      },
+      {
+       "id": "githubactions-uploading-downloading-artifacts",
+       "title": "Uploading and downloading artifacts",
+       "covers": [
+        "githubactions/data"
+       ]
+      },
+      {
+       "id": "githubactions-build-retention-artifact-promotion",
+       "title": "Build retention and artifact promotion",
+       "related": [
+        "githubactions/data",
+        "githubactions/docker"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "githubactions-secrets-identity",
+     "title": "Secrets and identity",
+     "angle": "",
+     "bullets": [
+      "Repository, environment and organisation secrets",
+      "Environment protection rules and approvals",
+      "GITHUB_TOKEN permissions",
+      "OIDC federation to cloud providers",
+      "Least privilege and token scope"
+     ],
+     "concepts": [
+      {
+       "id": "githubactions-repository-environment-organisation-secrets",
+       "title": "Repository, environment and organisation secrets",
+       "related": [
+        "githubactions/data"
+       ]
+      },
+      {
+       "id": "githubactions-environment-protection-rules-approvals",
+       "title": "Environment protection rules and approvals",
+       "covers": [
+        "githubactions/deploy"
+       ]
+      },
+      {
+       "id": "githubactions-github-token-permissions",
+       "title": "GITHUB_TOKEN permissions",
+       "covers": [
+        "githubactions/security"
+       ]
+      },
+      {
+       "id": "githubactions-oidc-federation-cloud-providers",
+       "title": "OIDC federation to cloud providers",
+       "covers": [
+        "githubactions/deploy"
+       ]
+      },
+      {
+       "id": "githubactions-least-privilege-token-scope",
+       "title": "Least privilege and token scope",
+       "covers": [
+        "githubactions/security",
+        "githubactions/deploy"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "githubactions-secure-ci-cd",
+     "title": "Secure CI/CD",
+     "angle": "",
+     "bullets": [
+      "Pinning third-party actions to full commit SHAs",
+      "Dependency review and secret scanning",
+      "Workflow permissions and untrusted input risks",
+      "Pull request from forks security",
+      "Supply-chain provenance and artifact integrity"
+     ],
+     "concepts": [
+      {
+       "id": "githubactions-pinning-third-party-actions",
+       "title": "Pinning third-party actions to full commit SHAs",
+       "covers": [
+        "githubactions/security"
+       ]
+      },
+      {
+       "id": "githubactions-dependency-review-secret-scanning",
+       "title": "Dependency review and secret scanning",
+       "related": [
+        "githubactions/security"
+       ]
+      },
+      {
+       "id": "githubactions-workflow-permissions-untrusted-input",
+       "title": "Workflow permissions and untrusted input risks",
+       "covers": [
+        "githubactions/security"
+       ]
+      },
+      {
+       "id": "githubactions-pull-request-from-forks",
+       "title": "Pull request from forks security",
+       "covers": [
+        "githubactions/security",
+        "githubactions/docker"
+       ]
+      },
+      {
+       "id": "githubactions-supply-chain-provenance-artifact",
+       "title": "Supply-chain provenance and artifact integrity",
+       "covers": [
+        "githubactions/docker",
+        "devsecops/supply"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "githubactions-deployment-troubleshooting",
+     "title": "Deployment and troubleshooting",
+     "angle": "",
+     "bullets": [
+      "Build/test/deploy workflow design",
+      "Environments and deployment protection",
+      "Reusable pipeline governance",
+      "Debugging expressions, permissions and runner failures",
+      "Workflow logs, annotations and summaries"
+     ],
+     "concepts": [
+      {
+       "id": "githubactions-build-test-deploy-workflow",
+       "title": "Build/test/deploy workflow design",
+       "covers": [
+        "githubactions/deploy",
+        "githubactions/docker"
+       ]
+      },
+      {
+       "id": "githubactions-environments-deployment-protection",
+       "title": "Environments and deployment protection",
+       "covers": [
+        "githubactions/deploy"
+       ]
+      },
+      {
+       "id": "githubactions-reusable-pipeline-governance",
+       "title": "Reusable pipeline governance",
+       "related": [
+        "githubactions/matrix"
+       ]
+      },
+      {
+       "id": "githubactions-debugging-expressions-permissions-runner",
+       "title": "Debugging expressions, permissions and runner failures",
+       "covers": [
+        "githubactions/speed",
+        "githubactions/start"
+       ]
+      },
+      {
+       "id": "githubactions-workflow-logs-annotations-summaries",
+       "title": "Workflow logs, annotations and summaries",
+       "related": [
+        "githubactions/data",
+        "githubactions/speed"
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "number": 12,
+   "title": "DevSecOps",
+   "topicId": "devsecops",
+   "weight": "",
+   "goal": "Put security checks into daily work, from the first design to the running system.",
+   "checklist": [
+    "I can explain the basics in plain words.",
+    "I know the parts and how they work together.",
+    "I finished at least one lab or project.",
+    "I can explain the important commands and settings line by line.",
+    "I can troubleshoot three realistic failures.",
+    "I can discuss security, reliability and trade-offs.",
+    "I can answer scenario questions in a clear structure."
+   ],
+   "topics": [
+    {
+     "id": "devsecops-security-foundations-threat-thinking",
+     "title": "Security foundations and threat thinking",
+     "angle": "",
+     "bullets": [
+      "CIA triad and shared responsibility",
+      "Threat modelling and attack surface",
+      "Security by design and shift-left principles",
+      "Risk, likelihood, impact and prioritisation",
+      "Secure SDLC and security ownership"
+     ],
+     "concepts": [
+      {
+       "id": "devsecops-cia-triad-shared-responsibility",
+       "title": "CIA triad and shared responsibility",
+       "related": [
+        "devsecops/idea"
+       ]
+      },
+      {
+       "id": "devsecops-threat-modelling-attack-surface",
+       "title": "Threat modelling and attack surface",
+       "covers": [
+        "devsecops/threat"
+       ]
+      },
+      {
+       "id": "devsecops-security-design-shift-left",
+       "title": "Security by design and shift-left principles",
+       "covers": [
+        "devsecops/idea"
+       ]
+      },
+      {
+       "id": "devsecops-risk-likelihood-impact-prioritisation",
+       "title": "Risk, likelihood, impact and prioritisation",
+       "covers": [
+        "devsecops/threat"
+       ]
+      },
+      {
+       "id": "devsecops-secure-sdlc-security-ownership",
+       "title": "Secure SDLC and security ownership",
+       "covers": [
+        "devsecops/idea"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "devsecops-source-code-security",
+     "title": "Source and code security",
+     "angle": "",
+     "bullets": [
+      "SAST and code review",
+      "Secrets detection and credential response",
+      "Dependency/SCA scanning and SBOM",
+      "License and vulnerability policy",
+      "IaC scanning and container image scanning"
+     ],
+     "concepts": [
+      {
+       "id": "devsecops-sast-code-review",
+       "title": "SAST and code review",
+       "covers": [
+        "devsecops/code"
+       ]
+      },
+      {
+       "id": "devsecops-secrets-detection-credential-response",
+       "title": "Secrets detection and credential response",
+       "covers": [
+        "devsecops/secrets"
+       ]
+      },
+      {
+       "id": "devsecops-dependency-sca-scanning-sbom",
+       "title": "Dependency/SCA scanning and SBOM",
+       "covers": [
+        "devsecops/code",
+        "devsecops/supply"
+       ]
+      },
+      {
+       "id": "devsecops-license-vulnerability-policy",
+       "title": "License and vulnerability policy",
+       "related": [
+        "devsecops/code"
+       ]
+      },
+      {
+       "id": "devsecops-iac-scanning-container-image",
+       "title": "IaC scanning and container image scanning",
+       "covers": [
+        "devsecops/code",
+        "devsecops/images"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "devsecops-build-supply-chain-security",
+     "title": "Build and supply-chain security",
+     "angle": "",
+     "bullets": [
+      "Trusted build environments and isolation",
+      "Artifact integrity, signing and provenance",
+      "Dependency pinning and update strategy",
+      "CI/CD permissions and pipeline hardening",
+      "Build attestations and software supply-chain concepts"
+     ],
+     "concepts": [
+      {
+       "id": "devsecops-trusted-build-environments-isolation",
+       "title": "Trusted build environments and isolation",
+       "related": [
+        "devsecops/supply",
+        "githubactions/security"
+       ]
+      },
+      {
+       "id": "devsecops-artifact-integrity-signing-provenance",
+       "title": "Artifact integrity, signing and provenance",
+       "covers": [
+        "devsecops/supply"
+       ]
+      },
+      {
+       "id": "devsecops-dependency-pinning-update-strategy",
+       "title": "Dependency pinning and update strategy",
+       "covers": [
+        "devsecops/supply",
+        "devsecops/images"
+       ]
+      },
+      {
+       "id": "devsecops-ci-cd-permissions-pipeline",
+       "title": "CI/CD permissions and pipeline hardening",
+       "covers": [
+        "githubactions/security"
+       ]
+      },
+      {
+       "id": "devsecops-build-attestations-software-supply",
+       "title": "Build attestations and software supply-chain concepts",
+       "covers": [
+        "devsecops/supply"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "devsecops-cloud-workload-security",
+     "title": "Cloud and workload security",
+     "angle": "",
+     "bullets": [
+      "IAM/RBAC and least privilege",
+      "Managed identities and workload federation",
+      "Network segmentation and private connectivity",
+      "Encryption in transit and at rest",
+      "Container/Kubernetes security controls",
+      "Cloud posture management and misconfiguration detection"
+     ],
+     "concepts": [
+      {
+       "id": "devsecops-iam-rbac-least-privilege",
+       "title": "IAM/RBAC and least privilege",
+       "covers": [
+        "devsecops/idea",
+        "devsecops/cluster"
+       ]
+      },
+      {
+       "id": "devsecops-managed-identities-workload-federation",
+       "title": "Managed identities and workload federation",
+       "covers": [
+        "devsecops/secrets",
+        "sdlc/devsecops"
+       ]
+      },
+      {
+       "id": "devsecops-network-segmentation-private-connectivity",
+       "title": "Network segmentation and private connectivity",
+       "related": [
+        "devsecops/cluster",
+        "kubernetes/networking"
+       ]
+      },
+      {
+       "id": "devsecops-encryption-transit-at-rest",
+       "title": "Encryption in transit and at rest",
+       "related": [
+        "kubernetes/mesh"
+       ]
+      },
+      {
+       "id": "devsecops-container-kubernetes-security-controls",
+       "title": "Container/Kubernetes security controls",
+       "covers": [
+        "devsecops/images",
+        "devsecops/cluster"
+       ]
+      },
+      {
+       "id": "devsecops-cloud-posture-management-misconfiguration",
+       "title": "Cloud posture management and misconfiguration detection",
+       "related": [
+        "devsecops/policy"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "devsecops-runtime-security-response",
+     "title": "Runtime security and response",
+     "angle": "",
+     "bullets": [
+      "Vulnerability management lifecycle",
+      "Security logs, detections and alert triage",
+      "Runtime protection and workload monitoring",
+      "Incident containment, eradication and recovery",
+      "Patch management and exception handling"
+     ],
+     "concepts": [
+      {
+       "id": "devsecops-vulnerability-management-lifecycle",
+       "title": "Vulnerability management lifecycle",
+       "related": [
+        "devsecops/code"
+       ]
+      },
+      {
+       "id": "devsecops-security-logs-detections-alert",
+       "title": "Security logs, detections and alert triage",
+       "related": [
+        "devsecops/cluster"
+       ]
+      },
+      {
+       "id": "devsecops-runtime-protection-workload-monitoring",
+       "title": "Runtime protection and workload monitoring",
+       "covers": [
+        "devsecops/cluster"
+       ]
+      },
+      {
+       "id": "devsecops-incident-containment-eradication-recovery",
+       "title": "Incident containment, eradication and recovery",
+       "covers": [
+        "devsecops/incident"
+       ]
+      },
+      {
+       "id": "devsecops-patch-management-exception-handling",
+       "title": "Patch management and exception handling",
+       "related": [
+        "devsecops/code",
+        "devsecops/images"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "devsecops-governance-compliance",
+     "title": "Governance and compliance",
+     "angle": "",
+     "bullets": [
+      "Security policies and guardrails",
+      "Risk acceptance and exception expiry",
+      "Audit evidence and traceability",
+      "Security gates that support delivery flow",
+      "Metrics: remediation age, exposure and control coverage"
+     ],
+     "concepts": [
+      {
+       "id": "devsecops-security-policies-guardrails",
+       "title": "Security policies and guardrails",
+       "covers": [
+        "devsecops/policy"
+       ]
+      },
+      {
+       "id": "devsecops-risk-acceptance-exception-expiry",
+       "title": "Risk acceptance and exception expiry",
+       "covers": [
+        "devsecops/code",
+        "devsecops/policy"
+       ]
+      },
+      {
+       "id": "devsecops-audit-evidence-traceability",
+       "title": "Audit evidence and traceability",
+       "covers": [
+        "sdlc/devsecops"
+       ]
+      },
+      {
+       "id": "devsecops-security-gates-support-delivery",
+       "title": "Security gates that support delivery flow",
+       "covers": [
+        "devsecops/idea",
+        "devsecops/policy"
+       ]
+      },
+      {
+       "id": "devsecops-metrics-remediation-age-exposure",
+       "title": "Metrics: remediation age, exposure and control coverage"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "project": {
+  "title": "Final project: your own delivery platform",
+  "goal": "Connect all skills in one small project. A version that runs only on your laptop is enough.",
+  "steps": [
+   "Keep application and infrastructure code in GitHub, with pull requests and a protected main branch.",
+   "Write a small Python API with tests, checked settings, health endpoints and structured logs.",
+   "Build a small multi-stage image that does not run as root, and push it to a registry.",
+   "Create a development environment with Terraform: network, a place for containers, identities and monitoring.",
+   "Let GitHub Actions or Azure DevOps check, test, scan, build, publish and deploy. Compare it with Jenkins.",
+   "Deploy to Kubernetes with probes, resource limits, an ingress and a safe rollout.",
+   "Add secret, dependency, image and infrastructure scans, narrow rights and an approval before production.",
+   "Collect logs, metrics and traces. Build a dashboard, one alert that matters to users, and a runbook.",
+   "Write down how to release, roll back and restore. Cause a failure and write the postmortem.",
+   "Publish the diagram, the setup, your decisions, known limits and proof that it works."
+  ]
+ },
+ "rules": [
+  "Read a command before you run it, and know how to undo it.",
+  "Use a local cluster or the folder lab first. Look at the price before you use a cloud.",
+  "Never put passwords, tokens or keys in a repository, an image or a log.",
+  "Practise in your own test project, never in a system of your employer.",
+  "Delete what you created, and write down what you learned."
+ ]
+}

@@ -5,6 +5,7 @@ import com.infrascroll.app.model.ConceptCase
 import com.infrascroll.app.model.ConceptLesson
 import com.infrascroll.app.model.Course
 import com.infrascroll.app.model.CourseModule
+import com.infrascroll.app.model.CourseProject
 import com.infrascroll.app.model.CourseTopic
 import com.infrascroll.app.model.PortalLab
 import com.infrascroll.app.model.Question
@@ -13,6 +14,7 @@ import com.infrascroll.app.model.TopicCase
 import com.infrascroll.app.model.TopicLessons
 import com.infrascroll.app.model.Trouble
 import org.json.JSONArray
+import org.json.JSONException
 import org.json.JSONObject
 
 /** Reads the courses. A missing field fails, so the unit tests catch it. */
@@ -24,13 +26,20 @@ object CourseJson {
         val id = root.getString("id")
         return Course(
             id = id,
+            order = root.getInt("order"),
             title = root.getString("title"),
-            skills = root.getString("skills"),
-            checked = root.getString("checked"),
+            about = root.getString("about"),
+            unit = root.getString("unit"),
+            styleTopic = root.getString("styleTopic"),
+            rules = root.getJSONArray("rules").strings(),
+            project = root.optJSONObject("project")?.let {
+                CourseProject(it.getString("title"), it.getString("goal"), it.getJSONArray("steps").strings())
+            },
             modules = root.getJSONArray("modules").objects { module ->
                 CourseModule(
                     number = module.getInt("number"),
                     title = module.getString("title"),
+                    topicId = if (module.has("topicId")) module.getString("topicId") else null,
                     weight = module.getString("weight"),
                     goal = module.getString("goal"),
                     checklist = module.getJSONArray("checklist").strings(),
@@ -42,25 +51,24 @@ object CourseJson {
 
     private fun topic(json: JSONObject, courseId: String): CourseTopic {
         val points = json.getJSONArray("bullets").strings()
-        val topic = CourseTopic(
-            id = if (json.has("id")) json.getString("id") else null,
+        val concepts = json.getJSONArray("concepts").objects { it }
+        if (points.size != concepts.size) throw JSONException("${json.getString("id")} needs one concept for each point")
+        return CourseTopic(
+            id = json.getString("id"),
             title = json.getString("title"),
             angle = json.getString("angle"),
-            points = points,
-            courseId = courseId
-        )
-        if (topic.id == null) return topic
-        // The concepts stand in the same order as the points of the syllabus.
-        return topic.copy(
-            concepts = json.getJSONArray("concepts").objects { it }.mapIndexed { index, concept ->
+            concepts = concepts.zip(points) { concept, point ->
                 Concept(
                     id = concept.getString("id"),
                     title = concept.getString("title"),
-                    syllabus = points[index],
-                    minutes = concept.getInt("minutes"),
+                    syllabus = point,
+                    minutes = if (concept.has("minutes")) concept.getInt("minutes") else null,
+                    covers = concept.optJSONArray("covers")?.strings().orEmpty(),
+                    related = concept.optJSONArray("related")?.strings().orEmpty(),
                     courseId = courseId
                 )
-            }
+            },
+            courseId = courseId
         )
     }
 

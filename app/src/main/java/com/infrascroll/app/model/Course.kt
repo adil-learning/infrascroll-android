@@ -1,27 +1,40 @@
 package com.infrascroll.app.model
 
-/** A course in the order of its syllabus. Its outline is loaded at the start, from assets/courses. */
+/** One learning path in the order of its syllabus. Its outline is loaded at the start, from assets/courses. */
 data class Course(
     /** The name of its folder, and the first part of its page paths and progress ids. */
-    val id: String = "",
-    val title: String = "",
-    /** The date of the exam outline that the course follows. */
-    val skills: String = "",
-    /** When the facts were last compared with the official documentation. */
-    val checked: String = "",
-    val modules: List<CourseModule> = emptyList()
+    val id: String,
+    /** The place in the list of learning paths. */
+    val order: Int,
+    val title: String,
+    val about: String,
+    /** What a module is called, for example "Skill". Empty if there is only one. */
+    val unit: String,
+    /** The topic that lends its colours. */
+    val styleTopic: String,
+    /** Rules for every lab. */
+    val rules: List<String>,
+    val project: CourseProject?,
+    val modules: List<CourseModule>
 ) {
     val topics: List<CourseTopic> get() = modules.flatMap { it.topics }
     val concepts: List<Concept> get() = topics.flatMap { it.concepts }
 
     fun topicOf(conceptId: String): CourseTopic? =
         topics.find { topic -> topic.concepts.any { it.id == conceptId } }
+
+    fun moduleOf(topic: CourseTopic): CourseModule = modules.first { topic in it.topics }
 }
+
+/** One large exercise for the whole course. */
+data class CourseProject(val title: String, val goal: String, val steps: List<String>)
 
 data class CourseModule(
     val number: Int,
     val title: String,
-    /** The share of the exam, for example "20–25%". */
+    /** The topic of the app with labs, drills and interview questions for this skill, or null. */
+    val topicId: String?,
+    /** The share of the exam, for example "20–25%", or empty. */
     val weight: String,
     val goal: String,
     val checklist: List<String>,
@@ -31,18 +44,30 @@ data class CourseModule(
 }
 
 data class CourseTopic(
-    /** Null while the lessons of this topic are not written yet. */
-    val id: String?,
+    val id: String,
     val title: String,
-    /** The task from daily work that the syllabus gives for this topic. */
+    /** The task from daily work that the syllabus gives for this topic, or empty. */
     val angle: String,
-    /** The points of the syllabus. Each of them becomes one [Concept]. */
-    val points: List<String>,
-    val concepts: List<Concept> = emptyList(),
-    val courseId: String = ""
+    /** One for each point of the syllabus. */
+    val concepts: List<Concept>,
+    val courseId: String
 ) {
     /** Saved progress uses this, so renaming a topic id loses its tick. */
     val testId: String get() = "$courseId/test-$id"
+
+    /** Only then does the topic have a file with lessons. */
+    val hasLessons: Boolean get() = concepts.any { it.status == ConceptStatus.READY }
+}
+
+enum class ConceptStatus {
+    /** It has a complete [ConceptLesson]. */
+    READY,
+
+    /** Lessons of the 18 topics explain it. */
+    COVERED,
+
+    /** The lesson is not written yet. */
+    DRAFT
 }
 
 /** One line of the outline. Its [ConceptLesson] is read when the learner opens the topic. */
@@ -50,11 +75,23 @@ data class Concept(
     val id: String,
     val title: String,
     val syllabus: String,
-    val minutes: Int,
+    /** Null while there is no complete lesson. */
+    val minutes: Int?,
+    /** Progress ids of lessons that explain this point, such as "terraform/state". */
+    val covers: List<String>,
+    /** Progress ids of lessons that only touch this point. */
+    val related: List<String>,
     val courseId: String
 ) {
     /** Saved progress uses this, so renaming a concept id loses its tick. */
     val progressId: String get() = "$courseId/$id"
+
+    val status: ConceptStatus
+        get() = when {
+            minutes != null -> ConceptStatus.READY
+            covers.isNotEmpty() -> ConceptStatus.COVERED
+            else -> ConceptStatus.DRAFT
+        }
 }
 
 /** The long texts of one topic. They stay out of memory until they are needed. */
