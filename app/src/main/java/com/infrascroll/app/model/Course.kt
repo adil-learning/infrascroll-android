@@ -66,6 +66,9 @@ enum class ConceptStatus {
     /** Lessons of the 18 topics explain it. */
     COVERED,
 
+    /** Its lesson comes from a Word file. */
+    IMPORTED,
+
     /** The lesson is not written yet. */
     DRAFT
 }
@@ -81,7 +84,11 @@ data class Concept(
     val covers: List<String>,
     /** Progress ids of lessons that only touch this point. */
     val related: List<String>,
-    val courseId: String
+    val courseId: String,
+    /** A lesson from a Word file, or empty. */
+    val text: List<TextBlock> = emptyList(),
+    /** The Word file that names this concept, or null. */
+    val source: ConceptSource? = null
 ) {
     /** Saved progress uses this, so renaming a concept id loses its tick. */
     val progressId: String get() = "$courseId/$id"
@@ -90,9 +97,12 @@ data class Concept(
         get() = when {
             minutes != null -> ConceptStatus.READY
             covers.isNotEmpty() -> ConceptStatus.COVERED
+            text.isNotEmpty() -> ConceptStatus.IMPORTED
             else -> ConceptStatus.DRAFT
         }
 }
+
+data class ConceptSource(val documentName: String, val revision: Int, val updatedMs: Long)
 
 /** The long texts of one topic. They stay out of memory until they are needed. */
 data class TopicLessons(val lessons: List<ConceptLesson>, val case: TopicCase) {

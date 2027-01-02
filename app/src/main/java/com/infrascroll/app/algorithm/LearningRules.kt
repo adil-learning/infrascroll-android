@@ -63,7 +63,7 @@ object LearningRules {
 
     /** A point that other lessons explain is done as soon as all of them are read. */
     fun isDone(concept: Concept, completed: Set<String>): Boolean = when (concept.status) {
-        ConceptStatus.READY -> concept.progressId in completed
+        ConceptStatus.READY, ConceptStatus.IMPORTED -> concept.progressId in completed
         ConceptStatus.COVERED -> completed.containsAll(concept.covers)
         ConceptStatus.DRAFT -> false
     }

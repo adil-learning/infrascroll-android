@@ -89,7 +89,8 @@ fun CourseScreen(
                     itemsIndexed(module.topics, key = { _, topic -> topic.id }) { index, topic ->
                         TopicRow(index + 1, topic, completed, onOpenTopic)
                     }
-                    item(key = "check-${module.number}") {
+                    // A module from a Word file has no checklist.
+                    if (module.checklist.isNotEmpty()) item(key = "check-${module.number}") {
                         Panel {
                             PanelTitle("You are ready to go on when")
                             module.checklist.forEach { Marked("☐", it) }
@@ -146,7 +147,7 @@ private fun ModuleHeader(
             )
             Text(if (isOpen) "▴" else "▾", Modifier.clearAndSetSemantics { }, color = courseStyle.accent)
         }
-        if (isOpen) Muted(module.goal)
+        if (isOpen && module.goal.isNotEmpty()) Muted(module.goal)
         Muted(LearningRules.summary(module.concepts, completed))
         GradientBar(LearningRules.completion(module.concepts, completed), courseStyle.brush)
     }
@@ -250,11 +251,12 @@ internal fun StatusPill(status: ConceptStatus) {
     when (status) {
         ConceptStatus.READY -> Pill("Full lesson", Correct)
         ConceptStatus.COVERED -> Pill("In your topics", courseStyle.accent)
+        ConceptStatus.IMPORTED -> Pill("From Word", Correct)
         ConceptStatus.DRAFT -> Pill("Draft", MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
-/** A concept without its own complete lesson. It leads to the lessons that explain it. */
+/** A concept without a lesson of the app. It shows the text from a Word file and leads to other lessons. */
 @Composable
 fun OutlineScreen(
     concept: Concept,
@@ -264,9 +266,11 @@ fun OutlineScreen(
     nextTitle: String?,
     onBack: () -> Unit,
     onOpenLesson: (progressId: String) -> Unit,
+    onComplete: () -> Unit,
     onNext: () -> Unit
 ) {
-    val isCovered = concept.status == ConceptStatus.COVERED
+    // Only a concept with its own text has its own tick.
+    val canComplete = concept.status == ConceptStatus.IMPORTED && !LearningRules.isDone(concept, completed)
     Column(Modifier.fillMaxSize()) {
         PageBar(topicTitle, onBack)
         Column(
@@ -275,14 +279,15 @@ fun OutlineScreen(
         ) {
             StatusPill(concept.status)
             PageTitle(concept.title)
-            Text(
-                when {
-                    isCovered -> "These lessons explain it. Read all of them to finish this concept."
-                    concept.related.isEmpty() -> "This lesson is not written yet."
-                    else -> "This lesson is not written yet. Until then, these lessons are close to it."
-                },
-                style = MaterialTheme.typography.bodyLarge
-            )
+            if (concept.status == ConceptStatus.IMPORTED) ImportedLesson(concept)
+            when {
+                concept.status == ConceptStatus.COVERED ->
+                    "These lessons explain it. Read all of them to finish this concept."
+                concept.status == ConceptStatus.IMPORTED ->
+                    "These lessons are close to it.".takeIf { concept.related.isNotEmpty() }
+                concept.related.isEmpty() -> "This lesson is not written yet."
+                else -> "This lesson is not written yet. Until then, these lessons are close to it."
+            }?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
             (concept.covers + concept.related).forEachIndexed { index, id ->
                 LearningRules.lesson(topics, id)?.let { (topic, lesson) ->
                     Panel(onClick = { onOpenLesson(id) }) {
@@ -299,10 +304,15 @@ fun OutlineScreen(
                     }
                 }
             }
+            if (concept.status != ConceptStatus.IMPORTED) ImportedLesson(concept)
             GradientButton(
-                text = if (nextTitle == null) "Back to the topic" else "Next: $nextTitle",
+                text = when {
+                    canComplete -> "I understand this  +${LearningRules.CONCEPT_XP} XP"
+                    nextTitle == null -> "Back to the topic"
+                    else -> "Next: $nextTitle"
+                },
                 brush = courseStyle.brush,
-                onClick = onNext,
+                onClick = if (canComplete) onComplete else onNext,
                 modifier = Modifier.padding(vertical = 12.dp)
             )
         }

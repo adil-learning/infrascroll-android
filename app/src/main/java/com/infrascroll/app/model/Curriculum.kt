@@ -5,7 +5,9 @@ data class Curriculum(
     val topics: List<Topic> = emptyList(),
     val cards: List<LearningCard> = emptyList(),
     val paths: List<LearningPath> = emptyList(),
-    val courses: List<Course> = emptyList()
+    /** Including the content from Word files. */
+    val courses: List<Course> = emptyList(),
+    val documents: ImportedContent = ImportedContent()
 ) {
     fun topic(id: String): Topic? = topics.find { it.id == id }
 }

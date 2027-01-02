@@ -1,25 +1,33 @@
 package com.infrascroll.app.ui
 
 import android.app.Application
+import android.net.Uri
+import android.provider.OpenableColumns
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.infrascroll.app.algorithm.AnswerShuffler
 import com.infrascroll.app.algorithm.FeedRecommendationEngine
+import com.infrascroll.app.algorithm.ImportRules
 import com.infrascroll.app.algorithm.ProgressRules
 import com.infrascroll.app.data.CurriculumSource
+import com.infrascroll.app.data.DocumentException
 import com.infrascroll.app.data.ProgressRepository
+import com.infrascroll.app.data.WordReader
 import com.infrascroll.app.model.CardProgress
 import com.infrascroll.app.model.Course
 import com.infrascroll.app.model.Curriculum
 import com.infrascroll.app.model.DailyActivity
 import com.infrascroll.app.model.FeedFilter
+import com.infrascroll.app.model.ImportPlan
+import com.infrascroll.app.model.ImportedContent
 import com.infrascroll.app.model.LearningCard
 import com.infrascroll.app.model.LearningPath
 import com.infrascroll.app.model.Topic
 import com.infrascroll.app.model.UserProgress
 import com.infrascroll.app.model.withProgress
 import java.io.IOException
+import java.security.MessageDigest
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineStart
@@ -51,18 +59,34 @@ data class InfraUiState(
     val dueCount: Int = 0,
     val today: DailyActivity = DailyActivity(""),
     val activity: Map<String, DailyActivity> = emptyMap(),
-    val storageFailed: Boolean = false
+    val storageFailed: Boolean = false,
+    /** What came from Word files. */
+    val documents: ImportedContent = ImportedContent(),
+    val import: DocumentImport = DocumentImport()
 ) {
     /** The chosen roadmap. Before the first choice it is the first one. */
     val path: LearningPath
         get() = paths.find { it.id == pathId } ?: paths.firstOrNull() ?: LearningPath()
 }
 
+/** The import of a Word file, from choosing it until it is saved. */
+data class DocumentImport(
+    val isBusy: Boolean = false,
+    val plan: ImportPlan? = null,
+    /** The learning path that the learner chose for new modules, or null. */
+    val courseId: String? = null,
+    val message: String? = null,
+    val error: String? = null
+)
+
 /** Holds what the screens show. Android keeps it alive when the phone rotates. */
 class InfraViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = ProgressRepository.get(application)
     private var curriculum = Curriculum()
+
+    /** Makes the plan for the chosen Word file, and again if another learning path is chosen. */
+    private var planFor: ((courseId: String?) -> ImportPlan)? = null
 
     private val _state = MutableStateFlow(InfraUiState())
     val state: StateFlow<InfraUiState> = _state.asStateFlow()
@@ -150,6 +174,104 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
         save { it.copy(pathId = pathId) }
     }
 
+    /** Reads a Word file and shows what would change. Nothing is saved yet. */
+    fun openDocument(uri: Uri) = runImport {
+        val (name, file) = readFile(uri)
+        val outline = WordReader.read(file)
+        if (outline.sections.isEmpty()) {
+            throw DocumentException("There is no syllabus in this file. See below how it must look.")
+        }
+        val hash = MessageDigest.getInstance("SHA-256").digest(file).joinToString("") { "%02x".format(it) }
+        val makePlan = { courseId: String? ->
+            ImportRules.plan(
+                outline = outline,
+                name = name,
+                hash = hash,
+                nowMs = System.currentTimeMillis(),
+                courses = curriculum.courses,
+                content = curriculum.documents,
+                courseId = courseId
+            )
+        }
+        planFor = makePlan
+        DocumentImport(plan = makePlan(null))
+    }
+
+    fun chooseImportCourse(courseId: String) {
+        val makePlan = planFor ?: return
+        runImport { DocumentImport(plan = makePlan(courseId), courseId = courseId) }
+    }
+
+    fun confirmImport() {
+        val plan = _state.value.import.plan ?: return
+        runImport {
+            curriculum = CurriculumSource.saveDocuments(getApplication(), plan.result)
+            DocumentImport(
+                message = if (plan.hasNews) {
+                    "Saved: ${plan.added.size} new and ${plan.changed.size} changed concepts."
+                } else {
+                    "Saved: the file is linked to ${plan.unchanged} concepts."
+                }
+            )
+        }
+    }
+
+    /** Also clears the message of the last import. */
+    fun cancelImport() {
+        planFor = null
+        _state.update { it.copy(import = DocumentImport()) }
+    }
+
+    fun removeDocument(documentId: String) = runImport {
+        curriculum = CurriculumSource.saveDocuments(
+            getApplication(),
+            ImportRules.remove(curriculum.documents, documentId)
+        )
+        DocumentImport(message = "The file is removed. Your progress is kept.")
+    }
+
+    /** Runs one step of an import at a time, away from the screen. */
+    private fun runImport(step: () -> DocumentImport) {
+        if (_state.value.import.isBusy) return
+        _state.update { it.copy(import = it.import.copy(isBusy = true, error = null, message = null)) }
+        viewModelScope.launch {
+            val result = try {
+                withContext(Dispatchers.IO) { step() }
+            } catch (e: DocumentException) {
+                DocumentImport(error = e.message)
+            } catch (e: IOException) {
+                Log.e("InfraViewModel", "Could not read or save a Word file", e)
+                DocumentImport(error = "The file could not be read or saved.")
+            } catch (e: SecurityException) {
+                Log.e("InfraViewModel", "No access to the Word file", e)
+                DocumentImport(error = "The app may not open this file. Copy it to Downloads and try again.")
+            }
+            _state.update {
+                it.copy(import = result, courses = curriculum.courses, documents = curriculum.documents)
+            }
+        }
+    }
+
+    private fun readFile(uri: Uri): Pair<String, ByteArray> {
+        val resolver = getApplication<Application>().contentResolver
+        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+        val file = resolver.openInputStream(uri)?.use { input ->
+            // One byte more than allowed shows that the file is too large.
+            val buffer = ByteArray(MAX_FILE_BYTES + 1)
+            var size = 0
+            while (size < buffer.size) {
+                val count = input.read(buffer, size, buffer.size - size)
+                if (count < 0) break
+                size += count
+            }
+            buffer.copyOf(size)
+        } ?: throw IOException("No content for the chosen file")
+        if (file.size > MAX_FILE_BYTES) throw DocumentException("This Word file is too large.")
+        return (name ?: "Word file") to file
+    }
+
     private fun save(change: (UserProgress) -> UserProgress) {
         // UNDISPATCHED starts the save at once, so closing the screen can't cancel it first.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -176,6 +298,7 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
             paths = curriculum.paths,
             pathId = progress.pathId,
             courses = curriculum.courses,
+            documents = curriculum.documents,
             completed = progress.completed,
             cards = cards,
             activity = progress.activity,
@@ -193,5 +316,7 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
     private companion object {
         /** Short enough to finish in one sitting. */
         const val FEED_SIZE = 15
+
+        const val MAX_FILE_BYTES = 20_000_000
     }
 }
