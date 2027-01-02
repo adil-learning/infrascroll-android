@@ -7,7 +7,7 @@ enum class SubjectTrack(
 ) {
     HCP_TERRAFORM("HCP Terraform", "HCP", true),
     AZURE_TERRAFORM("Azure Terraform", "AZ-TF", true),
-    AZURE_DEVOPS("Azure DevOps", "ADO", false),
+    AZURE_DEVOPS("Azure DevOps", "ADO", true),
     JENKINS("Jenkins CI/CD", "JNK", false),
     GITHUB_ACTIONS("GitHub & Actions", "GHA", false),
     GITLAB_CI("GitLab CI/CD", "GLB", false),
@@ -18,7 +18,8 @@ enum class SubjectTrack(
     SDLC("SDLC & DevOps", "SDLC", true),
     BASH("Bash Scripting", "SH", true),
     DOCKER("Docker", "DKR", true),
-    KUBERNETES("Kubernetes", "K8S", true)
+    KUBERNETES("Kubernetes", "K8S", true),
+    OBSERVABILITY("Observability", "OBS", true)
 }
 
 enum class CardType(val label: String) {
@@ -41,7 +42,8 @@ enum class InterviewPillar(val title: String) {
     AZURE_ARCHITECTURE("Azure IaC & Identity"),
     CICD_AUTOMATION("Pipelines & OIDC"),
     LINUX_AND_NET("Linux & Network Plumbing"),
-    CONTAINERS("Docker & Kubernetes")
+    CONTAINERS("Docker & Kubernetes"),
+    OBSERVABILITY("Observability & Alerts")
 }
 
 data class LearningCard(

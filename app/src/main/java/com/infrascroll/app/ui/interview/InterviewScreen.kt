@@ -54,6 +54,7 @@ private val InterviewPillar.shortName: String
         InterviewPillar.CICD_AUTOMATION -> "CI/CD"
         InterviewPillar.LINUX_AND_NET -> "Linux & Net"
         InterviewPillar.CONTAINERS -> "Containers"
+        InterviewPillar.OBSERVABILITY -> "Observe"
     }
 
 @Composable

@@ -1,6 +1,6 @@
 {
   "id": "linux",
-  "order": 7,
+  "order": 8,
   "title": "Linux",
   "tagline": "The system under every cloud",
   "subjects": [
@@ -36,6 +36,164 @@
         "r=4, w=2, x=1",
         "x on a folder means enter",
         "Fix ownership instead of using 777"
+      ]
+    },
+    {
+      "id": "start",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 11,
+      "title": "Find your way: the file system and daily commands",
+      "sections": [
+        {
+          "heading": "One tree",
+          "body": "Linux has no C: drive. Everything hangs under /. Configuration is in /etc, logs in /var/log, data of services in /var/lib, home folders in /home, programs in /usr/bin, temporary files in /tmp. /proc and /sys are not real files: they show the kernel."
+        },
+        {
+          "heading": "Move, look, search",
+          "body": "These seven cover most of a normal day. On Red Hat systems the log is /var/log/messages, or use journalctl.",
+          "code": "pwd                      # where am I?\nls -lah /var/log         # details, hidden files, sizes\ncd -                     # back to the previous folder\nless /var/log/syslog     # read; / searches, q leaves\ntail -f app.log          # follow new lines\nfind /etc -name \"*.conf\" -mtime -1\ngrep -rn \"listen\" /etc/nginx"
+        },
+        {
+          "heading": "Change files safely",
+          "body": "Copy a file before you edit it. rm has no recycle bin. Before rm with a wildcard, run ls with the same pattern to see what it matches. Never run rm -rf with an empty variable in the path.",
+          "code": "cp -a nginx.conf nginx.conf.bak\nmkdir -p releases/2.4\nmv old.log archive/\nln -sfn releases/2.4 current"
+        },
+        {
+          "heading": "Links",
+          "body": "A symbolic link points to a path. Many deployments use a link called current that points to the newest release: to roll back, point it to the old folder. A hard link is a second name for the same data."
+        },
+        {
+          "heading": "Help yourself",
+          "body": "man ls, ls --help and the Tab key answer most questions. Ctrl+R searches your history. Ctrl+C stops a command, and Ctrl+D ends the session."
+        }
+      ],
+      "takeaways": [
+        "/etc is configuration, /var is changing data",
+        "less to read, tail -f to follow, grep to search",
+        "Test a wildcard with ls before rm",
+        "A link named current makes rollback easy"
+      ]
+    },
+    {
+      "id": "packages",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 10,
+      "title": "Packages, cron and moving files",
+      "sections": [
+        {
+          "heading": "Package managers",
+          "body": "Debian and Ubuntu use apt. Red Hat, Rocky and Fedora use dnf. Alpine uses apk. apt update refreshes the list, apt upgrade installs new versions.",
+          "code": "sudo apt update && sudo apt install -y nginx\napt-cache policy nginx     # which versions exist?\ndpkg -L nginx              # which files did it install?\ndpkg -S /usr/sbin/nginx    # which package owns this?\nsudo apt-mark hold nginx   # do not upgrade it"
+        },
+        {
+          "heading": "A new repository is trust",
+          "body": "Adding a repository lets its owner install software as root on your server. Use official sources, check the signing key, and keep it with signed-by for this one repository."
+        },
+        {
+          "heading": "cron",
+          "body": "Five fields: minute, hour, day of month, month, day of week. cron has a very small PATH and no terminal, so a script that works for you can fail there. Use full paths and write the output to a log.",
+          "code": "# m  h  dom mon dow  command\n30   2  *   *   1-5  /opt/app/backup.sh >> /var/log/backup.log 2>&1"
+        },
+        {
+          "heading": "systemd timers",
+          "body": "A timer is the modern choice: logs are in journalctl, missed runs are caught up with Persistent=true, and you can limit memory. systemctl list-timers shows what comes next."
+        },
+        {
+          "heading": "Copy between servers",
+          "body": "rsync sends only the differences and can continue. Look at the slash: src/ copies the contents, src copies the folder. --delete removes files on the target, so use --dry-run first.",
+          "code": "rsync -avz --delete --dry-run ./site/ web1:/var/www/site/"
+        }
+      ],
+      "takeaways": [
+        "apt on Debian, dnf on Red Hat, apk on Alpine",
+        "Use full paths in cron and save the output",
+        "systemd timers have logs and catch up missed runs",
+        "rsync: mind the slash, and use --dry-run"
+      ]
+    },
+    {
+      "id": "terminal",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 11,
+      "title": "Be quick in the terminal",
+      "sections": [
+        {
+          "heading": "Why not a window?",
+          "body": "Servers, containers and build agents have no desktop. Commands also work over a slow line, can be repeated exactly, and can become a script."
+        },
+        {
+          "heading": "Let the shell type",
+          "body": "Tab completes names, and Tab twice shows the choices. The up arrow brings back old commands. Ctrl+R searches them. !! is the last command, so sudo !! repeats it as root.",
+          "code": "history | grep ssh\nsudo !!"
+        },
+        {
+          "heading": "nano in one minute",
+          "body": "nano shows its keys at the bottom. Ctrl+O and Enter save. Ctrl+X leaves. Ctrl+W searches."
+        },
+        {
+          "heading": "vim, just enough",
+          "body": "Many small systems have only vi. i starts writing. Esc stops writing. :wq saves and leaves. :q! leaves without saving. /word searches. If you are lost, press Esc twice and type :q!"
+        },
+        {
+          "heading": "Read files of any size",
+          "body": "less opens a huge log without loading all of it: / searches, G jumps to the end, q leaves. tail -F keeps following even after the log was rotated.",
+          "code": "less /var/log/syslog\nhead -n 20 app.log\ntail -F app.log"
+        },
+        {
+          "heading": "A safe edit",
+          "body": "Copy, edit, test, reload. Most services can test their configuration. If the test fails, nothing has happened yet.",
+          "code": "sudo cp nginx.conf nginx.conf.bak\nsudo nano nginx.conf\nsudo nginx -t && sudo systemctl reload nginx"
+        }
+      ],
+      "takeaways": [
+        "Tab, arrow up and Ctrl+R save hours.",
+        "Esc, then :q! gets you out of vim.",
+        "Test the configuration before you reload."
+      ]
+    },
+    {
+      "id": "teams",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 10,
+      "title": "Users, groups and a shared folder for a team",
+      "sections": [
+        {
+          "heading": "Who is who",
+          "body": "Every user has a number (UID), a home folder and a shell. Services have users too, such as www-data or postgres, usually without a login. So a hacked web server cannot read the database files.",
+          "code": "whoami\nid alice\ngetent passwd alice"
+        },
+        {
+          "heading": "Create a user and add a group",
+          "body": "-a means append. Without it, usermod -G removes the user from all other groups, maybe also from sudo. The user must log in again to get the new group.",
+          "code": "sudo adduser alice\nsudo usermod -aG devs alice"
+        },
+        {
+          "heading": "The docker group",
+          "body": "People in this group can use Docker without sudo. That is almost the same as root, because they can mount the whole disk into a container. Add only people you would give root."
+        },
+        {
+          "heading": "A folder for the team",
+          "body": "The 2 in 2770 is setgid: new files belong to the group devs, not to the private group of the person. Without it, colleagues cannot edit files of each other, and somebody will suggest 777.",
+          "code": "sudo groupadd devs\nsudo mkdir -p /srv/project\nsudo chgrp devs /srv/project\nsudo chmod 2770 /srv/project"
+        },
+        {
+          "heading": "umask",
+          "body": "It decides which rights new files do not get. 022 gives 644 for files, so the group can only read. For a team folder people need 002, or a default ACL."
+        },
+        {
+          "heading": "A web page says 403",
+          "body": "The web server cannot read the file, or cannot enter one of the folders above it. namei shows the rights on the whole path. Give the files to the right owner. Use 755 for folders and 644 for files, and not 755 for everything.",
+          "code": "namei -l /var/www/myapp/index.html"
+        }
+      ],
+      "takeaways": [
+        "usermod without -a removes other groups.",
+        "Setgid keeps a shared folder shared.",
+        "The docker group is nearly root."
       ]
     },
     {
@@ -103,6 +261,91 @@
         "Read available, not free",
         "OOM kills appear in the kernel log",
         "Use kill -9 only when kill does not work"
+      ]
+    },
+    {
+      "id": "netadmin",
+      "level": "INTERMEDIATE",
+      "module": "Running systems",
+      "minutes": 11,
+      "title": "Put a web app on the network, and open the firewall",
+      "sections": [
+        {
+          "heading": "What does this machine have?",
+          "body": "Look at addresses, routes and names. ip and ss replace the old ifconfig and netstat.",
+          "code": "ip -brief addr\nip route\nhostnamectl\nresolvectl status"
+        },
+        {
+          "heading": "1. Is the app listening?",
+          "body": "Look at the address. 127.0.0.1:3000 can be reached only from this machine. 0.0.0.0:3000 can be reached from outside. This one detail explains many \"it works on the server\" problems.",
+          "code": "sudo ss -tlnp | grep 3000\nsudo lsof -i :3000"
+        },
+        {
+          "heading": "2. Does it answer here?",
+          "body": "Always test on the server first, then from another machine. Now you know on which side the problem is.",
+          "code": "curl -i http://localhost:3000"
+        },
+        {
+          "heading": "3. Open the firewall",
+          "body": "On Ubuntu, ufw makes the rules simple. Allow SSH before you enable it, or you lock yourself out. Red Hat uses firewall-cmd. In the cloud, the security group outside the machine must allow it too.",
+          "code": "sudo ufw allow 22/tcp\nsudo ufw allow 443/tcp\nsudo ufw enable\nsudo ufw status verbose"
+        },
+        {
+          "heading": "A surprise with Docker",
+          "body": "Docker writes its own firewall rules. A port published with -p can be open to the world although ufw says deny. Publish on 127.0.0.1 and put a proxy in front."
+        },
+        {
+          "heading": "Is it the name or the network?",
+          "body": "If ping 1.1.1.1 works and ping example.com does not, the network is fine and DNS is broken. Some networks block ping, so a failed ping alone proves nothing.",
+          "code": "ping -c 3 1.1.1.1\ndig example.com\ntraceroute example.com"
+        }
+      ],
+      "takeaways": [
+        "127.0.0.1 or 0.0.0.0: look at the listening address first.",
+        "Allow SSH before you enable the firewall.",
+        "Ports published by Docker can bypass ufw."
+      ]
+    },
+    {
+      "id": "health",
+      "level": "INTERMEDIATE",
+      "module": "Running systems",
+      "minutes": 10,
+      "title": "Watch CPU, memory, disk and network",
+      "sections": [
+        {
+          "heading": "CPU and memory",
+          "body": "top is on every system. Press P to sort by CPU, M by memory, 1 to see every core. htop is easier to read but must be installed.",
+          "code": "top\nps aux --sort=-%cpu | head\nps aux --sort=-%mem | head"
+        },
+        {
+          "heading": "Disk",
+          "body": "df shows how full each file system is. du finds what fills it. Start at the top and go down. -x stays on one disk.",
+          "code": "df -h\nsudo du -xh --max-depth=1 /var | sort -hr | head"
+        },
+        {
+          "heading": "Network",
+          "body": "iftop shows who uses the line at this moment. ss -s gives a short summary of connections.",
+          "code": "sudo iftop -n\nss -s"
+        },
+        {
+          "heading": "Do not just kill and delete",
+          "body": "Old guides say: kill -9 the process that uses the CPU, delete the big log. First find out what it is. Save the evidence, ask the process to stop with a normal kill, and empty an open log with truncate. If you rm it, the space stays used until the program closes the file.",
+          "code": "sudo truncate -s 0 /var/log/myapp/app.log"
+        },
+        {
+          "heading": "Then fix the cause",
+          "body": "A log that fills a disk needs logrotate. A process that eats the CPU needs a limit in systemd or a bug fix. If you repaired the same thing twice by hand, automate it."
+        },
+        {
+          "heading": "From looking to being told",
+          "body": "Commands help when you already know there is a problem. Prometheus with node-exporter, Zabbix, Nagios or Netdata watch for you and send an alert, for example when the disk will be full in four hours."
+        }
+      ],
+      "takeaways": [
+        "df for how full, du for what fills it.",
+        "Collect evidence before you kill anything.",
+        "Twice by hand means: automate it."
       ]
     },
     {
@@ -291,6 +534,48 @@
       "challenge": "Why is 640 with a group better than 644 here?"
     },
     {
+      "id": "team-lab",
+      "level": "BASIC",
+      "minutes": 15,
+      "title": "Build a shared folder that really works",
+      "goal": "Create two users and a folder in which both can edit, and see why setgid and umask matter.",
+      "needs": "Docker. Everything happens in one container that is deleted at the end.",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start a small Linux machine and create the group and the users.",
+          "command": "docker run -d --name teamlab ubuntu:24.04 sleep infinity\ndocker exec teamlab bash -c 'groupadd devs && useradd -m -G devs alice && useradd -m -G devs bob && id alice'",
+          "expect": "The line for alice shows two groups: alice and devs."
+        },
+        {
+          "text": "Create the folder the simple way, and let Alice write a file.",
+          "command": "docker exec teamlab bash -c 'mkdir /srv/project && chgrp devs /srv/project && chmod 770 /srv/project'\ndocker exec -u alice teamlab bash -c 'echo one > /srv/project/plan.txt; ls -l /srv/project'",
+          "expect": "The file belongs to the group alice, not devs."
+        },
+        {
+          "text": "Let Bob change the file.",
+          "command": "docker exec -u bob teamlab bash -c 'echo two >> /srv/project/plan.txt' || echo 'Bob may not write'",
+          "expect": "Permission denied. At this point many people type chmod 777. Do not."
+        },
+        {
+          "text": "Turn on setgid, and write a second file with a friendly umask.",
+          "command": "docker exec teamlab chmod 2770 /srv/project\ndocker exec -u alice teamlab bash -c 'umask 002; echo one > /srv/project/new.txt; ls -l /srv/project'",
+          "expect": "new.txt belongs to devs, and the group may write (rw-rw-r--)."
+        },
+        {
+          "text": "Try again with Bob, on the new file.",
+          "command": "docker exec -u bob teamlab bash -c 'echo two >> /srv/project/new.txt; cat /srv/project/new.txt'",
+          "expect": "You see one and two. Both can work now."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker rm -f teamlab",
+          "expect": "The container is gone."
+        }
+      ],
+      "challenge": "Do it without asking people to change their umask: install the package acl, and set a default ACL with setfacl -d -m g:devs:rwx on the folder."
+    },
+    {
       "id": "disk-lab",
       "level": "ADVANCED",
       "minutes": 20,
@@ -468,6 +753,72 @@
       ],
       "hint": "du with two letters, then sort for human sizes.",
       "why": "Repeat it one level deeper until you find the file."
+    },
+    {
+      "id": "findbig",
+      "task": "Find files larger than 500 MB under /var.",
+      "answers": [
+        "find /var -type f -size +500M",
+        "sudo find /var -type f -size +500M",
+        "find /var -size +500M -type f"
+      ],
+      "hint": "find with -type f and -size.",
+      "why": "The plus means larger than."
+    },
+    {
+      "id": "cron",
+      "task": "Write a cron time for every weekday at 02:30 (only the five fields).",
+      "answers": [
+        "30 2 * * 1-5",
+        "30 2 * * MON-FRI",
+        "30 02 * * 1-5"
+      ],
+      "hint": "Minute comes first.",
+      "why": "Day of week: 0 or 7 is Sunday."
+    },
+    {
+      "id": "owner",
+      "task": "On Ubuntu, find which installed package owns /usr/sbin/nginx.",
+      "answers": [
+        "dpkg -S /usr/sbin/nginx"
+      ],
+      "hint": "dpkg with a capital letter.",
+      "why": "On Red Hat it is rpm -qf."
+    },
+    {
+      "id": "addgroup",
+      "task": "Add the user alice to the group devs without removing her other groups.",
+      "answers": [
+        "sudo usermod -aG devs alice",
+        "usermod -aG devs alice",
+        "sudo usermod -a -G devs alice",
+        "sudo gpasswd -a alice devs",
+        "sudo adduser alice devs"
+      ],
+      "hint": "usermod with two flags",
+      "why": "Without -a, all other extra groups are lost."
+    },
+    {
+      "id": "ufwssh",
+      "task": "Allow SSH on port 22 over TCP in ufw.",
+      "answers": [
+        "sudo ufw allow 22/tcp",
+        "ufw allow 22/tcp",
+        "sudo ufw allow ssh",
+        "sudo ufw allow OpenSSH"
+      ],
+      "hint": "ufw allow ...",
+      "why": "Do this before ufw enable, or you lock yourself out."
+    },
+    {
+      "id": "emptylog",
+      "task": "Empty the log /var/log/app.log without deleting the file.",
+      "answers": [
+        "sudo truncate -s 0 /var/log/app.log",
+        "truncate -s 0 /var/log/app.log"
+      ],
+      "hint": "Set the size to 0",
+      "why": "The program keeps its open file, and the space is free at once."
     }
   ],
   "interview": [
@@ -476,6 +827,12 @@
       "level": "BASIC",
       "question": "What does chmod 750 mean?",
       "answer": "The owner gets 7, which is read, write and execute. The group gets 5, which is read and execute. Others get 0, which is nothing."
+    },
+    {
+      "id": "i_dirs",
+      "level": "BASIC",
+      "question": "What is in /etc, /var, /proc and /opt?",
+      "answer": "/etc has configuration. /var has data that grows, such as logs and databases. /proc is a view into the kernel and running processes, not files on disk. /opt is for extra software that does not come from the package manager."
     },
     {
       "id": "i2",
@@ -494,6 +851,24 @@
       "level": "INTERMEDIATE",
       "question": "What is a zombie process?",
       "answer": "A process that has ended, but whose parent has not read its exit status. It uses only a process id, and cannot be killed because it is already dead. The fix is in the parent: restart or repair it. In containers, a small init process cleans them up."
+    },
+    {
+      "id": "i_cron",
+      "level": "INTERMEDIATE",
+      "question": "A script works by hand but not from cron. Why?",
+      "answer": "cron has a short PATH, another working folder, no login profile and no terminal. I save the output to a file, use full paths, set the variables I need, and check the user and the permissions. I can test with env -i to get an equally empty environment. For new work I prefer a systemd timer because its logs are in the journal."
+    },
+    {
+      "id": "shared",
+      "level": "INTERMEDIATE",
+      "question": "Five people need to edit files in one folder. How do you set it up?",
+      "answer": "I create a group, add the people, give the folder to the group and set 2770. The setgid bit makes new files belong to the group. Then I make sure new files can be written by the group, with a umask of 002 or a default ACL. I never use 777."
+    },
+    {
+      "id": "onlylocal",
+      "level": "INTERMEDIATE",
+      "question": "The app works with curl on the server, but not from outside. What do you check?",
+      "answer": "First the listening address with ss -tlnp: 127.0.0.1 is only local. Then the firewall on the host, then the security group or firewall in the cloud, then the route. If the packets arrive in tcpdump but get no answer, the problem is on the server."
     },
     {
       "id": "i4",
@@ -634,6 +1009,42 @@
       "correct": 0,
       "why": "The available value already counts cache that can be released. Worry when available is low and swapping starts.",
       "checks": "A classic trap about Linux memory."
+    },
+    {
+      "id": "lnxq_usermod",
+      "subject": "LINUX",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "LINUX_AND_NET",
+      "title": "Suddenly no sudo",
+      "scenario": "An admin ran usermod -G docker john. Since then John cannot use sudo. Why?",
+      "options": [
+        "Without -a, john was removed from all other extra groups",
+        "The docker group forbids sudo",
+        "John needs a new password",
+        "sudo needs a restart"
+      ],
+      "correct": 0,
+      "why": "-G sets the list of extra groups. -aG adds to the list.",
+      "checks": "Always use -aG. Check with id before and after."
+    },
+    {
+      "id": "lnxq_loopback",
+      "subject": "LINUX",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "LINUX_AND_NET",
+      "title": "Only the server can see it",
+      "scenario": "ss shows 127.0.0.1:3000 for your app. Users get \"connection refused\". The firewall is open. What do you change?",
+      "options": [
+        "Let the app listen on 0.0.0.0, or put a proxy in front",
+        "Open port 3000 a second time",
+        "Restart the DNS service",
+        "Change the file permissions to 755"
+      ],
+      "correct": 0,
+      "why": "The app accepts only connections from its own machine.",
+      "checks": "Read the address in ss, not only the port. A proxy on the same host is often the better answer."
     }
   ],
   "resources": [

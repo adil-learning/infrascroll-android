@@ -36,6 +36,11 @@ android {
     }
 }
 
+// The tests read the lessons, so a changed lesson must run them again.
+tasks.withType<Test>().configureEach {
+    inputs.dir("src/main/assets").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.activity.compose)

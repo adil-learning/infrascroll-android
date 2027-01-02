@@ -1,6 +1,6 @@
 {
   "id": "docker",
-  "order": 3,
+  "order": 4,
   "title": "Docker",
   "tagline": "Images, containers and safe builds",
   "subjects": [
@@ -69,6 +69,48 @@
         "Copy dependencies before code to keep the cache",
         "Use the JSON form of CMD and ENTRYPOINT",
         "Always have a .dockerignore file"
+      ]
+    },
+    {
+      "id": "containerize",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 12,
+      "title": "Put an application into a container, step by step",
+      "sections": [
+        {
+          "heading": "1. Ask four questions",
+          "body": "Before you write a Dockerfile, answer these: which runtime and version, which files, which command starts it, and which port does it use? Most failed first attempts come from one missing answer."
+        },
+        {
+          "heading": "2. Write the Dockerfile",
+          "body": "Copy the list of dependencies first and the code later, so that a code change does not install everything again. Run as a normal user.",
+          "code": "FROM python:3.13-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nUSER 1000\nEXPOSE 8000\nCMD [\"python\", \"app.py\"]"
+        },
+        {
+          "heading": "3. Build and run",
+          "body": "-t gives the image a name. -d runs it in the background. -p maps a port of your computer to the port in the container. EXPOSE alone opens nothing: it is only documentation.",
+          "code": "docker build -t shop:1.0 .\ndocker run -d --name shop -p 8000:8000 shop:1.0"
+        },
+        {
+          "heading": "4. Test and look inside",
+          "body": "Check it from outside first. If it fails, read the log, and then look from inside.",
+          "code": "curl -i http://localhost:8000\ndocker ps -a\ndocker logs shop\ndocker exec -it shop sh"
+        },
+        {
+          "heading": "5. Share it and clean up",
+          "body": "Give the image the name of your registry and push it. stop ends a container, rm removes it, rmi removes an image.",
+          "code": "docker tag shop:1.0 registry.example.com/team/shop:1.0\ndocker push registry.example.com/team/shop:1.0\ndocker stop shop && docker rm shop"
+        },
+        {
+          "heading": "Tell it in an interview",
+          "body": "\"Tell me about a Docker project\" is a common question. Answer in this order: the problem before, what you put in containers, how the image became small and safe, how it was deployed, and one number: build time, image size or setup time for a new colleague."
+        }
+      ],
+      "takeaways": [
+        "Runtime, files, start command, port: know these four first.",
+        "EXPOSE documents a port. -p publishes it.",
+        "Tell a project with a problem, a decision and a number."
       ]
     },
     {
@@ -168,6 +210,179 @@
         "Same image everywhere, settings from outside",
         "docker compose down -v deletes data",
         "depends_on needs a healthcheck to wait for readiness"
+      ]
+    },
+    {
+      "id": "layers",
+      "level": "INTERMEDIATE",
+      "module": "Building images",
+      "minutes": 10,
+      "title": "Layers, copy-on-write and image scanning",
+      "sections": [
+        {
+          "heading": "How layers become one disk",
+          "body": "An image is a stack of read-only layers. OverlayFS shows them as one file system. A running container adds one thin writable layer on top. Ten containers from one image share the same layers on disk, so they need hardly more space than one."
+        },
+        {
+          "heading": "Copy-on-write",
+          "body": "When a container changes a file from the image, the whole file is first copied to the writable layer. Changing one byte of a 2 GB file copies 2 GB. Deleting a file only hides it. So databases and other busy writers belong on a volume.",
+          "code": "docker run -d --name t nginx:1.29-alpine\ndocker exec t sh -c \"echo hi > /tmp/a; rm /etc/motd\"\ndocker diff t\ndocker ps -s\ndocker rm -f t"
+        },
+        {
+          "heading": "Scan what you ship",
+          "body": "A scanner compares the packages in the image with lists of known problems. Run it in the pipeline, and again every day for images in production, because new problems are found in old images.",
+          "code": "trivy image --severity HIGH,CRITICAL \\\n  --ignore-unfixed --exit-code 1 my-api:1.4.0\ntrivy fs --scanners secret .\ndocker scout cves my-api:1.4.0"
+        },
+        {
+          "heading": "What to do with 300 findings",
+          "body": "Do not fix them one by one. First change to a newer and smaller base image: most disappear. Then ask of the rest: is there a fix, and can the code be reached? Write down accepted risks with an end date."
+        }
+      ],
+      "takeaways": [
+        "Containers share image layers on disk",
+        "Changing a file copies the whole file first",
+        "Scan in the pipeline and again every day",
+        "A smaller, newer base removes most findings"
+      ]
+    },
+    {
+      "id": "logging",
+      "level": "INTERMEDIATE",
+      "module": "Running containers",
+      "minutes": 9,
+      "title": "Container logs and monitoring",
+      "sections": [
+        {
+          "heading": "Write to standard output",
+          "body": "Docker collects what process 1 writes to stdout and stderr. An app that writes to a file inside the container makes docker logs empty and fills the writable layer."
+        },
+        {
+          "heading": "Set a limit",
+          "body": "The default json-file driver keeps logs without a size limit, and one chatty container can fill the disk. Set limits for the whole daemon. It applies to new containers only, so create the old ones again.",
+          "code": "{\n  \"log-driver\": \"json-file\",\n  \"log-opts\": { \"max-size\": \"10m\", \"max-file\": \"3\" }\n}"
+        },
+        {
+          "heading": "Drivers",
+          "body": "local is smaller and rotates by default. journald sends to the system log. fluentd, syslog and awslogs send to another system. docker logs still works with most drivers, because Docker keeps a small local copy."
+        },
+        {
+          "heading": "Look inside",
+          "body": "docker stats shows live use. docker events shows starts, stops and out-of-memory kills. docker inspect shows health and exit code. For history, run cAdvisor and read it with Prometheus.",
+          "code": "docker stats --no-stream\ndocker events --since 1h --filter event=oom\ndocker inspect web --format '{{json .State}}' "
+        }
+      ],
+      "takeaways": [
+        "Apps in containers log to stdout",
+        "json-file has no size limit until you set one",
+        "New log settings need new containers",
+        "docker events shows out-of-memory kills"
+      ]
+    },
+    {
+      "id": "swarm",
+      "level": "INTERMEDIATE",
+      "module": "Production",
+      "minutes": 8,
+      "title": "Compose, Swarm or Kubernetes?",
+      "sections": [
+        {
+          "heading": "Three sizes",
+          "body": "Compose runs several containers on one host: perfect for development and small systems. Swarm is the cluster mode of Docker: simple to start, with services, secrets and rolling updates. Kubernetes does much more and needs more knowledge."
+        },
+        {
+          "heading": "What an orchestrator gives you",
+          "body": "It places containers on hosts, replaces dead ones, rolls out new versions, connects services by name and scales. Without one, you do this by hand at night."
+        },
+        {
+          "heading": "What companies use",
+          "body": "Kubernetes is the standard in job descriptions, and every large cloud offers it as a managed service. Swarm still exists in small installations. Managed services such as Azure Container Apps run containers without a cluster to care for."
+        },
+        {
+          "heading": "An honest answer",
+          "body": "Two small services do not need Kubernetes. A good interview answer names the cost: upgrades, security and people on call. Choose the smallest tool that covers the real need, and say when you would move on."
+        }
+      ],
+      "takeaways": [
+        "Compose: one host. Swarm: simple cluster. Kubernetes: the standard",
+        "An orchestrator heals, places, scales and updates",
+        "Managed container services are often enough",
+        "Name the cost of running a cluster"
+      ]
+    },
+    {
+      "id": "netvol",
+      "level": "INTERMEDIATE",
+      "module": "Running containers",
+      "minutes": 10,
+      "title": "Every network type and every volume type",
+      "sections": [
+        {
+          "heading": "bridge",
+          "body": "The default. Containers get private addresses on a virtual switch inside the host. Create your own bridge network, because only there do containers find each other by name."
+        },
+        {
+          "heading": "host and none",
+          "body": "With host, the container uses the network of the host directly. It is fast and needs no -p, but two containers cannot use the same port, and the separation is gone. With none, there is no network at all: good for a job that only works on files.",
+          "code": "docker run --rm --network none alpine ip addr\ndocker run --rm --network host nginx:alpine"
+        },
+        {
+          "heading": "overlay and macvlan",
+          "body": "overlay joins containers on several hosts into one network, used by Swarm. macvlan gives a container its own MAC address, so that it looks like a real machine in the office network. Use it for old software that expects that. Many cloud networks and Wi-Fi cards do not allow it."
+        },
+        {
+          "heading": "Named and anonymous volumes",
+          "body": "A named volume has a name you chose, so you can find, back up and reuse it. An anonymous volume gets a long random id. It appears when an image has a VOLUME line and you gave no name. Nobody remembers what is in it, and it fills the disk.",
+          "code": "docker volume ls\ndocker volume ls -f dangling=true\ndocker volume inspect shop-data"
+        },
+        {
+          "heading": "Bind mount",
+          "body": "A folder of the host appears in the container. It is perfect for development, because you edit on the host and see it at once. In production it ties the container to one server and to the user ids on that server."
+        },
+        {
+          "heading": "Back up a volume",
+          "body": "Start a small helper container that sees the volume and the current folder, and write an archive.",
+          "code": "docker run --rm -v shop-data:/data:ro -v \"$PWD\":/backup alpine \\\n  tar czf /backup/shop-data.tgz -C /data ."
+        }
+      ],
+      "takeaways": [
+        "Your own bridge network gives names. The default bridge does not.",
+        "host is fast but removes the separation.",
+        "Name your volumes, or you will not know what to delete."
+      ]
+    },
+    {
+      "id": "privreg",
+      "level": "INTERMEDIATE",
+      "module": "Production",
+      "minutes": 9,
+      "title": "Public and private registries, and monitoring",
+      "sections": [
+        {
+          "heading": "Public registry",
+          "body": "Docker Hub is the default when a name has no registry in it: nginx means docker.io/library/nginx. Prefer official images and verified publishers. Anonymous pulls are limited, so a busy CI server can suddenly fail to pull."
+        },
+        {
+          "heading": "Private registry",
+          "body": "Companies keep images in Azure Container Registry, Amazon ECR, GitHub Container Registry or Harbor. You get access control, scanning, and an image near your servers. It can also cache public images, so your build does not depend on the internet."
+        },
+        {
+          "heading": "Run one yourself",
+          "body": "The registry is itself a container. This is fine for learning. For real use it needs TLS, a login, backup and clean-up.",
+          "code": "docker run -d --name registry -p 127.0.0.1:5000:5000 registry:3\ndocker tag alpine:3.22 localhost:5000/alpine:3.22\ndocker push localhost:5000/alpine:3.22"
+        },
+        {
+          "heading": "Scanners",
+          "body": "Trivy scans images, files and infrastructure code. Clair is a service that registries use to scan images after the push. Docker Scout is built into Docker. All of them compare package versions with lists of known problems, so none of them finds a mistake in your own logic."
+        },
+        {
+          "heading": "Monitor containers",
+          "body": "cAdvisor measures CPU, memory and network per container, Prometheus stores the numbers, and Grafana draws them. For logs, use Elasticsearch with Logstash and Kibana (ELK), or Loki. Elasticsearch can search every word, but needs much more memory and care."
+        }
+      ],
+      "takeaways": [
+        "No registry in the name means Docker Hub.",
+        "A private registry gives control, speed and independence.",
+        "A scanner finds known problems in packages, not bugs in your code."
       ]
     },
     {
@@ -492,6 +707,46 @@
       ],
       "hint": "up, with two options.",
       "why": "Without --build, Compose reuses the old image."
+    },
+    {
+      "id": "diff",
+      "task": "Show which files changed in the writable layer of container web.",
+      "answers": [
+        "docker diff web"
+      ],
+      "hint": "The same word as in Git.",
+      "why": "A means added, C changed and D deleted."
+    },
+    {
+      "id": "scan",
+      "task": "Scan the image api:1.4.0 with Trivy.",
+      "answers": [
+        "trivy image api:1.4.0"
+      ],
+      "hint": "trivy, then what you scan.",
+      "why": "Add --exit-code 1 to stop a pipeline."
+    },
+    {
+      "id": "nonet",
+      "task": "Run alpine with no network at all, show its addresses with ip addr, and remove it afterwards.",
+      "answers": [
+        "docker run --rm --network none alpine ip addr",
+        "docker run --rm --net none alpine ip addr",
+        "docker run --network none --rm alpine ip addr",
+        "docker run --rm --network=none alpine ip addr"
+      ],
+      "hint": "Use --rm and --network",
+      "why": "Only the loopback address is left. This is useful for jobs that must not talk to anyone."
+    },
+    {
+      "id": "dangvol",
+      "task": "List only the volumes that no container uses.",
+      "answers": [
+        "docker volume ls -f dangling=true",
+        "docker volume ls --filter dangling=true"
+      ],
+      "hint": "Filter on dangling",
+      "why": "Look at the list before you delete. An unused volume can still hold the only copy of some data."
     }
   ],
   "interview": [
@@ -506,6 +761,12 @@
       "level": "BASIC",
       "question": "How is a container different from a virtual machine?",
       "answer": "A VM virtualises hardware and runs its own kernel. A container is an isolated process that shares the host kernel, using namespaces for visibility and cgroups for limits. Containers start faster and use less, but the isolation is weaker, so untrusted code may still need a VM or a sandbox such as gVisor or Kata Containers."
+    },
+    {
+      "id": "voltypes",
+      "level": "BASIC",
+      "question": "Named volume, anonymous volume or bind mount?",
+      "answer": "A named volume for data I want to keep, such as a database. A bind mount for source code in development or a configuration file. Anonymous volumes appear by accident, and I clean them up, because nobody knows what they contain."
     },
     {
       "id": "i3",
@@ -524,6 +785,24 @@
       "level": "INTERMEDIATE",
       "question": "How do containers find each other?",
       "answer": "On a user-defined bridge network, Docker runs a DNS server and resolves container names. In Compose, the service name works as the host name. The default bridge does not offer names. Inside a container localhost means the container itself, which is a very common mistake."
+    },
+    {
+      "id": "i_cow",
+      "level": "INTERMEDIATE",
+      "question": "What is copy-on-write in Docker?",
+      "answer": "Image layers are read-only and shared. When a container changes a file, the storage driver first copies the file to the writable layer of that container. It makes starting fast and saves space, but it is slow for heavy writes, so I put database files on a volume."
+    },
+    {
+      "id": "i_swarm",
+      "level": "INTERMEDIATE",
+      "question": "Docker Swarm or Kubernetes?",
+      "answer": "Swarm is easy to start and enough for a small, stable system. Kubernetes has autoscaling, a large ecosystem, strong policies and managed offers in every cloud, so it is the usual choice, with a higher running cost. I also consider services without a cluster, such as Container Apps, before I decide."
+    },
+    {
+      "id": "nettypes",
+      "level": "INTERMEDIATE",
+      "question": "Which Docker network types do you know, and when do you use each?",
+      "answer": "Bridge for containers on one host, with my own network so that names work. Host when speed matters more than separation. None for jobs without a network. Overlay for several hosts in Swarm. Macvlan when software must look like a physical machine in the network."
     },
     {
       "id": "i6",
@@ -653,6 +932,42 @@
       "correct": 0,
       "why": "The socket controls the daemon, which runs as root. A bad build could start a privileged container and read all secrets on that host. Use rootless BuildKit, a remote builder or short-lived agents.",
       "checks": "Awareness of container escape risks."
+    },
+    {
+      "id": "dkrq_expose",
+      "subject": "DOCKER",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CONTAINERS",
+      "title": "The port that stays closed",
+      "scenario": "The Dockerfile has EXPOSE 8000. You run docker run -d shop, and the browser cannot connect to localhost:8000. Why?",
+      "options": [
+        "EXPOSE does not publish the port; -p is missing",
+        "The image needs a second EXPOSE line",
+        "Port 8000 is not allowed in Docker",
+        "The container needs --network none"
+      ],
+      "correct": 0,
+      "why": "EXPOSE is documentation for people and tools. Only -p (or -P) opens a port on the host.",
+      "checks": "Look at the PORTS column of docker ps. Publish with -p host:container."
+    },
+    {
+      "id": "dkrq_hub",
+      "subject": "DOCKER",
+      "type": "QUICK_QUIZ",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CONTAINERS",
+      "title": "A short name",
+      "scenario": "You write FROM nginx:1.29. From where does Docker pull the image?",
+      "options": [
+        "Docker Hub, as docker.io/library/nginx",
+        "The private registry of your company",
+        "Only the local disk",
+        "GitHub Container Registry"
+      ],
+      "correct": 0,
+      "why": "A name without a registry means Docker Hub. Write the full name when it must come from your own registry.",
+      "checks": "Use full image names in production. Use a cache for public images."
     }
   ],
   "scenarios": [

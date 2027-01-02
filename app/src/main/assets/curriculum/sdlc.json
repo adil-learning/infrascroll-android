@@ -1,11 +1,10 @@
 {
   "id": "sdlc",
-  "order": 10,
+  "order": 12,
   "title": "SDLC & DevOps",
   "tagline": "From idea to safe production",
   "subjects": [
-    "SDLC",
-    "AZURE_DEVOPS"
+    "SDLC"
   ],
   "lessons": [
     {
@@ -32,6 +31,83 @@
         "Small batches bring faster feedback",
         "Delivery is ready to release; deployment does release",
         "DevOps is shared responsibility plus automation"
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 11,
+      "title": "The eight phases of DevOps and their tools",
+      "sections": [
+        {
+          "heading": "A loop, not a line",
+          "body": "Plan, code, build, test, release, deploy, operate, monitor, and back to plan. Development leads the first half and operations the second, but one team owns the whole loop. What you learn in production decides what is planned next."
+        },
+        {
+          "heading": "The first half",
+          "body": "Plan: agree on small pieces of work (Azure Boards, Jira, GitHub Issues). Code: short branches and reviews (Git). Build: make one artifact from a commit (Jenkins, GitHub Actions, Azure Pipelines). Test: unit tests first, then integration, security and a few end-to-end tests."
+        },
+        {
+          "heading": "The second half",
+          "body": "Release: the artifact is approved and ready. Deploy: put it on servers or a cluster (Terraform, Helm, Argo CD). Operate: keep it healthy, scale it and patch it (Kubernetes, Ansible). Monitor: measure users and systems (Prometheus, Grafana, OpenTelemetry)."
+        },
+        {
+          "heading": "Release and deploy are different",
+          "body": "Deploy puts new code on machines. Release makes it visible to users. With feature flags you can deploy on Tuesday, test quietly, and release on Thursday without a new deployment. Interviewers ask for this difference."
+        },
+        {
+          "heading": "The seven Cs",
+          "body": "Continuous development, integration, testing, delivery or deployment, monitoring, feedback and operations. You do not need to recite them. The idea behind all of them: do it in small steps, all the time, and not in one big step at the end."
+        }
+      ],
+      "takeaways": [
+        "Plan, code, build, test, release, deploy, operate, monitor",
+        "Deploy puts code on machines; release shows it to users",
+        "Monitoring feeds the next plan",
+        "Tools change; the loop stays"
+      ]
+    },
+    {
+      "id": "sevencs",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 10,
+      "title": "The seven Cs, shown with one food delivery app",
+      "sections": [
+        {
+          "heading": "Continuous development",
+          "body": "Work is planned and coded in small pieces. The team finishes login on Monday and search on Tuesday, and each piece can be shown and checked. Nobody waits six weeks to find out that the idea was wrong."
+        },
+        {
+          "heading": "Continuous integration",
+          "body": "Every push is merged with the work of the others, built and checked by a server. If it passes, one finished package is stored. If it fails, the person who pushed knows within minutes, while the change is still fresh in mind."
+        },
+        {
+          "heading": "Continuous testing",
+          "body": "A new coupon feature arrives. Automated tests check the discount, and they also check that the old checkout still works. Testing is part of every change, not a phase before the release."
+        },
+        {
+          "heading": "Continuous delivery and deployment",
+          "body": "Delivery: the new \"invite a friend\" feature is ready for production, and a person decides when it goes live. Deployment: nobody decides, every change that passes goes live by itself. Most companies start with delivery."
+        },
+        {
+          "heading": "Continuous monitoring",
+          "body": "At dinner time the app gets slow. An alert arrives before the first customer complains, and a dashboard shows which service is under pressure."
+        },
+        {
+          "heading": "Continuous feedback",
+          "body": "Reviews, error reports and surveys say that the driver on the map moves in jumps. The team puts this into the next plan. Without this step the loop is only a line."
+        },
+        {
+          "heading": "Continuous operations",
+          "body": "The payment gateway is updated while people keep ordering. Rolling updates, several copies and database changes that fit the old and the new version make this possible."
+        }
+      ],
+      "takeaways": [
+        "Small steps, all the time, is the idea behind all seven.",
+        "Delivery has a human decision at the end. Deployment does not.",
+        "Feedback closes the loop."
       ]
     },
     {
@@ -94,6 +170,79 @@
         "Small changes lower the risk",
         "Limit work in progress",
         "Use metrics to learn, not to punish"
+      ]
+    },
+    {
+      "id": "toolchain",
+      "level": "INTERMEDIATE",
+      "module": "Delivery",
+      "minutes": 10,
+      "title": "Choose a toolchain and change the culture",
+      "sections": [
+        {
+          "heading": "Culture first",
+          "body": "A company can buy every tool and still hand work over a wall. Signs of a real change: developers see production data, operations joins the planning, a failure leads to a better system and not to a guilty person, and teams deploy without asking five others."
+        },
+        {
+          "heading": "Shift left",
+          "body": "Find problems where they are cheap. A secret found before the commit costs a minute. Found in production it costs a weekend. So run linting, tests, dependency and secret scans in the pull request."
+        },
+        {
+          "heading": "How to choose a tool",
+          "body": "Ask in this order: does our current tool already do it? Who will run and upgrade it? Does it have an API and configuration as code? How do we leave it again? The best tool on paper loses to the one your team can operate."
+        },
+        {
+          "heading": "One path that is easy",
+          "body": "Platform teams offer a \"golden path\": a template with repository, pipeline, monitoring and alerts ready on day one. Teams may leave the path, but then they own what they build."
+        },
+        {
+          "heading": "Where to start",
+          "body": "Draw the way of one change from idea to user and write down the waiting time of each step. Most of the time is waiting, not work. Improve the longest wait first, and then measure again."
+        }
+      ],
+      "takeaways": [
+        "Shared ownership matters more than tools",
+        "Move checks to the pull request",
+        "Prefer tools your team can operate and leave",
+        "Find the longest wait and fix that first"
+      ]
+    },
+    {
+      "id": "phases",
+      "level": "INTERMEDIATE",
+      "module": "Security in delivery",
+      "minutes": 11,
+      "title": "Security and tools in every phase",
+      "sections": [
+        {
+          "heading": "Plan: think like an attacker",
+          "body": "Threat modelling takes one hour at a whiteboard. Draw the data flow and ask: who could pretend to be somebody, change data, read data, stop the service, or gain more rights? Write the answers as normal work items. Tools for planning: Jira, Trello, Azure Boards."
+        },
+        {
+          "heading": "Code: agree on rules",
+          "body": "Use a secure coding standard, reviews, and a secret scan before the commit. Tools: Git with GitHub, GitLab or Azure Repos."
+        },
+        {
+          "heading": "Build: look at the source",
+          "body": "SAST reads your code without running it and finds patterns such as SQL built from user input. A dependency scan looks at the libraries you use. Tools: Maven or Gradle build the app, Docker builds images, Packer builds VM images, SonarQube checks quality and security."
+        },
+        {
+          "heading": "Test: attack the running app",
+          "body": "DAST sends real requests to a test system, so it finds problems that only exist when everything is connected, for example a missing security header or a broken login. It knows nothing about the line of code. Tools: OWASP ZAP for security, Selenium or Playwright for the browser, JUnit for units."
+        },
+        {
+          "heading": "Release and deploy: check the infrastructure",
+          "body": "Scan Terraform and Kubernetes files for open ports and public storage before they are applied. Record who approved what. Tools: Trivy or Checkov, then Terraform, Ansible, Helm or Argo CD."
+        },
+        {
+          "heading": "Operate and monitor: keep watching",
+          "body": "Patch servers, renew certificates, and send security events to the same place as your other alerts. Tools: Ansible or Puppet for server state, Prometheus, Grafana and Elasticsearch for data."
+        }
+      ],
+      "takeaways": [
+        "SAST reads code. DAST attacks a running app. You need both.",
+        "Threat modelling is cheap because nothing is built yet.",
+        "Name a tool only together with the problem it solves."
       ]
     },
     {
@@ -399,6 +548,12 @@
       "answer": "With delivery, every change is proven ready and a person decides when to release. With deployment, each change that passes goes to production automatically."
     },
     {
+      "id": "i_phases",
+      "level": "BASIC",
+      "question": "Describe the phases of the DevOps lifecycle.",
+      "answer": "Plan, code, build, test, release, deploy, operate and monitor, as a loop. I give an example: a ticket becomes a small branch, CI builds one artifact and tests it, the same artifact goes through the environments, and monitoring tells us if users are better off. That result goes back into planning."
+    },
+    {
       "id": "i2",
       "level": "INTERMEDIATE",
       "question": "Tell me about a pipeline you built.",
@@ -415,6 +570,24 @@
       "level": "INTERMEDIATE",
       "question": "What is the difference between continuous delivery and continuous deployment?",
       "answer": "In continuous delivery every change that passes is ready for production, and a person decides when to release. In continuous deployment there is no manual step: every good change goes live. The second needs strong tests, monitoring and fast automatic rollback."
+    },
+    {
+      "id": "i_deprel",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between deploy and release?",
+      "answer": "Deploy means the new version is installed in an environment. Release means users can use the feature. Feature flags, canary and blue-green separate the two, so that a deployment is a normal technical step and a release is a business decision that I can undo in seconds."
+    },
+    {
+      "id": "sastdast",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between SAST and DAST?",
+      "answer": "SAST analyses the source code without running it. It is early, fast and shows the line, but it gives false alarms. DAST tests the running application from outside. It finds configuration and login problems, but it runs later and cannot show the line. I run SAST in the pull request and DAST against the test environment."
+    },
+    {
+      "id": "shiftleft",
+      "level": "INTERMEDIATE",
+      "question": "What does shift left mean? Give examples for each phase.",
+      "answer": "Move checks to the earliest moment where they can work. Plan: threat modelling. Code: secure coding rules and a secret scan. Build: SAST and dependency scan. Test: DAST. Deploy: scan the infrastructure code. It does not replace checks in production: new vulnerabilities appear after the release."
     },
     {
       "id": "i4",
@@ -451,6 +624,12 @@
       "level": "ADVANCED",
       "question": "A new serious vulnerability is in the news. What do you do on the first day?",
       "answer": "Find out whether we use it, with SBOMs or a dependency search. Find out whether it can be reached from outside. Reduce the risk quickly, with a WAF rule or by switching a feature off. Patch the most exposed systems first, rebuild images, and check logs for signs of an attack. Keep everybody informed, and note what slowed us down."
+    },
+    {
+      "id": "i_start",
+      "level": "ADVANCED",
+      "question": "A company releases twice a year. How do you help?",
+      "answer": "I follow one change from idea to production and measure the waiting times. Usually approvals, manual tests and environments cost most. I pick one product, automate build and tests, deploy the same artifact everywhere, and release smaller pieces. I show the four DORA metrics before and after, and use that success to convince the next team."
     }
   ],
   "quiz": [
@@ -562,6 +741,42 @@
       "correct": 0,
       "why": "Each combination of label values is stored as its own series. Use labels with few values, such as method and status, and keep the user id in logs or traces.",
       "checks": "Understanding cardinality."
+    },
+    {
+      "id": "sdlcq_manualgo",
+      "subject": "SDLC",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CICD_AUTOMATION",
+      "title": "One button before production",
+      "scenario": "Every change is built, tested and ready. A product manager presses a button to put it live. What is this called?",
+      "options": [
+        "Continuous delivery",
+        "Continuous deployment",
+        "Continuous integration only",
+        "Continuous operations"
+      ],
+      "correct": 0,
+      "why": "The human decision before production is the difference between delivery and deployment.",
+      "checks": "Is there a manual step before production? Is every build really ready to go live?"
+    },
+    {
+      "id": "sdlcq_dast",
+      "subject": "SDLC",
+      "type": "QUICK_QUIZ",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The header nobody saw",
+      "scenario": "The code scan is clean, but the running site does not send a security header, because the proxy removes it. Which check finds this?",
+      "options": [
+        "DAST against the test environment",
+        "SAST in the pull request",
+        "A unit test",
+        "A dependency scan"
+      ],
+      "correct": 0,
+      "why": "The fault is in the running system and not in the source. Only a test from outside sees it.",
+      "checks": "Scan the running system, not only the code. Test through the same proxy as production."
     }
   ],
   "resources": [

@@ -1,6 +1,6 @@
 {
   "id": "networking",
-  "order": 8,
+  "order": 9,
   "title": "Networking",
   "tagline": "How systems talk to each other",
   "subjects": [
@@ -32,6 +32,203 @@
         "IP finds the machine; port finds the program",
         "/24 = 256, and each step halves it",
         "Overlapping ranges cannot be joined easily"
+      ]
+    },
+    {
+      "id": "journey",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 12,
+      "title": "One app grows: every concept when you need it",
+      "sections": [
+        {
+          "heading": "One server",
+          "body": "Your shop runs on one machine. It has an IP address, and DNS turns shop.example.com into it. At home or in the office, DHCP hands out addresses. On the server, ports separate programs: 443 for the site, 22 for SSH, 5432 for the database."
+        },
+        {
+          "heading": "Keep the database away from the internet",
+          "body": "You split the network into subnets: a public one for the load balancer and private ones for the app and the database. A route table decides where packets go next. A firewall or security group decides who may talk to whom."
+        },
+        {
+          "heading": "Private machines need updates",
+          "body": "Servers in a private subnet have no public address. NAT lets them call out with a shared address, while nobody can call in. At home your router does the same."
+        },
+        {
+          "heading": "In the cloud",
+          "body": "The private network is called VNet in Azure and VPC in AWS and Google Cloud. A difference that catches people: an AWS subnet lives in one zone, and an Azure subnet covers all zones of the region. Security groups in AWS only allow, while an Azure NSG has allow and deny rules with a priority."
+        },
+        {
+          "heading": "Containers, then Kubernetes",
+          "body": "Each container gets its own address on a bridge inside the host. Kubernetes goes further: each pod has an address, and every pod can reach every other pod without NAT. A Service gives a group of pods one stable name."
+        }
+      ],
+      "takeaways": [
+        "DNS finds the address, the port finds the program",
+        "Subnets separate, routes guide, firewalls decide",
+        "NAT: out is possible, in is not",
+        "VNet in Azure is VPC in AWS and Google Cloud"
+      ]
+    },
+    {
+      "id": "layers",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 10,
+      "title": "Layers: where is the problem?",
+      "sections": [
+        {
+          "heading": "Seven layers, four that matter",
+          "body": "The OSI model has seven. In daily work you use: layer 2, the local network with MAC addresses; layer 3, IP and routing; layer 4, TCP and UDP with ports; layer 7, the application, such as HTTP or DNS."
+        },
+        {
+          "heading": "Test from the bottom to the top",
+          "body": "Each command tests one layer. The first one that fails shows where to look.",
+          "code": "ip link; ip addr              # 2/3: card up, address there?\nip route get 10.20.1.5        # 3: which way?\nping -c3 10.20.1.5            # 3: reachable? (may be blocked)\nnc -vz 10.20.1.5 5432         # 4: port open?\ndig +short db.shop.local      # 7: right address?\ncurl -v https://shop.local    # 7: TLS and HTTP"
+        },
+        {
+          "heading": "Layer 4 or layer 7 load balancer",
+          "body": "Layer 4 forwards connections and does not read them: fast, for any protocol. Layer 7 reads HTTP, so it can route by path or host name, end TLS and add headers. Azure Load Balancer is layer 4. Application Gateway is layer 7."
+        },
+        {
+          "heading": "TCP and UDP",
+          "body": "TCP sets up a connection, keeps the order and repeats lost data. UDP just sends: less delay, no guarantee. DNS, video calls and HTTP/3 use UDP. A firewall that allows only TCP 443 therefore forces HTTP/3 clients back to HTTP/2."
+        }
+      ],
+      "takeaways": [
+        "Layer 3 is IP, layer 4 is ports, layer 7 is HTTP",
+        "Test from the bottom to the top",
+        "Layer 4 forwards, layer 7 understands",
+        "HTTP/3 runs over UDP"
+      ]
+    },
+    {
+      "id": "subnetting",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 12,
+      "title": "Subnetting: split a network without fear",
+      "sections": [
+        {
+          "heading": "Small, medium, large",
+          "body": "A LAN covers a home or an office. A MAN covers a city. A WAN joins networks over long distances, and the internet is the largest one. Cloud regions are LANs of giant size joined by a private WAN."
+        },
+        {
+          "heading": "Network part and host part",
+          "body": "In 192.168.1.10/24 the first 24 bits name the network (192.168.1) and the last 8 bits name the machine (10). Machines in the same network talk directly. All others are reached through the gateway."
+        },
+        {
+          "heading": "The one rule",
+          "body": "Each bit you borrow doubles the number of networks and halves their size. One bit gives 2, two bits 4, three bits 8."
+        },
+        {
+          "heading": "Split a /24 into 4",
+          "body": "Borrow 2 bits: /26. 256 divided by 4 is 64, so the networks start at 0, 64, 128 and 192.",
+          "code": "10.0.0.0/26     10.0.0.1   - 10.0.0.62\n10.0.0.64/26    10.0.0.65  - 10.0.0.126\n10.0.0.128/26   10.0.0.129 - 10.0.0.190\n10.0.0.192/26   10.0.0.193 - 10.0.0.254"
+        },
+        {
+          "heading": "Split a /24 into 8",
+          "body": "Borrow 3 bits: /27. Each has 32 addresses, and they start at 0, 32, 64, 96, 128, 160, 192 and 224. The first address is the network and the last is the broadcast, so 30 are left for machines."
+        },
+        {
+          "heading": "In the cloud you lose more",
+          "body": "Azure and AWS keep five addresses in every subnet. A /27 then gives 27 and not 30, and the smallest useful size is larger than you think. Kubernetes can need one address for each pod, so plan big."
+        },
+        {
+          "heading": "Check your work",
+          "body": "Do it on paper first, then let a tool check it.",
+          "code": "ipcalc 192.168.10.0/26\npython3 -c \"import ipaddress as i; print(*i.ip_network('10.0.0.0/24').subnets(new_prefix=27), sep='\\n')\""
+        },
+        {
+          "heading": "Plan before you build",
+          "body": "Give development, test and production their own ranges that do not overlap, and leave gaps. Overlapping networks cannot be connected later without renumbering or NAT."
+        }
+      ],
+      "takeaways": [
+        "Borrow bits: 1, 2, 3 bits give 2, 4, 8 networks.",
+        "Size of a network = 2 to the power of (32 minus prefix).",
+        "Clouds reserve five addresses in every subnet."
+      ]
+    },
+    {
+      "id": "sshkeys",
+      "level": "BASIC",
+      "module": "Core services",
+      "minutes": 9,
+      "title": "SSH keys, and the ports worth knowing",
+      "sections": [
+        {
+          "heading": "What SSH does",
+          "body": "It gives you a shell on another machine over an encrypted connection. It replaced Telnet, which sent passwords as plain text."
+        },
+        {
+          "heading": "A pair of keys",
+          "body": "The private key stays on your computer. The public key goes on the server. The server asks a question that only the owner of the private key can answer, so the key itself is never sent.",
+          "code": "ssh-keygen -t ed25519 -C \"my laptop\"\nssh-copy-id user@server\nssh user@server"
+        },
+        {
+          "heading": "Protect the private key",
+          "body": "Give it a passphrase, and let ssh-agent remember it for the session. Never send it by mail and never commit it. If it was seen by somebody, make a new pair and remove the old public key from all servers."
+        },
+        {
+          "heading": "The first question",
+          "body": "SSH shows the fingerprint of an unknown server and asks if you trust it. If it later says that the identification has changed, stop. Either the server was rebuilt, or somebody sits in between."
+        },
+        {
+          "heading": "Less typing",
+          "body": "Put servers into ~/.ssh/config. ProxyJump goes through a bastion with one command.",
+          "code": "Host db\n  HostName 10.0.2.15\n  User ops\n  ProxyJump bastion"
+        },
+        {
+          "heading": "Ports to know",
+          "body": "22 SSH, 53 DNS, 80 HTTP, 443 HTTPS, 3306 MySQL, 5432 PostgreSQL, 6379 Redis, 3389 Windows desktop, 6443 Kubernetes API. Database ports and 3389 should never be open to the internet."
+        }
+      ],
+      "takeaways": [
+        "The private key never leaves your computer.",
+        "A changed fingerprint is a warning, not a nuisance.",
+        "Know the nine common ports by heart."
+      ]
+    },
+    {
+      "id": "toolbox",
+      "level": "BASIC",
+      "module": "Core services",
+      "minutes": 10,
+      "title": "The daily toolbox, and the way of a DNS question",
+      "sections": [
+        {
+          "heading": "What happens after you type a name",
+          "body": "Your computer looks in its own cache and the hosts file. Then it asks a resolver, for example 1.1.1.1. If the resolver does not know, it asks a root server, then the servers of .com, then the name server of the domain. The answer is kept for the time of the TTL.",
+          "code": "dig +short example.com\ndig +trace example.com\nnslookup example.com"
+        },
+        {
+          "heading": "Find the gateway",
+          "body": "The line with default shows where all traffic for other networks goes. No default line means no internet.",
+          "code": "ip route show"
+        },
+        {
+          "heading": "Is the port open?",
+          "body": "nc tries to open a connection. Old guides use telnet for the same test, but it is often not installed.",
+          "code": "nc -vz example.com 443\ncurl -I https://example.com"
+        },
+        {
+          "heading": "Where does it get slow?",
+          "body": "traceroute shows each router on the way. Stars do not always mean trouble, because many routers simply do not answer. Look for a delay that starts at one point and stays until the end.",
+          "code": "traceroute example.com"
+        },
+        {
+          "heading": "TCP or UDP?",
+          "body": "TCP confirms everything and keeps the order: web, SSH, databases. UDP just sends: DNS, video calls, games. With UDP a closed and a filtered port look almost the same, so an open-port test tells you less."
+        },
+        {
+          "heading": "What ping really does",
+          "body": "ping example.com first asks DNS for the address. Then the computer checks if the address is in its own network. If not, it sends the packet to the gateway, and for that it needs the hardware address of the gateway, which it learns with ARP. The other side answers with an echo reply. Explaining this well is a small interview on its own."
+        }
+      ],
+      "takeaways": [
+        "Resolver, root, top-level domain, name server: then the cache.",
+        "No default route, no internet.",
+        "Name, route, port, app: test in this order."
       ]
     },
     {
@@ -236,6 +433,42 @@
         "Lower the TTL before a move",
         "Zero trust: check identity, not location"
       ]
+    },
+    {
+      "id": "containers",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 12,
+      "title": "Container and Kubernetes networking inside",
+      "sections": [
+        {
+          "heading": "Inside one host",
+          "body": "Each container has its own network namespace. A virtual cable, a veth pair, connects it to a bridge on the host. Publishing a port adds a rule that sends traffic for the host port to the container.",
+          "code": "docker network inspect bridge\nip link show type veth\nsudo nsenter -t PID -n ip addr"
+        },
+        {
+          "heading": "Between nodes",
+          "body": "A CNI plugin gives each pod an address and a route. An overlay such as VXLAN wraps pod packets inside node packets: works anywhere, costs some bytes, so the MTU must be smaller. Direct routing gives pods addresses from the real network: faster, but it uses many addresses."
+        },
+        {
+          "heading": "What a Service really is",
+          "body": "A ClusterIP belongs to no machine. Rules on each node, made by kube-proxy or by eBPF in Cilium, change the destination to the address of a ready pod. So ping to a ClusterIP often fails although the Service works: test with curl."
+        },
+        {
+          "heading": "DNS in the cluster",
+          "body": "A pod finds orders in the same namespace, and orders.shop.svc.cluster.local from everywhere. With the default ndots:5, a name such as api.example.com is first tried with several cluster endings. This makes extra queries. A dot at the end, api.example.com., stops it."
+        },
+        {
+          "heading": "From outside to the pod",
+          "body": "Cloud load balancer, then Gateway or Ingress, then Service, then pod. When something breaks, test each hop: pod address, Service name, Gateway address, public name. externalTrafficPolicy: Local keeps the address of the client and avoids one extra hop."
+        }
+      ],
+      "takeaways": [
+        "A veth pair connects a container to a bridge",
+        "Overlay networks need a smaller MTU",
+        "A ClusterIP is only a rule: test it with curl",
+        "Test hop by hop: pod, Service, Gateway, public name"
+      ]
     }
   ],
   "labs": [
@@ -270,6 +503,38 @@
         }
       ],
       "challenge": "A user says \"the site is down\". Which of these four steps would you test first?"
+    },
+    {
+      "id": "split-lab",
+      "level": "BASIC",
+      "minutes": 12,
+      "title": "Split a network and check yourself",
+      "goal": "Split a /24 on paper, and let Python tell you if you were right.",
+      "needs": "Docker and a piece of paper",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "On paper: split 10.0.0.0/24 into 8 equal networks. Write the prefix and the eight start addresses. Only then run this.",
+          "command": "docker run --rm python:3.13-alpine python -c \"import ipaddress as i; [print(n, n[1], '-', n[-2], n.num_addresses-2) for n in i.ip_network('10.0.0.0/24').subnets(new_prefix=27)]\"",
+          "expect": "Eight lines from 10.0.0.0/27 to 10.0.0.224/27, with 30 machines each."
+        },
+        {
+          "text": "Is 10.0.0.77 in the network 10.0.0.64/27? Decide first.",
+          "command": "docker run --rm python:3.13-alpine python -c \"import ipaddress as i; print(i.ip_address('10.0.0.77') in i.ip_network('10.0.0.64/27'))\"",
+          "expect": "True: this network goes from 64 to 95."
+        },
+        {
+          "text": "You want to connect two networks: 10.1.0.0/16 and 10.1.128.0/20. Does it work?",
+          "command": "docker run --rm python:3.13-alpine python -c \"import ipaddress as i; print(i.ip_network('10.1.0.0/16').overlaps(i.ip_network('10.1.128.0/20')))\"",
+          "expect": "True: they overlap, so you cannot peer them."
+        },
+        {
+          "text": "A team needs 100 machines in one subnet. Which prefix is the smallest that fits, if the cloud keeps five addresses?",
+          "command": "docker run --rm python:3.13-alpine python -c \"print([(p, 2**(32-p)-5) for p in range(24,29)])\"",
+          "expect": "/25 gives 123. /26 gives only 59."
+        }
+      ],
+      "challenge": "Plan 10.20.0.0/16 for three environments with four subnets each. Leave free space for a fourth environment, and check with overlaps() that nothing collides."
     },
     {
       "id": "subnet-lab",
@@ -402,16 +667,6 @@
       "why": "-n avoids slow name lookups."
     },
     {
-      "id": "routeget",
-      "task": "Show which route is used for 10.1.2.5.",
-      "answers": [
-        "ip route get 10.1.2.5",
-        "ip r get 10.1.2.5"
-      ],
-      "hint": "ip route can answer for one address.",
-      "why": "It also shows the source address."
-    },
-    {
       "id": "trace",
       "task": "Ask DNS for example.com step by step from the root servers.",
       "answers": [
@@ -420,6 +675,56 @@
       ],
       "hint": "dig with a plus option.",
       "why": "It shows which name server gives the wrong answer."
+    },
+    {
+      "id": "port",
+      "task": "Test with netcat if TCP port 5432 on host db answers, with details and without sending data.",
+      "answers": [
+        "nc -vz db 5432",
+        "nc -zv db 5432",
+        "nc -v -z db 5432",
+        "nc -z -v db 5432"
+      ],
+      "hint": "nc with -v and -z.",
+      "why": "Open, refused and timeout each mean something different."
+    },
+    {
+      "id": "routeget",
+      "task": "Show which route Linux uses to reach 10.20.1.5.",
+      "answers": [
+        "ip route get 10.20.1.5"
+      ],
+      "hint": "ip route with one more word.",
+      "why": "It shows the gateway, the card and the source address."
+    },
+    {
+      "id": "keygen",
+      "task": "Create a modern SSH key pair of type ed25519.",
+      "answers": [
+        "ssh-keygen -t ed25519"
+      ],
+      "hint": "ssh-keygen with -t",
+      "why": "ed25519 keys are short, fast and safe."
+    },
+    {
+      "id": "digshort",
+      "task": "Show only the address of example.com with dig.",
+      "answers": [
+        "dig +short example.com",
+        "dig example.com +short"
+      ],
+      "hint": "There is a + option",
+      "why": "Good for scripts, because only the answer is printed."
+    },
+    {
+      "id": "prefix8",
+      "task": "You split a /24 into 8 equal networks. Type the new prefix, for example /25.",
+      "answers": [
+        "/27",
+        "27"
+      ],
+      "hint": "8 is 2 to the power of 3",
+      "why": "Three borrowed bits: 24 + 3 = 27."
     }
   ],
   "interview": [
@@ -428,6 +733,12 @@
       "level": "BASIC",
       "question": "What happens when you type a URL in a browser?",
       "answer": "The name is resolved with DNS, a TCP connection opens to the address on port 443, TLS checks the certificate and agrees on keys, and the browser sends an HTTP request. The server answers and the browser draws the page. Mention caches, proxies and load balancers for extra depth. HTTP/3 uses QUIC over UDP instead of TCP."
+    },
+    {
+      "id": "i_osi",
+      "level": "BASIC",
+      "question": "Explain the OSI model with a practical example.",
+      "answer": "I use it to find problems step by step. Layer 3: can I route to the address? Layer 4: does the TCP port answer? Layer 7: is the DNS answer right, and what does HTTP say? If nc connects but curl fails, the network is fine, and I look at TLS or the application."
     },
     {
       "id": "i2",
@@ -446,6 +757,24 @@
       "level": "INTERMEDIATE",
       "question": "What happens when you type a URL and press Enter?",
       "answer": "The browser looks in its cache, then asks DNS for the address. It opens a TCP connection, agrees on TLS and checks the certificate, then sends the HTTP request. This may pass a CDN, a load balancer and a proxy before the app, which may ask a cache or database. The answer comes back, and the browser loads other files and draws the page. I can go deeper at any step."
+    },
+    {
+      "id": "i_vpc",
+      "level": "INTERMEDIATE",
+      "question": "How do VNet in Azure and VPC in AWS differ?",
+      "answer": "Both are private networks with subnets and routes. In AWS a subnet belongs to one availability zone, and in Azure it covers the region. AWS security groups have only allow rules and attach to network interfaces. Azure NSGs have allow and deny rules with priorities and attach to subnets or interfaces."
+    },
+    {
+      "id": "split",
+      "level": "INTERMEDIATE",
+      "question": "Split 10.0.0.0/24 into four subnets.",
+      "answer": "Four networks need two more bits, so /26. Each has 64 addresses: 10.0.0.0, .64, .128 and .192. On paper 62 machines fit in each. In Azure or AWS it is 59, because the cloud keeps five addresses."
+    },
+    {
+      "id": "ping",
+      "level": "INTERMEDIATE",
+      "question": "What happens when you run ping google.com?",
+      "answer": "First DNS gives the address. The computer sees that it is not in its own network and chooses the gateway from the routing table. ARP finds the hardware address of the gateway. Then an ICMP echo request goes out, routers forward it, and an echo reply comes back. No reply does not prove that the host is down, because many networks block ICMP."
     },
     {
       "id": "i4",
@@ -470,6 +799,12 @@
       "level": "ADVANCED",
       "question": "It is slow for users in one region only. What do you check?",
       "answer": "I compare the phases of a request from that region: DNS, connect, TLS and first byte. Slow connect means distance or routing, slow first byte means the app. I check where DNS and the CDN send them, the cache hit rate, and trace the route. Solutions are a CDN, a nearer region or a fix at the provider."
+    },
+    {
+      "id": "i_svc",
+      "level": "ADVANCED",
+      "question": "What happens when a pod calls a Service?",
+      "answer": "The pod asks cluster DNS and gets the ClusterIP. The packet leaves the pod through its veth pair. Rules on the node, from kube-proxy or eBPF, replace the ClusterIP with the address of a ready pod. The CNI brings it to the right node. If the Service has no ready endpoints, the connection is refused."
     }
   ],
   "quiz": [
@@ -580,6 +915,78 @@
       "correct": 0,
       "why": "Browsers often find the missing certificate themselves, and curl does not. Install the full chain on the server. Do not use curl -k.",
       "checks": "Certificate chains."
+    },
+    {
+      "id": "netq_clusterip",
+      "subject": "NETWORKING",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "LINUX_AND_NET",
+      "title": "The Service does not answer ping",
+      "scenario": "A developer reports a network problem: ping to the ClusterIP of a Service gets no reply.",
+      "options": [
+        "A ClusterIP is a rule for its ports, not a machine; test with curl or nc",
+        "The CNI plugin is broken",
+        "The Service needs a public address",
+        "DNS must be restarted"
+      ],
+      "correct": 0,
+      "why": "Rules on each node handle only the ports of the Service. Often nothing answers ICMP. Test the real port, then check the endpoints.",
+      "checks": "Knowing what a Service is."
+    },
+    {
+      "id": "netq_layer",
+      "subject": "NETWORKING",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "LINUX_AND_NET",
+      "title": "Route /api to another service",
+      "scenario": "Requests to /api must go to one service and everything else to another, on one host name.",
+      "options": [
+        "A layer 7 load balancer, because it reads the path",
+        "A layer 4 load balancer with two ports",
+        "A second DNS record",
+        "A larger subnet"
+      ],
+      "correct": 0,
+      "why": "The path is part of HTTP, which only a layer 7 device can read. In Azure this is Application Gateway or Front Door.",
+      "checks": "Choosing the right layer."
+    },
+    {
+      "id": "netq_split",
+      "subject": "NETWORKING",
+      "type": "QUICK_QUIZ",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "LINUX_AND_NET",
+      "title": "Four equal parts",
+      "scenario": "You divide 192.168.10.0/24 into four equal networks. What is the third one?",
+      "options": [
+        "192.168.10.128/26",
+        "192.168.10.64/26",
+        "192.168.10.96/27",
+        "192.168.10.192/26"
+      ],
+      "correct": 0,
+      "why": "Each /26 has 64 addresses: 0, 64, 128, 192. The third starts at 128.",
+      "checks": "Borrow two bits for four networks. Count in steps of 64."
+    },
+    {
+      "id": "netq_hostkey",
+      "subject": "NETWORKING",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "LINUX_AND_NET",
+      "title": "The identification has changed",
+      "scenario": "SSH warns that the host identification has changed. What do you do first?",
+      "options": [
+        "Find out if the server was rebuilt, and compare the fingerprint",
+        "Delete known_hosts and connect",
+        "Turn off the check for all servers",
+        "Connect with a password instead"
+      ],
+      "correct": 0,
+      "why": "It can be a rebuilt server or somebody in between. Ask first, then remove only the one old entry.",
+      "checks": "Get the fingerprint from a second source. Remove one line with ssh-keygen -R host."
     }
   ],
   "resources": [
