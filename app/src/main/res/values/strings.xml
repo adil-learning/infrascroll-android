@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">InfraScroll</string>
+    <string name="reminder_channel_name">Daily reminder</string>
 </resources>
