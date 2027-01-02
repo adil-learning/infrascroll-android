@@ -1,0 +1,958 @@
+{
+  "id": "observability",
+  "order": 11,
+  "title": "Observability",
+  "tagline": "Metrics, logs, traces and alerts",
+  "subjects": [
+    "OBSERVABILITY"
+  ],
+  "lessons": [
+    {
+      "id": "why",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "Monitoring and observability",
+      "sections": [
+        {
+          "heading": "Known and unknown questions",
+          "body": "Monitoring answers questions you thought of before: is the CPU high, is the site up? Observability lets you ask new questions about a running system without changing it: why are only Android users in one region slow since 14:05? You need both."
+        },
+        {
+          "heading": "Why cloud native makes it harder",
+          "body": "One click may pass through ten services. Pods live for minutes, so the one that failed is already gone, and so are its local logs. Addresses change all the time. So data must leave the pod quickly and carry context: service, version, pod, node and region."
+        },
+        {
+          "heading": "The signals",
+          "body": "Metrics are numbers over time: cheap and good for alerts. Logs are records of events: detailed and expensive. Traces follow one request through all services. Profiles show which function uses the CPU or memory. Events, such as a deployment, explain many changes in the other four."
+        },
+        {
+          "heading": "One incident, all signals",
+          "body": "A metric alert says that 4% of checkouts fail. A trace of a failed request shows that the payment service is slow. Its log with the same trace id says \"pool exhausted\". The deployment event shows a new version ten minutes earlier. Each signal alone would have been a guess."
+        }
+      ],
+      "takeaways": [
+        "Monitoring: known questions. Observability: new questions",
+        "Metrics detect, traces locate, logs explain",
+        "Send data out of the pod before the pod dies",
+        "Always record deployments as events"
+      ]
+    },
+    {
+      "id": "metrics",
+      "level": "BASIC",
+      "module": "Metrics",
+      "minutes": 11,
+      "title": "Metrics and Prometheus",
+      "sections": [
+        {
+          "heading": "Four types",
+          "body": "A counter only goes up, such as the number of requests. A gauge goes up and down, such as memory in use. A histogram counts values in buckets, so you can calculate percentiles over many servers. A summary calculates percentiles inside one process, and those cannot be combined."
+        },
+        {
+          "heading": "How Prometheus works",
+          "body": "It pulls: every 15 or 30 seconds it reads the /metrics page of each target. Service discovery finds the targets, for example all pods with a label. If the page does not answer, the metric up becomes 0, so you also see silence.",
+          "code": "# HELP http_requests_total Requests handled\n# TYPE http_requests_total counter\nhttp_requests_total{method=\"GET\",status=\"200\"} 1027\nhttp_requests_total{method=\"GET\",status=\"500\"} 3"
+        },
+        {
+          "heading": "What to measure",
+          "body": "For a service, use RED: Rate, Errors, Duration. For a resource such as a disk, use USE: Utilization, Saturation, Errors. Google's four golden signals are latency, traffic, errors and saturation. All three lists say the same: measure what users feel, and what is nearly full."
+        },
+        {
+          "heading": "Short jobs and long storage",
+          "body": "A batch job ends before Prometheus reads it, so it sends its result to a Pushgateway. Prometheus keeps data on one local disk. For months of data or many clusters, teams add Thanos, Mimir or a managed service."
+        }
+      ],
+      "takeaways": [
+        "Counter, gauge, histogram, summary",
+        "Prometheus pulls, and up == 0 shows a dead target",
+        "RED for services, USE for resources",
+        "Use histograms when you need percentiles over many servers"
+      ]
+    },
+    {
+      "id": "promql",
+      "level": "INTERMEDIATE",
+      "module": "Metrics",
+      "minutes": 12,
+      "title": "PromQL you will use every week",
+      "sections": [
+        {
+          "heading": "Never graph a raw counter",
+          "body": "A counter grows for ever and returns to zero on restart. rate() gives the change per second and handles restarts. Use a window of at least four scrape intervals, or you get gaps.",
+          "code": "rate(http_requests_total[5m])\n\nsum by (service) (rate(http_requests_total[5m]))"
+        },
+        {
+          "heading": "The error ratio",
+          "body": "Divide failed by all. Sum first, then divide. An average of percentages from ten servers is wrong if they have different traffic.",
+          "code": "sum(rate(http_requests_total{status=~\"5..\"}[5m]))\n/\nsum(rate(http_requests_total[5m]))"
+        },
+        {
+          "heading": "Percentiles",
+          "body": "The average hides pain: if 95 requests take 50 ms and 5 take 10 seconds, the average is about 550 ms, which nobody experienced. Ask for p95 or p99 from a histogram, and keep the le label in the sum.",
+          "code": "histogram_quantile(0.95,\n  sum by (le) (rate(http_request_duration_seconds_bucket[5m])))"
+        },
+        {
+          "heading": "Will the disk fill up?",
+          "body": "A fixed limit of 80% wakes you for a disk that has been at 81% for a year. predict_linear looks at the trend.",
+          "code": "predict_linear(node_filesystem_avail_bytes{mountpoint=\"/\"}[6h], 24*3600) < 0"
+        },
+        {
+          "heading": "Recording rules",
+          "body": "If a dashboard is slow, calculate the heavy query once a minute and store the result under a new name. Alerts can use it too, so that dashboard and alert always agree."
+        }
+      ],
+      "takeaways": [
+        "rate() first, then sum()",
+        "Sum, then divide: never average percentages",
+        "Keep le inside histogram_quantile",
+        "Alert on the trend of a disk, not on a fixed percentage"
+      ]
+    },
+    {
+      "id": "logs",
+      "level": "INTERMEDIATE",
+      "module": "Logs",
+      "minutes": 11,
+      "title": "Logs that help at 3 in the morning",
+      "sections": [
+        {
+          "heading": "Write for a machine",
+          "body": "Write one JSON object per line to standard output. A search for status=500 and order_id=778 then takes a second. Plain sentences need a regular expression for each question.",
+          "code": "{\"time\":\"2027-01-02T09:14:03Z\",\"level\":\"error\",\n \"service\":\"payment\",\"version\":\"2.4.1\",\n \"trace_id\":\"4bf92f3577b34da6a3ce929d0e0e4736\",\n \"msg\":\"card declined by provider\",\"duration_ms\":812}"
+        },
+        {
+          "heading": "Levels with a meaning",
+          "body": "ERROR: somebody must look at it. WARN: strange, but handled. INFO: important business steps. DEBUG: off in production, but possible to turn on for one service. If ERROR appears a thousand times a day and nobody reacts, it is not an error."
+        },
+        {
+          "heading": "The path of a log line",
+          "body": "The app writes to standard output. An agent on each node, such as Fluent Bit, Grafana Alloy or the OpenTelemetry Collector, reads it, adds the pod and namespace, and sends it on. Promtail, the older agent for Loki, reached its end of life in March 2026, so plan a move if you still use it."
+        },
+        {
+          "heading": "Two ways to store",
+          "body": "Elasticsearch and OpenSearch index every word: powerful and expensive. Loki indexes only a few labels and keeps the text in cheap object storage, so you first choose labels and then filter.",
+          "code": "{service=\"payment\", env=\"prod\"} | json\n  | level=\"error\" | duration_ms > 500"
+        },
+        {
+          "heading": "What must never be in a log",
+          "body": "Passwords, tokens, card numbers and personal data. Logs are copied to many places and read by many people. Remove such fields in the app, and again in the pipeline as a second net."
+        }
+      ],
+      "takeaways": [
+        "JSON, one event per line, to standard output",
+        "Put the trace id in every line",
+        "Loki: few labels, then filter",
+        "No secrets or personal data in logs"
+      ]
+    },
+    {
+      "id": "traces",
+      "level": "INTERMEDIATE",
+      "module": "Traces",
+      "minutes": 11,
+      "title": "Distributed tracing",
+      "sections": [
+        {
+          "heading": "Trace and span",
+          "body": "A trace is the full path of one request. It consists of spans: each is one piece of work with a start, a duration and attributes. Spans have a parent, so the tool can draw a waterfall. The longest bar without children is where the time went."
+        },
+        {
+          "heading": "How the id travels",
+          "body": "The first service creates a trace id. Each call carries it in the HTTP header traceparent, a W3C standard. If one service in the chain does not pass it on, the trace breaks in two. Queues need it too: put the header in the message.",
+          "code": "traceparent: 00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01\n#            version-trace id-parent span id-sampled"
+        },
+        {
+          "heading": "Patterns to recognise",
+          "body": "Fifty small database spans in a row: the N+1 query problem. Calls one after another that could run together: a staircase. A gap with no span: waiting for a lock, a thread pool or garbage collection. Three equal calls: retries."
+        },
+        {
+          "heading": "Sampling",
+          "body": "Keeping every trace costs a lot. Head sampling decides at the start, for example 5% at random: cheap, but it loses most errors. Tail sampling decides at the end, so it keeps all errors and slow requests. It needs memory, and all spans of one trace must reach the same collector."
+        }
+      ],
+      "takeaways": [
+        "A trace is a tree of spans",
+        "traceparent must be passed on by every service and queue",
+        "Many small equal spans mean N+1",
+        "Tail sampling keeps the interesting traces"
+      ]
+    },
+    {
+      "id": "otel",
+      "level": "INTERMEDIATE",
+      "module": "Traces",
+      "minutes": 11,
+      "title": "OpenTelemetry: one standard for all signals",
+      "sections": [
+        {
+          "heading": "The problem it solves",
+          "body": "In the past each vendor had its own agent and library, so changing the tool meant changing the code. OpenTelemetry gives one set of libraries, one protocol (OTLP) and one set of names. You instrument once and choose where the data goes later."
+        },
+        {
+          "heading": "What it is not",
+          "body": "It is not a database or a dashboard. It makes and moves data. You still need Prometheus, Jaeger, Tempo, Loki, Grafana, Azure Monitor or another product to store and show it."
+        },
+        {
+          "heading": "Automatic first, then by hand",
+          "body": "Automatic instrumentation covers web frameworks, HTTP clients and databases with no code change. Then add your own spans and attributes for business steps, such as order value or payment provider.",
+          "code": "pip install opentelemetry-distro opentelemetry-exporter-otlp\nopentelemetry-bootstrap -a install\nOTEL_SERVICE_NAME=shop \\\nOTEL_RESOURCE_ATTRIBUTES=service.version=2.4.1,deployment.environment.name=prod \\\nOTEL_EXPORTER_OTLP_ENDPOINT=http://collector:4317 \\\nopentelemetry-instrument python app.py"
+        },
+        {
+          "heading": "Resource attributes",
+          "body": "They describe who sent the data: service.name, service.version, k8s.pod.name. Without service.name everything arrives as \"unknown_service\". The same attributes on all signals let you jump from a graph to the traces and logs behind it."
+        },
+        {
+          "heading": "The Collector",
+          "body": "It receives, processes and exports. Run one on each node to take data quickly, and a central group for tail sampling and removing secrets. Apps then never hold the keys of the vendor.",
+          "code": "receivers:\n  otlp: {protocols: {grpc: {endpoint: 0.0.0.0:4317}}}\nprocessors:\n  memory_limiter: {check_interval: 1s, limit_mib: 400}\n  batch: {}\nexporters:\n  otlp/jaeger: {endpoint: jaeger:4317, tls: {insecure: true}}\nservice:\n  pipelines:\n    traces:\n      receivers: [otlp]\n      processors: [memory_limiter, batch]\n      exporters: [otlp/jaeger]"
+        }
+      ],
+      "takeaways": [
+        "Instrument once, choose the backend later",
+        "OpenTelemetry does not store or show data",
+        "Always set service.name and service.version",
+        "The Collector receives, processes and exports"
+      ]
+    },
+    {
+      "id": "context",
+      "level": "INTERMEDIATE",
+      "module": "Traces",
+      "minutes": 11,
+      "title": "Context: the difference between a number and an answer",
+      "sections": [
+        {
+          "heading": "A number without context",
+          "body": "delivery_time_seconds 1800. A delivery took 30 minutes. Where? Which service? Test or production? You cannot ask any question about it."
+        },
+        {
+          "heading": "The same number with context",
+          "body": "Now you can filter: only production, only one region, only the new version. The number did not change, but it has become useful.",
+          "code": "delivery_time_seconds 1800\n  service.name = delivery-service\n  service.version = 1.2.3\n  service.instance.id = instance-456\n  deployment.environment.name = production\n  cloud.region = westeurope"
+        },
+        {
+          "heading": "Use the agreed names",
+          "body": "OpenTelemetry has a list of names called semantic conventions. Write service.name, not app_name or serviceId. Then dashboards, tools and colleagues understand your data without a dictionary. Add your own names only for your business, such as payment.provider."
+        },
+        {
+          "heading": "Resource or span attribute?",
+          "body": "A resource attribute describes the sender and is the same for everything it sends: service, version, region. A span attribute describes one request: restaurant, order size, payment provider. The city of a customer belongs to the request, not to the service."
+        },
+        {
+          "heading": "The problem with Prometheus",
+          "body": "Prometheus knows labels. If every attribute became a label, the number of series would explode, and Prometheus would become slow or crash."
+        },
+        {
+          "heading": "How it is solved",
+          "body": "By default, Prometheus keeps service and instance as job and instance, and puts the other attributes on one extra metric called target_info. You join them only when you need them. For a few important ones, such as the environment, you can tell Prometheus to make them normal labels.",
+          "code": "sum by (k8s_namespace_name) (\n  rate(http_server_request_duration_seconds_count[5m])\n  * on (job, instance) group_left (k8s_namespace_name)\n  target_info\n)"
+        }
+      ],
+      "takeaways": [
+        "Context turns a number into an answer.",
+        "Resource attributes describe the sender, span attributes the request.",
+        "Do not turn every attribute into a label."
+      ]
+    },
+    {
+      "id": "practice",
+      "level": "INTERMEDIATE",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Observability in a team: from data to faster repair",
+      "sections": [
+        {
+          "heading": "Start with the service, not with the tool",
+          "body": "Choose the two or three services users cannot live without, and agree on a target for each. Then decide which data you need to see if you meet it. Teams that start with \"collect everything\" get a big bill and the same old questions."
+        },
+        {
+          "heading": "More signals than three",
+          "body": "Besides metrics, logs and traces, these often solve the case: deployments and feature flags (what changed?), a service map (who calls whom?), owners (whom do I wake up?), profiles (which function?), and data from the browser or phone of real users (who feels it?)."
+        },
+        {
+          "heading": "MTTD and MTTR",
+          "body": "Mean time to detect: from the start of the problem until you know it. Mean time to repair: until it works again. Alerts on symptoms make the first shorter. Links from alert to dashboard, trace and runbook make the second shorter. One very long incident changes the average a lot, so look at the single cases too."
+        },
+        {
+          "heading": "Keep identity when pods come and go",
+          "body": "A pod name says nothing tomorrow. Always store cluster, namespace, workload, node, version and owner with the data. Also watch scheduling failures, restarts, CPU throttling and the health of the control plane."
+        },
+        {
+          "heading": "Watch the pipeline of the data itself",
+          "body": "A full queue in the Collector drops data silently, and the graph looks calm. Alert when data is dropped or refused, or arrives too late.",
+          "code": "rate(otelcol_exporter_send_failed_spans_total[5m]) > 0\nrate(otelcol_receiver_refused_spans_total[5m]) > 0"
+        },
+        {
+          "heading": "Rules for labels",
+          "body": "Write down which labels are allowed, with a fixed set of values. Details that are different each time go into logs and traces. Review this like code, because one line can double the cost."
+        },
+        {
+          "heading": "Which tool?",
+          "body": "Prometheus with Grafana, Loki and Tempo is free, but you run it. Elasticsearch with Kibana is strong in search. Datadog, New Relic and Dynatrace take the work away and cost more. Nagios checks known states and is still found in older companies. With OpenTelemetry in the apps you can change your mind later: this is what avoids lock-in."
+        }
+      ],
+      "takeaways": [
+        "First the target, then the data, then the tool.",
+        "Detect faster with symptoms, repair faster with links.",
+        "Your telemetry pipeline needs an alert too."
+      ]
+    },
+    {
+      "id": "alerts",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 12,
+      "title": "SLOs and alerts people trust",
+      "sections": [
+        {
+          "heading": "Start with the user",
+          "body": "Choose a few indicators that users feel: the share of checkouts that succeed, the share of pages under 300 ms. Set a target, for example 99.9% over 30 days. The rest, 0.1%, is your error budget: about 43 minutes of full failure."
+        },
+        {
+          "heading": "Burn rate",
+          "body": "Burn rate says how fast you use the budget. 1 means it lasts exactly 30 days. At 14.4, one hour uses 2% of it, and the whole budget is gone in about two days: call someone. A slow burn becomes a ticket for tomorrow. Checking a long and a short window together makes the alert stop soon after the problem ends.",
+          "code": "- alert: CheckoutFastBurn\n  expr: |\n    checkout:error_ratio:rate1h > (14.4 * 0.001)\n    and\n    checkout:error_ratio:rate5m > (14.4 * 0.001)\n  labels: {severity: page}\n  annotations:\n    summary: Checkout is failing quickly\n    runbook_url: https://wiki.example.com/checkout"
+        },
+        {
+          "heading": "Symptoms, not causes",
+          "body": "CPU at 90% may be good use of money. Call a person for a symptom: users get errors. Put causes on the dashboard, where the person who was called will look."
+        },
+        {
+          "heading": "Route and group",
+          "body": "Alertmanager groups 200 alerts from one broken switch into one message, sends it to the right team, and can hold back alerts that follow from a bigger one (inhibition). Silence an alert during planned work, always with an end time."
+        },
+        {
+          "heading": "Who watches the watcher?",
+          "body": "If Prometheus is down, there are no alerts, and it looks like a quiet night. Send a test alert that always fires to an outside service. If it stops arriving, that service calls you."
+        }
+      ],
+      "takeaways": [
+        "SLO first, alerts from its error budget",
+        "Fast burn calls a person; slow burn opens a ticket",
+        "Page on symptoms, show causes on dashboards",
+        "A heartbeat alert detects dead monitoring"
+      ]
+    },
+    {
+      "id": "cost",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 10,
+      "title": "High cardinality and the cost of data",
+      "sections": [
+        {
+          "heading": "What cardinality is",
+          "body": "Each different combination of label values is its own time series. 5 methods x 10 statuses x 50 routes x 20 pods is 50,000 series. Add user_id with 100,000 users, and the number explodes, and so does the memory of Prometheus."
+        },
+        {
+          "heading": "Labels that cause trouble",
+          "body": "User id, email, order id, full URL with ids, IP address, error text, and trace id. Use the route template /orders/{id}, not the real path. Put the details in logs and traces, which are made for them."
+        },
+        {
+          "heading": "Find the worst metric",
+          "body": "These two queries show where the series come from. Then drop labels with metric_relabel_configs, or fix the app.",
+          "code": "topk(10, count by (__name__) ({__name__=~\".+\"}))\ncount(count by (path) (http_requests_total))"
+        },
+        {
+          "heading": "Spend on purpose",
+          "body": "Keep detailed data for a short time and summaries for long. Sample normal traces and keep the bad ones. Turn off DEBUG. Count repeated log lines as a metric. Show each team what its data costs: most of the waste disappears when the owner sees it."
+        }
+      ],
+      "takeaways": [
+        "Every label combination is one more series",
+        "Never use ids as metric labels",
+        "Put details in logs and traces",
+        "Different retention for different data"
+      ]
+    },
+    {
+      "id": "k8s",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Observing Kubernetes",
+      "sections": [
+        {
+          "heading": "Three layers",
+          "body": "Look at the cluster (nodes, scheduler, API server), at the workloads (pods, restarts, rollouts) and at the application. Green infrastructure with failing users is common, so start with the application and go down."
+        },
+        {
+          "heading": "Where data comes from",
+          "body": "kube-state-metrics tells you the state of objects, such as wanted and available replicas. node-exporter describes the node. cAdvisor, inside the kubelet, gives CPU and memory of containers. metrics-server only feeds kubectl top and autoscaling: it stores no history."
+        },
+        {
+          "heading": "Questions as queries",
+          "body": "Each of these finds a real problem: containers that keep restarting, containers slowed by their CPU limit, and a deployment that never finished.",
+          "code": "# containers that restart\nincrease(kube_pod_container_status_restarts_total[1h]) > 3\n# CPU throttling\nrate(container_cpu_cfs_throttled_periods_total[5m])\n  / rate(container_cpu_cfs_periods_total[5m]) > 0.25\n# deployment not complete\nkube_deployment_spec_replicas\n  != kube_deployment_status_replicas_available"
+        },
+        {
+          "heading": "Events disappear",
+          "body": "Kubernetes keeps events for about one hour by default. At 09:00 you cannot see why a pod was evicted at 03:00. Send events to your log store."
+        },
+        {
+          "heading": "Install it once",
+          "body": "The kube-prometheus-stack Helm chart installs Prometheus, Alertmanager, Grafana, exporters and good default alerts. Teams then add a ServiceMonitor object next to their app. eBPF tools can show network calls and profiles without changing the app, but need high privileges on the node."
+        }
+      ],
+      "takeaways": [
+        "Start at the application, then go down",
+        "metrics-server has no history",
+        "Save events, or lose them in an hour",
+        "ServiceMonitor objects let teams add their own metrics"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "promql-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 30,
+      "title": "Measure rate, errors and p95",
+      "goal": "Run a small app with metrics and ask Prometheus real questions.",
+      "needs": "Docker Desktop, which must be running, with port 9091 free.",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Create the app, the configuration and some traffic.",
+          "command": "mkdir -p ~/promql-lab && cd ~/promql-lab\ncat > app.py <<'EOF'\nimport random, threading, time\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\nBUCKETS = [0.05, 0.1, 0.25, 0.5, 1, 2.5]\ncount, buckets, total = {\"200\": 0, \"500\": 0}, [0] * 7, [0.0]\ndef traffic():\n    while True:\n        slow = random.random() < 0.1\n        seconds = random.uniform(0.6, 2) if slow else random.uniform(0.02, 0.09)\n        count[\"500\" if random.random() < 0.04 else \"200\"] += 1\n        total[0] += seconds\n        for i, limit in enumerate(BUCKETS):\n            if seconds <= limit: buckets[i] += 1\n        buckets[6] += 1\n        time.sleep(0.02)\nclass Metrics(BaseHTTPRequestHandler):\n    def do_GET(self):\n        out = [\"# TYPE http_requests_total counter\"]\n        out += [f'http_requests_total{{status=\"{s}\"}} {n}' for s, n in count.items()]\n        out += [\"# TYPE http_request_duration_seconds histogram\"]\n        for limit, n in zip(BUCKETS + [\"+Inf\"], buckets):\n            out.append(f'http_request_duration_seconds_bucket{{le=\"{limit}\"}} {n}')\n        out += [f\"http_request_duration_seconds_sum {total[0]}\",\n                f\"http_request_duration_seconds_count {buckets[6]}\", \"\"]\n        self.send_response(200)\n        self.send_header(\"Content-Type\", \"text/plain; version=0.0.4\")\n        self.end_headers()\n        self.wfile.write(\"\\n\".join(out).encode())\n    def log_message(self, *args): pass\nthreading.Thread(target=traffic, daemon=True).start()\nHTTPServer((\"\", 8000), Metrics).serve_forever()\nEOF\ncat > prometheus.yml <<'EOF'\nglobal: {scrape_interval: 5s}\nscrape_configs:\n  - job_name: shop\n    static_configs: [{targets: [\"app:8000\"]}]\nEOF\ncat > compose.yaml <<'EOF'\nservices:\n  app:\n    image: python:3.13-slim\n    command: python /app.py\n    volumes: [\"./app.py:/app.py:ro\"]\n  prometheus:\n    image: prom/prometheus:latest\n    ports: [\"9091:9090\"]\n    volumes: [\"./prometheus.yml:/etc/prometheus/prometheus.yml:ro\"]\nEOF\ndocker compose up -d\nsleep 40"
+        },
+        {
+          "text": "Make a helper, then look at the raw counter.",
+          "command": "ask() { curl -s localhost:9091/api/v1/query --data-urlencode \"query=$1\" | grep -o '\"value\":[^]]*'; }\nask 'http_requests_total' ",
+          "expect": "Two numbers that only grow: one for 200 and one for 500. On their own they say little."
+        },
+        {
+          "text": "Ask for requests per second.",
+          "command": "ask 'sum(rate(http_requests_total[30s]))'",
+          "expect": "Close to 50, or a little less on a slow computer."
+        },
+        {
+          "text": "Ask for the error ratio.",
+          "command": "ask 'sum(rate(http_requests_total{status=\"500\"}[30s])) / sum(rate(http_requests_total[30s]))'",
+          "expect": "About 0.04, which is 4%."
+        },
+        {
+          "text": "Compare the average with p50 and p95.",
+          "command": "ask 'rate(http_request_duration_seconds_sum[30s]) / rate(http_request_duration_seconds_count[30s])'\nask 'histogram_quantile(0.50, sum by (le) (rate(http_request_duration_seconds_bucket[30s])))'\nask 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket[30s])))' ",
+          "expect": "The average is near 0.2 seconds, half of the users wait less than 0.1, and p95 is above 1. The average describes nobody."
+        },
+        {
+          "text": "Stop the app and ask for up.",
+          "command": "docker compose stop app\nsleep 12\nask 'up' ",
+          "expect": "The value is \"0\": Prometheus notices the silence."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker compose down -v"
+        }
+      ],
+      "challenge": "Open http://localhost:9091 before you clean up and draw p95 as a graph. Then make 20% of the requests slow in app.py."
+    },
+    {
+      "id": "otel-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 35,
+      "title": "Follow one request through two services",
+      "goal": "Instrument two services with OpenTelemetry, without changing their code, and find the slow part.",
+      "needs": "Docker Desktop, which must be running. It downloads about 300 MB.",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Create two small services. shop calls stock.",
+          "command": "mkdir -p ~/otel-lab && cd ~/otel-lab\ncat > stock.py <<'EOF'\nimport time\nfrom flask import Flask\napp = Flask(__name__)\n@app.get(\"/stock\")\ndef stock():\n    time.sleep(0.8)\n    return {\"left\": 3}\napp.run(host=\"0.0.0.0\", port=5000)\nEOF\ncat > shop.py <<'EOF'\nimport requests\nfrom flask import Flask\napp = Flask(__name__)\n@app.get(\"/buy\")\ndef buy():\n    return requests.get(\"http://stock:5000/stock\", timeout=5).json()\napp.run(host=\"0.0.0.0\", port=5000)\nEOF\ncat > Dockerfile <<'EOF'\nFROM python:3.13-slim\nRUN pip install --no-cache-dir flask requests opentelemetry-distro opentelemetry-exporter-otlp \\\n && opentelemetry-bootstrap -a install\nCOPY *.py /\nENV OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317 OTEL_METRICS_EXPORTER=none OTEL_LOGS_EXPORTER=none\nEOF\ncat > compose.yaml <<'EOF'\nservices:\n  jaeger:\n    image: jaegertracing/jaeger:2.23.0\n    ports: [\"16686:16686\"]\n  stock:\n    build: .\n    command: opentelemetry-instrument python /stock.py\n    environment: {OTEL_SERVICE_NAME: stock}\n  shop:\n    build: .\n    command: opentelemetry-instrument python /shop.py\n    environment: {OTEL_SERVICE_NAME: shop}\n    ports: [\"5001:5000\"]\nEOF\ndocker compose up -d --build\nsleep 10"
+        },
+        {
+          "text": "Buy something a few times.",
+          "command": "for i in 1 2 3; do curl -s -w ' %{time_total}s\\n' localhost:5001/buy | tr -d '\\n'; echo; done",
+          "expect": "Each answer takes a little more than 0.8 seconds."
+        },
+        {
+          "text": "Wait a moment, then ask Jaeger which services it knows.",
+          "command": "sleep 6\ncurl -s localhost:16686/api/v3/services",
+          "expect": "The list contains shop and stock."
+        },
+        {
+          "text": "See the spans of one trace, with their time in milliseconds.",
+          "command": "curl -s -G localhost:16686/api/v3/traces \\\n  --data-urlencode \"query.service_name=shop\" --data-urlencode \"query.num_traces=1\" \\\n  --data-urlencode \"query.start_time_min=$(date -u -d '-1 hour' +%Y-%m-%dT%H:%M:%SZ)\" \\\n  --data-urlencode \"query.start_time_max=$(date -u +%Y-%m-%dT%H:%M:%SZ)\" > trace.json\ndocker run -i --rm python:3.13-slim python -c \"\nimport json, sys\nspans = []\nfor r in json.load(sys.stdin)['result']['resourceSpans']:\n    name = next(a['value']['stringValue'] for a in r['resource']['attributes'] if a['key'] == 'service.name')\n    spans += [(int(s['startTimeUnixNano']), name, s) for g in r['scopeSpans'] for s in g['spans']]\nfor start, name, s in sorted(spans, key=lambda x: x[0]):\n    print(s['traceId'][:8], name, s['name'], (int(s['endTimeUnixNano']) - start) // 1000000, 'ms')\n\" < trace.json",
+          "expect": "Three spans with the same trace id: shop GET /buy, shop GET, stock GET /stock. All take about 800 ms, so the time is lost in stock."
+        },
+        {
+          "text": "Open http://localhost:16686, choose shop and Find Traces.",
+          "expect": "The same waterfall as a picture."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker compose down --rmi local"
+        }
+      ],
+      "challenge": "Call stock three times in shop.py, one after another. Look for the staircase in the waterfall, then make the calls in parallel."
+    },
+    {
+      "id": "loki-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 25,
+      "title": "Search structured logs with Loki",
+      "goal": "Send JSON logs to Loki and find all lines of one failed request.",
+      "needs": "Docker Desktop, which must be running, with port 3100 free.",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start Loki and wait until it is ready.",
+          "command": "docker run -d --name loki -p 3100:3100 grafana/loki:latest\nfor i in $(seq 1 30); do [ \"$(curl -s localhost:3100/ready)\" = ready ] && break; sleep 2; done\ncurl -s localhost:3100/ready",
+          "expect": "ready"
+        },
+        {
+          "text": "Send four log lines from two services. Three belong to the same request.",
+          "command": "send() { curl -s -H 'Content-Type: application/json' localhost:3100/loki/api/v1/push -d \"{\\\"streams\\\":[{\\\"stream\\\":{\\\"service\\\":\\\"$1\\\",\\\"env\\\":\\\"prod\\\"},\\\"values\\\":[[\\\"$(date +%s%N)\\\",\\\"$2\\\"]]}]}\"; }\nline() { printf '{\\\\\"level\\\\\":\\\\\"%s\\\\\",\\\\\"trace_id\\\\\":\\\\\"%s\\\\\",\\\\\"msg\\\\\":\\\\\"%s\\\\\",\\\\\"ms\\\\\":%s}' \"$@\"; }\nsend shop \"$(line info aaa111 'order received' 3)\"\nsend payment \"$(line info aaa111 'calling card provider' 5)\"\nsend payment \"$(line error aaa111 'provider timeout' 5003)\"\nsend payment \"$(line info bbb222 'payment ok' 210)\"\nsleep 2"
+        },
+        {
+          "text": "Make a helper and read all lines of payment.",
+          "command": "ask() { curl -s -G localhost:3100/loki/api/v1/query_range --data-urlencode \"query=$1\" | grep -o '{\\\\\"level[^}]*}' | tr -d '\\\\'; }\nask '{service=\"payment\"}' ",
+          "expect": "Three lines. Loki returns them in groups, so they are not always in order of time."
+        },
+        {
+          "text": "Only errors that took longer than one second.",
+          "command": "ask '{env=\"prod\"} | json | level=\"error\" | ms > 1000'",
+          "expect": "One line: provider timeout."
+        },
+        {
+          "text": "Take its trace id and read the whole story over all services.",
+          "command": "ask '{env=\"prod\"} |= \"aaa111\"'",
+          "expect": "Three lines from two services. This is why the trace id belongs in every line."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker rm -f -v loki"
+        }
+      ],
+      "challenge": "Count errors per service with sum by (service) (count_over_time({env=\"prod\"} | json | level=\"error\" [5m]))."
+    }
+  ],
+  "drills": [
+    {
+      "id": "rate",
+      "task": "Write PromQL for the requests per second of http_requests_total over 5 minutes, added together for all servers.",
+      "answers": [
+        "sum(rate(http_requests_total[5m]))"
+      ],
+      "hint": "rate inside, sum outside.",
+      "why": "Sum first and rate later would break when a server restarts."
+    },
+    {
+      "id": "by",
+      "task": "The same, but one result for each service.",
+      "answers": [
+        "sum by (service) (rate(http_requests_total[5m]))",
+        "sum(rate(http_requests_total[5m])) by (service)",
+        "sum by(service)(rate(http_requests_total[5m]))"
+      ],
+      "hint": "Add by (service) to sum.",
+      "why": "by keeps the labels you name and drops the rest."
+    },
+    {
+      "id": "down",
+      "task": "Write PromQL that finds targets that do not answer.",
+      "answers": [
+        "up == 0",
+        "up==0"
+      ],
+      "hint": "Prometheus makes the metric up for every target.",
+      "why": "0 means that the last scrape failed."
+    },
+    {
+      "id": "p99",
+      "task": "Which PromQL function calculates a percentile from histogram buckets? Write only its name.",
+      "answers": [
+        "histogram_quantile",
+        "histogram_quantile()"
+      ],
+      "hint": "It starts with histogram.",
+      "why": "Its first value is the percentile, such as 0.99."
+    },
+    {
+      "id": "logql",
+      "task": "Write LogQL: lines of service payment that contain the text timeout.",
+      "answers": [
+        "{service=\"payment\"} |= \"timeout\"",
+        "{service=\"payment\"} |= `timeout`",
+        "{service=\"payment\"}|=\"timeout\""
+      ],
+      "hint": "Labels in braces, then |= for contains.",
+      "why": "Choose labels first, because only labels are indexed."
+    },
+    {
+      "id": "header",
+      "task": "Name the HTTP header that carries the trace id in the W3C standard.",
+      "answers": [
+        "traceparent"
+      ],
+      "hint": "It has the word parent in it.",
+      "why": "Each service must pass it on."
+    },
+    {
+      "id": "svc",
+      "task": "Which environment variable gives a service its name in OpenTelemetry?",
+      "answers": [
+        "OTEL_SERVICE_NAME"
+      ],
+      "hint": "It starts with OTEL_.",
+      "why": "Without it, the data arrives as unknown_service."
+    },
+    {
+      "id": "svcver",
+      "task": "Type the standard OpenTelemetry attribute name for the version of a service.",
+      "answers": [
+        "service.version"
+      ],
+      "hint": "It starts like service.name",
+      "why": "With the version on all data you can compare before and after a release."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What is the difference between monitoring and observability?",
+      "answer": "Monitoring checks known conditions, such as error rate or disk space, and alerts me. Observability is how well I can explain a new, unexpected problem from the data that the system already sends. In practice, monitoring tells me that something is wrong, and good telemetry with shared context lets me find out why."
+    },
+    {
+      "id": "i2",
+      "level": "BASIC",
+      "question": "Explain metrics, logs and traces.",
+      "answer": "Metrics are numbers over time: cheap, fast and good for alerts. Logs describe single events in detail. Traces follow one request through services and show where the time went. I connect them with shared attributes and a trace id, so I can go from an alert to a trace to the exact log line."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "How does Prometheus collect data, and what are the limits?",
+      "answer": "It pulls a metrics page from each target at a fixed interval and finds the targets by service discovery. A failed scrape sets up to 0. Limits: one server stores data locally, it is not made for long retention, and high cardinality uses a lot of memory. For scale I use remote write to Thanos, Mimir or a managed service."
+    },
+    {
+      "id": "i4",
+      "level": "INTERMEDIATE",
+      "question": "Why is an average response time misleading?",
+      "answer": "A few very slow requests hide behind many fast ones, and the average often describes no real user. I use percentiles such as p95 and p99 from histograms. I also do not average percentiles of several servers: I add the buckets first and calculate after that."
+    },
+    {
+      "id": "i5",
+      "level": "INTERMEDIATE",
+      "question": "What is OpenTelemetry, and what is it not?",
+      "answer": "It is an open standard with libraries, a protocol and a Collector to create and move metrics, logs and traces. It is not storage and not a dashboard. Its value is that I instrument once and can change the backend without changing code."
+    },
+    {
+      "id": "i9",
+      "level": "INTERMEDIATE",
+      "question": "A service is slow, but CPU and memory are fine. What do you do?",
+      "answer": "I look at a trace of a slow request to see where the time goes: a dependency, a database, or a gap. Then I check saturation that is not CPU: connection pool, threads, locks, disk or CPU throttling. I compare with deployment events, and read the logs with that trace id."
+    },
+    {
+      "id": "mttr",
+      "level": "INTERMEDIATE",
+      "question": "How does observability reduce the time to repair?",
+      "answer": "It shortens each step. Alerts on user symptoms find the problem early. Shared attributes let me go from the alert to the trace and to the log without searching. Deployment markers show what changed. Owners and runbooks say who acts and how. I would measure the time of each step and improve the longest."
+    },
+    {
+      "id": "i6",
+      "level": "ADVANCED",
+      "question": "What is high cardinality, and how do you handle it?",
+      "answer": "Each unique label combination is a separate time series. A label such as user id can create millions, which makes Prometheus slow or kills it. I find the metric with a topk count query, drop the label by relabeling as first aid, fix it in the app, and keep such details in traces or logs. Limits per target stop it from happening again."
+    },
+    {
+      "id": "i7",
+      "level": "ADVANCED",
+      "question": "How do you design alerts that do not burn people out?",
+      "answer": "I define SLOs for what users feel and alert on the burn rate of the error budget, with two windows. A fast burn calls a person, a slow burn makes a ticket. Each page needs an action and a runbook. I group and route alerts, and every week we delete or fix the ones that led to no action."
+    },
+    {
+      "id": "i8",
+      "level": "ADVANCED",
+      "question": "Head sampling or tail sampling?",
+      "answer": "Head sampling decides when the request starts. It is simple and cheap but misses many errors. Tail sampling waits until the trace is complete, so it can keep all errors and slow requests. It needs memory and a load-balancing layer so that all spans of a trace reach the same collector. I often start with head sampling and move to tail sampling when errors get lost."
+    },
+    {
+      "id": "i10",
+      "level": "ADVANCED",
+      "question": "How would you introduce observability in a company that has only server monitoring?",
+      "answer": "I start with one important user journey, not with a tool. I set an SLO for it, add OpenTelemetry to the services on that path, put a trace id in all logs, and build one dashboard and two alerts. After it helped in a real incident, I turn it into a template with standard names, and agree on retention and cost before every team joins."
+    },
+    {
+      "id": "attrs",
+      "level": "ADVANCED",
+      "question": "You send OpenTelemetry metrics to Prometheus. Where do the resource attributes go?",
+      "answer": "service.name becomes job and service.instance.id becomes instance. The other attributes go on the metric target_info, and I join it when I need them. I promote only a few with a small number of values, such as the environment, because each label can multiply the number of series."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "obsq_average",
+      "subject": "OBSERVABILITY",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "OBSERVABILITY",
+      "title": "The average looks fine",
+      "scenario": "Average response time is 210 ms, and the target is 300 ms. Support gets complaints about pages that take ten seconds.",
+      "options": [
+        "Look at p95 and p99; a few very slow requests hide in the average",
+        "The users have slow phones",
+        "Raise the target to 10 seconds",
+        "Measure the average more often"
+      ],
+      "correct": 0,
+      "why": "Averages mix many fast requests with a few terrible ones. Percentiles show what the slowest users get.",
+      "checks": "Thinking in distributions."
+    },
+    {
+      "id": "obsq_cardinality",
+      "subject": "OBSERVABILITY",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "OBSERVABILITY",
+      "title": "Prometheus is killed every night",
+      "scenario": "After a release, Prometheus memory grew from 6 to 40 GB. The release added the label customer_id to a request counter.",
+      "options": [
+        "Drop customer_id from the metric and keep it in traces or logs",
+        "Give Prometheus 128 GB",
+        "Scrape every five minutes",
+        "Move Prometheus to a faster disk"
+      ],
+      "correct": 0,
+      "why": "Each customer multiplies the number of time series. Drop the label by relabeling now, and fix it in the code. Details about one customer belong in traces and logs.",
+      "checks": "Recognising a cardinality explosion."
+    },
+    {
+      "id": "obsq_rate",
+      "subject": "OBSERVABILITY",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "OBSERVABILITY",
+      "title": "The graph only goes up",
+      "scenario": "A dashboard shows sum(http_requests_total). It climbs all day and falls to zero after each release.",
+      "options": [
+        "Use rate() on the counter, then sum",
+        "Restart the app less often",
+        "Change the counter to a gauge",
+        "Use avg instead of sum"
+      ],
+      "correct": 0,
+      "why": "A counter starts at zero when the process starts. rate() gives the change per second and understands these resets.",
+      "checks": "Basic counter handling."
+    },
+    {
+      "id": "obsq_broken",
+      "subject": "OBSERVABILITY",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "OBSERVABILITY",
+      "title": "The trace ends in the middle",
+      "scenario": "Traces show shop and payment, but the work after the message queue appears as a separate trace.",
+      "options": [
+        "The trace context is not put in the message and read by the consumer",
+        "The queue is too slow",
+        "The sampling rate must be 100%",
+        "The consumer needs more memory"
+      ],
+      "correct": 0,
+      "why": "HTTP libraries pass the traceparent header by themselves, but a queue often needs an instrumented client, or you copy the context into the message headers.",
+      "checks": "Knowing how context travels."
+    },
+    {
+      "id": "obsq_quiet",
+      "subject": "OBSERVABILITY",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "OBSERVABILITY",
+      "title": "A very quiet night",
+      "scenario": "There were no alerts between 01:00 and 06:00. In the morning you learn that the shop was down and Prometheus was too.",
+      "options": [
+        "Add a heartbeat alert to an outside service that calls when it stops",
+        "Write more alerts in Prometheus",
+        "Check the dashboard every morning",
+        "Make the alert thresholds lower"
+      ],
+      "correct": 0,
+      "why": "A dead monitoring system cannot report itself. An alert that always fires, watched from outside, turns silence into a signal. Add a check of the site from outside as well.",
+      "checks": "Who watches the watcher."
+    },
+    {
+      "id": "obsq_page",
+      "subject": "OBSERVABILITY",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "OBSERVABILITY",
+      "title": "Which alert may wake someone?",
+      "scenario": "You may choose one alert that calls a person at night.",
+      "options": [
+        "Checkout errors use the monthly error budget 14 times too fast",
+        "CPU on one node is over 85%",
+        "One of six pods restarted",
+        "Disk use passed 80%"
+      ],
+      "correct": 0,
+      "why": "Users are affected now and a person has to act. The others are causes or hints. They belong on a dashboard or in a ticket.",
+      "checks": "Symptoms before causes."
+    },
+    {
+      "id": "obsq_loki",
+      "subject": "OBSERVABILITY",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "OBSERVABILITY",
+      "title": "Loki became slow after a change",
+      "scenario": "Someone made trace_id a Loki label to search faster.",
+      "options": [
+        "Keep trace_id in the line and filter for it; labels need few values",
+        "Add request_id as a label too",
+        "Index the full text in Loki",
+        "Make the chunks smaller"
+      ],
+      "correct": 0,
+      "why": "Every label combination is a separate stream in Loki. One stream for each trace means millions of tiny pieces. Use few, stable labels and filter the text.",
+      "checks": "Labels in Loki are not an index for everything."
+    },
+    {
+      "id": "obsq_appname",
+      "subject": "OBSERVABILITY",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "OBSERVABILITY",
+      "title": "Three names for one thing",
+      "scenario": "One team sends app_name, another serviceId, another service. No dashboard works for all of them. What do you do?",
+      "options": [
+        "Use the standard name service.name everywhere",
+        "Build three dashboards",
+        "Put all three names on every metric",
+        "Send the data to three tools"
+      ],
+      "correct": 0,
+      "why": "Agreed names are the reason why tools and people can work with each other's data.",
+      "checks": "Set it with OTEL_SERVICE_NAME. Correct old names in the Collector."
+    },
+    {
+      "id": "obsq_silent",
+      "subject": "OBSERVABILITY",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "OBSERVABILITY",
+      "title": "The calm graph",
+      "scenario": "During an outage the error graph was flat. The Collector had dropped its data because its queue was full. What was missing?",
+      "options": [
+        "An alert on dropped and failed telemetry",
+        "More colours on the dashboard",
+        "A longer retention time",
+        "A second dashboard"
+      ],
+      "correct": 0,
+      "why": "No data can look the same as no errors. The pipeline is a production system and needs its own alerts.",
+      "checks": "Alert on absent data. Watch queue size and failed exports."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "slow-checkout",
+      "level": "INTERMEDIATE",
+      "title": "Checkout is slow, but every dashboard is green",
+      "situation": "Customers report that checkout takes eight seconds. CPU, memory and error rate look normal on all services.",
+      "steps": [
+        {
+          "text": "Check whether the numbers show the pain.",
+          "expect": "The average is 400 ms. p99 went from 900 ms to 8.2 s at 14:05."
+        },
+        {
+          "text": "Open a slow trace.",
+          "expect": "POST /checkout 8.1 s. Inside it: 120 spans \"SELECT price\", each 60 ms, one after another."
+        },
+        {
+          "text": "Ask what changed at 14:05.",
+          "expect": "Release 5.3 of the cart service started at 14:03."
+        },
+        {
+          "text": "Compare small and large carts.",
+          "expect": "Carts with 3 items are fine. Carts with more than 50 items are slow."
+        }
+      ],
+      "rootCause": "Release 5.3 reads the price of each item in its own query: the N+1 problem. It only hurts large carts, so the average hardly moved.",
+      "fix": "Roll back 5.3. Then load all prices in one query and release again.",
+      "prevention": "Alert on p99 and not only on the average, test with large carts, and add a check on the number of queries per request.",
+      "interviewAnswer": "All averages were green, so I looked at p99 and saw a jump just after a release. A trace showed 120 equal queries in one request. We rolled back within minutes, and the fix was one query instead of many. We also changed the alert to percentiles."
+    },
+    {
+      "id": "alert-storm",
+      "level": "ADVANCED",
+      "title": "Four hundred alerts in five minutes",
+      "situation": "At 02:10 your phone does not stop. Alerts come from every service: timeouts, restarts, full queues.",
+      "steps": [
+        {
+          "text": "Do not open them one by one. Find the first.",
+          "expect": "02:07 payment-db: connections at the limit. Everything else started after 02:08."
+        },
+        {
+          "text": "Check what users feel.",
+          "expect": "Checkout fails for 70% of users. Browsing works."
+        },
+        {
+          "text": "See who uses the connections.",
+          "expect": "The report service holds 180 of 200 connections. Its nightly job started at 02:05."
+        },
+        {
+          "text": "Look for a change.",
+          "expect": "Yesterday the job was changed from 10 to 200 parallel workers."
+        }
+      ],
+      "rootCause": "A nightly job took nearly all database connections. Each service that needs the database failed after that and sent its own alerts.",
+      "fix": "Stop the report job. Connections return and checkout recovers. Set the job back to 10 workers, and give it its own connection limit.",
+      "prevention": "Group alerts and use inhibition, so that a database alert holds back the alerts that depend on it. Call a person for the checkout SLO only. Let reports use a read replica.",
+      "interviewAnswer": "In an alert storm I look for the earliest alert and for the user impact. Here the database limit came first, and a report job had taken the connections. I stopped the job, and the shop recovered. Afterwards 400 alerts became one, because we grouped them and paged only on the SLO."
+    },
+    {
+      "id": "bill",
+      "level": "ADVANCED",
+      "title": "The observability bill doubled",
+      "situation": "Finance asks why the monitoring bill went from 9,000 to 19,000 in one month. Traffic is the same.",
+      "steps": [
+        {
+          "text": "Split the bill by signal.",
+          "expect": "Logs 72%, metrics 20%, traces 8%. Logs are the part that grew."
+        },
+        {
+          "text": "Split logs by service and level.",
+          "expect": "The gateway service writes 61% of all logs. 94% of that is DEBUG."
+        },
+        {
+          "text": "Find the date and the change.",
+          "expect": "On the 4th, LOG_LEVEL=debug was set to study an incident. It was never set back."
+        },
+        {
+          "text": "Ask who reads the other large logs.",
+          "expect": "Health check lines: 300 million a month. Nobody has searched for them."
+        }
+      ],
+      "rootCause": "A temporary debug setting stayed on, and health checks were logged on every call. Nobody owned the cost of the data.",
+      "fix": "Set the level back to INFO and drop health check lines in the collector. Keep detailed logs for 14 days and archive only what the law requires.",
+      "prevention": "Show cost per team, alert on sudden growth in volume, and make a debug setting end by itself after an hour.",
+      "interviewAnswer": "I did not start by deleting data. I split the cost by signal, service and level, and one service with DEBUG logging explained most of it. After that, we dropped health checks, set retention by value, and gave each team its own number to watch."
+    }
+  ],
+  "resources": [
+    {
+      "title": "OpenTelemetry documentation",
+      "url": "https://opentelemetry.io/docs/",
+      "note": "Concepts, and a start guide for each language."
+    },
+    {
+      "title": "Prometheus: querying basics",
+      "url": "https://prometheus.io/docs/prometheus/latest/querying/basics/",
+      "note": "The official PromQL guide."
+    },
+    {
+      "title": "SRE Workbook: alerting on SLOs",
+      "url": "https://sre.google/workbook/alerting-on-slos/",
+      "note": "Where burn rate alerts come from. Free to read."
+    },
+    {
+      "title": "Grafana Play",
+      "url": "https://play.grafana.org/",
+      "note": "Real dashboards you can open and change without an account."
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 {
   "id": "kubernetes",
-  "order": 4,
+  "order": 5,
   "title": "Kubernetes",
   "tagline": "Run and repair containers at scale",
   "subjects": [
@@ -70,6 +70,41 @@
         "Deployment → ReplicaSet → pods",
         "A Service finds pods by label",
         "Check endpoints when a Service does not answer"
+      ]
+    },
+    {
+      "id": "firstlook",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 10,
+      "title": "Look around a cluster, and meet the add-ons",
+      "sections": [
+        {
+          "heading": "Your first commands",
+          "body": "Use these on any cluster you have never seen. They only read.",
+          "code": "kubectl cluster-info\nkubectl get nodes -o wide\nkubectl get namespaces\nkubectl get pods -A\nkubectl get services -A\nkubectl describe node NODE"
+        },
+        {
+          "heading": "Four conditions of a node",
+          "body": "Ready says that the kubelet is healthy. MemoryPressure, DiskPressure and PIDPressure warn that something is running out. In describe, compare Capacity (all of it) with Allocatable (what pods may use)."
+        },
+        {
+          "heading": "How the cluster notices a dead node",
+          "body": "Every kubelet renews a small object called a Lease, like saying \"I am here\". When that stops, the node becomes NotReady or Unknown. Pods are then moved after about five minutes by default. So one copy of an app means minutes of downtime: run several."
+        },
+        {
+          "heading": "The cloud part",
+          "body": "The cloud controller manager talks to Azure, AWS or Google. It creates load balancers, sets up routes, and removes nodes whose VM was deleted. This keeps cloud code out of the rest of Kubernetes. A cluster in your own server room does not have it, so a LoadBalancer Service waits for ever unless you install something like MetalLB."
+        },
+        {
+          "heading": "Add-ons you will meet",
+          "body": "CoreDNS gives names to Services. Calico or Cilium gives pods a network and enforces policies. Metrics Server feeds kubectl top and the autoscaler. KubeVirt runs virtual machines beside containers, for software that cannot move yet."
+        }
+      ],
+      "takeaways": [
+        "get, describe and logs answer most questions.",
+        "Nodes prove they are alive with a Lease.",
+        "No cloud integration means no automatic load balancer."
       ]
     },
     {
@@ -170,6 +205,163 @@
         "Pending often means requests do not fit",
         "HPA on CPU does nothing without a CPU request",
         "Set requests from real usage data"
+      ]
+    },
+    {
+      "id": "workloads",
+      "level": "INTERMEDIATE",
+      "module": "Workloads",
+      "minutes": 12,
+      "title": "Every workload type, init containers and sidecars",
+      "sections": [
+        {
+          "heading": "Choose the right controller",
+          "body": "Deployment: apps without state. StatefulSet: a stable name and its own disk for each pod. DaemonSet: one pod on every node, for log agents and network plugins. Job: run until it is finished. CronJob: start a Job by a timetable."
+        },
+        {
+          "heading": "CronJob settings that matter",
+          "body": "If the last run is still working, Forbid skips the new one. A deadline stops a job that hangs. Without a limit on history you collect hundreds of old pods. Set timeZone, or the time is the one of the control plane.",
+          "code": "apiVersion: batch/v1\nkind: CronJob\nmetadata: {name: report}\nspec:\n  schedule: \"15 2 * * *\"\n  timeZone: Europe/Berlin\n  concurrencyPolicy: Forbid\n  successfulJobsHistoryLimit: 3\n  jobTemplate:\n    spec:\n      backoffLimit: 2\n      activeDeadlineSeconds: 1800\n      template:\n        spec:\n          restartPolicy: Never\n          containers:\n          - name: report\n            image: my-report:1.4.0"
+        },
+        {
+          "heading": "Init containers",
+          "body": "They run one after another before the app starts, and each must succeed. Use them to wait for a dependency or to prepare files. If one fails, the pod shows Init:CrashLoopBackOff, and you read its log with -c NAME."
+        },
+        {
+          "heading": "Sidecars",
+          "body": "A sidecar runs next to the app in the same pod, for example a proxy or a log agent. Write it as an init container with restartPolicy: Always. It then starts before the app, stops after it, and does not keep a Job from finishing.",
+          "code": "initContainers:\n- name: log-agent\n  image: fluent/fluent-bit:4.0\n  restartPolicy: Always"
+        },
+        {
+          "heading": "The life of a pod",
+          "body": "Pending, Running, Succeeded or Failed. On deletion the pod leaves the endpoints and gets SIGTERM at the same time. So the app may still receive requests for a moment: wait a few seconds before you stop listening."
+        }
+      ],
+      "takeaways": [
+        "DaemonSet for one pod on each node, Job for work that ends",
+        "concurrencyPolicy: Forbid prevents overlapping runs",
+        "Init containers run first, one by one",
+        "A sidecar is an init container with restartPolicy: Always"
+      ]
+    },
+    {
+      "id": "services",
+      "level": "INTERMEDIATE",
+      "module": "Running apps",
+      "minutes": 13,
+      "title": "All Service types, and how pods find each other",
+      "sections": [
+        {
+          "heading": "ClusterIP",
+          "body": "The default: one stable address that works only inside the cluster. port is the port of the Service, targetPort is the port of the container. They may be different.",
+          "code": "apiVersion: v1\nkind: Service\nmetadata:\n  name: shop\nspec:\n  selector:\n    app.kubernetes.io/name: shop\n  ports:\n    - name: http\n      port: 80\n      targetPort: 8080"
+        },
+        {
+          "heading": "NodePort and LoadBalancer",
+          "body": "NodePort opens the same port, normally 30000 to 32767, on every node. LoadBalancer asks the cloud for a real load balancer and usually sends its traffic to a node port. Each type builds on the one before. Ten public apps do not need ten load balancers: put one Gateway or Ingress in front."
+        },
+        {
+          "heading": "ExternalName",
+          "body": "It is only a DNS alias for a name outside, for example a managed database. Nothing is forwarded. Be careful with HTTP and HTTPS: the client sends the inside name, so the Host header and the certificate do not match."
+        },
+        {
+          "heading": "Headless",
+          "body": "With clusterIP: None there is no shared address and no balancing. DNS returns the addresses of all ready pods, and the client chooses. Databases in a StatefulSet use this, because you must talk to db-0 and not to \"any of them\"."
+        },
+        {
+          "heading": "Names",
+          "body": "Inside the same namespace, shop is enough. From another one, write shop.prod. The full name is shop.prod.svc.cluster.local. A wrong namespace is the most common reason for \"host not found\"."
+        },
+        {
+          "heading": "EndpointSlices",
+          "body": "The list of pods behind a Service is stored in EndpointSlices. An empty list means that the labels do not match or that no pod is ready. The older Endpoints object is deprecated, and it is cut off after 1000 addresses.",
+          "code": "kubectl get endpointslices -l kubernetes.io/service-name=shop"
+        },
+        {
+          "heading": "Keep traffic near",
+          "body": "trafficDistribution: PreferSameZone prefers pods in the same zone: faster, and traffic between zones often costs money. It is only a wish, so other zones still help when no near pod is ready. sessionAffinity: ClientIP sends the same client to the same pod, but shared session storage is the better design."
+        }
+      ],
+      "takeaways": [
+        "ClusterIP inside, LoadBalancer or Gateway outside.",
+        "Headless returns pods, not one address.",
+        "Service does not answer: look at the EndpointSlices first."
+      ]
+    },
+    {
+      "id": "images",
+      "level": "INTERMEDIATE",
+      "module": "Running apps",
+      "minutes": 10,
+      "title": "Images: names, pull policy and pull errors",
+      "sections": [
+        {
+          "heading": "Read an image name",
+          "body": "registry, path, tag, and maybe a digest. No registry means Docker Hub. No tag means latest. If both a tag and a digest are given, only the digest counts.",
+          "code": "registry.example.com/team/shop:1.4.2\nregistry.example.com/team/shop@sha256:45b2..."
+        },
+        {
+          "heading": "When is it pulled?",
+          "body": "IfNotPresent pulls only if the node does not have the image. Always asks the registry at every start, but downloads only missing layers. Never uses only what is there. If you write nothing, latest or no tag gives Always, and a fixed tag or a digest gives IfNotPresent."
+        },
+        {
+          "heading": "The trap",
+          "body": "The policy is decided when the object is created. If you change the image to latest later, the policy does not change with it. And if somebody pushes new code to the same tag, old nodes keep the old code and new nodes get the new one. You then run two versions under one name."
+        },
+        {
+          "heading": "ImagePullBackOff",
+          "body": "Kubernetes could not pull and waits longer after each try, up to five minutes. Check the spelling, the tag, the login and the network, in this order. The exact reason is in the events.",
+          "code": "kubectl describe pod POD\nkubectl get events --sort-by=.lastTimestamp"
+        },
+        {
+          "heading": "Private registries",
+          "body": "Give the nodes or the pod the right to pull. In the cloud, prefer the identity of the nodes, for example AcrPull on AKS. Otherwise create a docker-registry Secret and name it in imagePullSecrets. The Secret must be in the same namespace as the pod."
+        }
+      ],
+      "takeaways": [
+        "Never deploy latest: you cannot say what runs, or roll back.",
+        "The same tag can mean two versions on two nodes.",
+        "A pull secret works only in its own namespace."
+      ]
+    },
+    {
+      "id": "goodyaml",
+      "level": "INTERMEDIATE",
+      "module": "Running apps",
+      "minutes": 9,
+      "title": "Habits of people who write good manifests",
+      "sections": [
+        {
+          "heading": "Keep them in Git and keep them small",
+          "body": "Every change goes through a review, and you can go back. Leave out values that are the default anyway: less text means fewer mistakes. Put the objects of one app together, and apply the whole folder.",
+          "code": "kubectl diff -f k8s/\nkubectl apply -f k8s/"
+        },
+        {
+          "heading": "No naked pods",
+          "body": "A pod that you created directly does not come back when its node dies. Use a Deployment for something that always runs, and a Job for something that ends, such as a database migration."
+        },
+        {
+          "heading": "Use the common labels",
+          "body": "Tools understand app.kubernetes.io/name, instance, version and component. Good labels let you ask questions, and you can take a broken pod out of traffic by changing its label: the Deployment starts a new one, and you can study the old one in peace.",
+          "code": "kubectl get pods -l app.kubernetes.io/name=shop,app.kubernetes.io/component=web\nkubectl label pod shop-abc app.kubernetes.io/name=debug --overwrite"
+        },
+        {
+          "heading": "Write down why",
+          "body": "The annotation kubernetes.io/description keeps a short explanation with the object. A comment in YAML is lost when it is applied, but an annotation stays."
+        },
+        {
+          "heading": "Avoid hostPort and hostNetwork",
+          "body": "They tie a pod to a node, and two pods cannot use the same port there. For a quick test use kubectl port-forward. For real traffic use a Service."
+        },
+        {
+          "heading": "Plan for disruption",
+          "body": "A crash is involuntary. A drain for an upgrade is voluntary. A PodDisruptionBudget limits only the second kind. Deleting a Deployment or a pod by hand ignores the budget."
+        }
+      ],
+      "takeaways": [
+        "diff before apply.",
+        "Never create a pod directly in production.",
+        "A budget protects against drains, not against crashes."
       ]
     },
     {
@@ -355,6 +547,199 @@
         "Learn what each pod status means",
         "Control plane first, then nodes, one minor version at a time",
         "A strict PodDisruptionBudget can block a drain"
+      ]
+    },
+    {
+      "id": "scheduling",
+      "level": "ADVANCED",
+      "module": "Operations",
+      "minutes": 12,
+      "title": "Scheduling: affinity, taints, spread and QoS",
+      "sections": [
+        {
+          "heading": "How the scheduler decides",
+          "body": "First it filters: which nodes have enough free requests, the right labels, and no taint against this pod? Then it scores the rest and takes the best. If no node is left, the pod stays Pending, and the event gives the reason for each node."
+        },
+        {
+          "heading": "Attract and repel",
+          "body": "Node affinity attracts a pod to nodes with a label, such as GPU nodes. A taint on a node repels all pods without a matching toleration. A toleration only allows, it does not attract. For a dedicated node you need both.",
+          "code": "kubectl taint nodes gpu-1 dedicated=ml:NoSchedule\nkubectl label nodes gpu-1 dedicated=ml"
+        },
+        {
+          "heading": "Do not put all eggs in one basket",
+          "body": "Three replicas on one node die together. Spread them over nodes and zones. DoNotSchedule is strict and can leave pods Pending. ScheduleAnyway is a wish.",
+          "code": "topologySpreadConstraints:\n- maxSkew: 1\n  topologyKey: topology.kubernetes.io/zone\n  whenUnsatisfiable: ScheduleAnyway\n  labelSelector:\n    matchLabels: {app: web}"
+        },
+        {
+          "heading": "Who is removed first?",
+          "body": "Kubernetes gives each pod a quality class. Guaranteed: requests equal limits for CPU and memory in every container. Burstable: some requests. BestEffort: none. When a node runs out of memory, the kubelet removes pods that use more than they requested first, and it looks at priority. BestEffort pods are therefore the first victims."
+        },
+        {
+          "heading": "Priority",
+          "body": "A PriorityClass lets important pods push out less important ones when the cluster is full. Use it for a few critical systems. If everything is important, nothing is."
+        }
+      ],
+      "takeaways": [
+        "Filter first, then score",
+        "Taints repel, tolerations allow, affinity attracts",
+        "Spread replicas over zones",
+        "No requests means first to be removed"
+      ]
+    },
+    {
+      "id": "tenancy",
+      "level": "ADVANCED",
+      "module": "Operations",
+      "minutes": 11,
+      "title": "Namespaces, quotas, CRDs and operators",
+      "sections": [
+        {
+          "heading": "What a namespace is",
+          "body": "A namespace groups names, permissions and quotas. It is not a network wall: pods in different namespaces can talk until a NetworkPolicy says no. Nodes, volumes and namespaces themselves do not belong to any namespace."
+        },
+        {
+          "heading": "Share the cluster fairly",
+          "body": "A ResourceQuota limits the total of a namespace. A LimitRange gives defaults to containers that set nothing. Without the second, a quota on CPU makes pods without requests fail.",
+          "code": "apiVersion: v1\nkind: ResourceQuota\nmetadata: {name: team-a, namespace: team-a}\nspec:\n  hard:\n    requests.cpu: \"8\"\n    requests.memory: 16Gi\n    limits.memory: 32Gi\n    pods: \"50\""
+        },
+        {
+          "heading": "New object types",
+          "body": "A CustomResourceDefinition teaches the API a new kind, such as Certificate or PostgresCluster. An operator is a controller that watches these objects and does the work of an expert: create, back up, fail over, upgrade."
+        },
+        {
+          "heading": "Stuck in Terminating",
+          "body": "A finalizer says: do not delete me until somebody has cleaned up. If the operator that should clean up is gone, the object waits for ever. Find out what was waiting first. Removing the finalizer by hand can leave cloud resources behind that cost money.",
+          "code": "kubectl get ns team-a -o jsonpath='{.status.conditions}'\nkubectl api-resources --verbs=list --namespaced -o name \\\n  | xargs -n1 kubectl get -n team-a --ignore-not-found"
+        },
+        {
+          "heading": "One cluster or many?",
+          "body": "Namespaces are soft separation: one kernel, one API server. For untrusted customers or strict rules, use separate clusters. Many companies have one cluster for production and one for everything else."
+        }
+      ],
+      "takeaways": [
+        "A namespace is not a network wall",
+        "ResourceQuota plus LimitRange",
+        "CRD adds a kind; an operator gives it behaviour",
+        "Do not remove a finalizer before you know what it protects"
+      ]
+    },
+    {
+      "id": "hooks",
+      "level": "ADVANCED",
+      "module": "Workloads",
+      "minutes": 11,
+      "title": "Lifecycle hooks, and how a pod learns about itself",
+      "sections": [
+        {
+          "heading": "Two hooks",
+          "body": "postStart runs right after the container is created, at the same time as your program, so it may run before the app is ready. preStop runs before the container gets SIGTERM. If a hook fails, the container is killed."
+        },
+        {
+          "heading": "One budget for the whole stop",
+          "body": "terminationGracePeriodSeconds covers preStop and the shutdown of the app together. With 60 seconds, a hook of 55 and an app that needs 10, the app is killed in the middle. Add both times and leave some room.",
+          "code": "spec:\n  terminationGracePeriodSeconds: 60\n  containers:\n    - name: shop\n      image: registry.example.com/team/shop:1.4.2\n      lifecycle:\n        preStop:\n          sleep:\n            seconds: 10"
+        },
+        {
+          "heading": "Why a sleep helps",
+          "body": "When a pod stops, it takes a moment until every node and load balancer knows. A short sleep lets the last requests arrive while the app still works."
+        },
+        {
+          "heading": "Write hooks that can run twice",
+          "body": "A hook is delivered at least once, so it may run again. Its output is not in kubectl logs. Look for FailedPostStartHook and FailedPreStopHook in the events."
+        },
+        {
+          "heading": "Downward API",
+          "body": "A pod can learn its own name, namespace, node, labels and limits as environment variables or files, without asking the API server and without extra rights. Typical use: add the pod name to every log line.",
+          "code": "env:\n  - name: POD_NAME\n    valueFrom:\n      fieldRef:\n        fieldPath: metadata.name\n  - name: MEM_LIMIT\n    valueFrom:\n      resourceFieldRef:\n        resource: limits.memory"
+        }
+      ],
+      "takeaways": [
+        "preStop and shutdown share one time budget.",
+        "Hooks may run more than once, and they fail into events.",
+        "The downward API needs no permissions."
+      ]
+    },
+    {
+      "id": "autoscale",
+      "level": "ADVANCED",
+      "module": "Operations",
+      "minutes": 10,
+      "title": "Autoscaling beyond CPU",
+      "sections": [
+        {
+          "heading": "More pods or bigger pods",
+          "body": "Horizontal scaling (HPA) adds copies. Vertical scaling (VPA) changes the requests of each copy. VPA is an add-on that you must install, and both need Metrics Server. Do not let HPA and VPA react to the same CPU or memory number: they work against each other."
+        },
+        {
+          "heading": "Change a running pod",
+          "body": "Current versions can change CPU and memory of a running pod without creating it again. This is stable since 1.35. Whether your tools already use it is another question, so check the version of your cluster and of VPA.",
+          "code": "kubectl patch pod shop-1 --subresource resize --patch \\\n  '{\"spec\":{\"containers\":[{\"name\":\"shop\",\"resources\":{\"requests\":{\"cpu\":\"800m\"}}}]}}'"
+        },
+        {
+          "heading": "Scale on events with KEDA",
+          "body": "A worker that reads a queue has low CPU even when 50,000 messages wait. CPU is the wrong signal. KEDA scales on the length of the queue and on many other sources, and it can go down to zero."
+        },
+        {
+          "heading": "Scale on a clock",
+          "body": "The office opens at 08:00 every day. Waiting for the CPU to rise means a slow start. The cron scaler of KEDA adds pods at 07:45 and removes them in the evening. It is also a simple way to save money in test environments."
+        },
+        {
+          "heading": "Scale with the cluster",
+          "body": "Some services must grow with the number of nodes, such as cluster DNS. The Cluster Proportional Autoscaler does this."
+        },
+        {
+          "heading": "Then the nodes",
+          "body": "More pods need more nodes. Cluster Autoscaler or Karpenter adds a node when pods are Pending. This takes minutes, so keep a little free room for sudden peaks."
+        }
+      ],
+      "takeaways": [
+        "Choose the signal that shows the real work: often the queue, not the CPU.",
+        "Never point HPA and VPA at the same metric.",
+        "Pods scale in seconds, nodes in minutes."
+      ]
+    },
+    {
+      "id": "cleanup",
+      "level": "ADVANCED",
+      "module": "Platform",
+      "minutes": 12,
+      "title": "Who owns what: deletion, volumes and snapshots",
+      "sections": [
+        {
+          "heading": "Owners",
+          "body": "A Deployment owns its ReplicaSets, and a ReplicaSet owns its pods. This is written in ownerReferences. It is different from labels: labels say what belongs together, owners say what is deleted together. An owner must be in the same namespace."
+        },
+        {
+          "heading": "Three ways to delete",
+          "body": "Background is the default: the owner goes at once and the rest follows. Foreground: the children go first. Orphan: the children stay. Orphan is useful when you must replace a controller without stopping the pods.",
+          "code": "kubectl delete deployment shop --cascade=foreground\nkubectl delete statefulset db --cascade=orphan"
+        },
+        {
+          "heading": "What happens to the disk",
+          "body": "The reclaim policy decides. Delete is the default for disks that were created automatically: delete the claim, and the real disk with the data is gone. Retain keeps it, and an administrator must clean up by hand. Use a class with Retain for data you cannot lose.",
+          "code": "kubectl get pv\nkubectl patch pv PV_NAME -p \\\n  '{\"spec\":{\"persistentVolumeReclaimPolicy\":\"Retain\"}}'"
+        },
+        {
+          "heading": "A claim in Terminating",
+          "body": "Kubernetes does not remove a claim while a pod uses it. The finalizer pvc-protection does this. Find the pod and stop it first. Do not remove the finalizer by hand."
+        },
+        {
+          "heading": "Snapshots",
+          "body": "A VolumeSnapshot asks for a copy at one point in time, for example before a risky database change. The cluster needs a CSI driver that supports it and the snapshot controller. A snapshot usually lives in the same storage system, so it does not replace a backup in another place."
+        },
+        {
+          "heading": "Grow a volume",
+          "body": "If the class has allowVolumeExpansion: true, edit the claim and ask for more. You can only grow, never shrink."
+        },
+        {
+          "heading": "Images on the node",
+          "body": "The kubelet deletes unused images when the disk gets full, oldest first. Do not run your own clean-up tool on the nodes: it can remove something the kubelet still expects."
+        }
+      ],
+      "takeaways": [
+        "Labels group. Owner references decide what is deleted together.",
+        "Dynamic disks are deleted with the claim by default.",
+        "A snapshot is not a backup."
       ]
     }
   ],
@@ -606,6 +991,69 @@
       ],
       "hint": "The word for emptying a sink.",
       "why": "Use kubectl uncordon when the node is ready again."
+    },
+    {
+      "id": "initlog",
+      "task": "Show the log of the init container wait-db in pod api.",
+      "answers": [
+        "kubectl logs api -c wait-db",
+        "kubectl logs api --container wait-db",
+        "kubectl logs -c wait-db api",
+        "kubectl logs api --container=wait-db"
+      ],
+      "hint": "Use -c to choose the container.",
+      "why": "Needed for every pod with more than one container."
+    },
+    {
+      "id": "taint",
+      "task": "Taint node gpu-1 with dedicated=ml so that other pods are not scheduled there.",
+      "answers": [
+        "kubectl taint nodes gpu-1 dedicated=ml:NoSchedule",
+        "kubectl taint node gpu-1 dedicated=ml:NoSchedule"
+      ],
+      "hint": "key=value:Effect",
+      "why": "Put a minus at the end to remove the taint."
+    },
+    {
+      "id": "cronrun",
+      "task": "Start the CronJob report now, as a Job named report-now.",
+      "answers": [
+        "kubectl create job report-now --from=cronjob/report",
+        "kubectl create job --from=cronjob/report report-now"
+      ],
+      "hint": "create job with --from.",
+      "why": "A safe way to test a CronJob."
+    },
+    {
+      "id": "allslices",
+      "task": "Show the EndpointSlices of the Service shop.",
+      "answers": [
+        "kubectl get endpointslices -l kubernetes.io/service-name=shop",
+        "kubectl get endpointslice -l kubernetes.io/service-name=shop"
+      ],
+      "hint": "Filter on the label kubernetes.io/service-name",
+      "why": "An empty list means that no ready pod matches the selector."
+    },
+    {
+      "id": "kdiff",
+      "task": "Show what would change if you applied the folder k8s/, without changing anything.",
+      "answers": [
+        "kubectl diff -f k8s/",
+        "kubectl diff -f k8s"
+      ],
+      "hint": "There is a command between get and apply",
+      "why": "It compares your files with the running cluster. A good last look before apply."
+    },
+    {
+      "id": "orphan",
+      "task": "Delete the StatefulSet db but leave its pods running.",
+      "answers": [
+        "kubectl delete statefulset db --cascade=orphan",
+        "kubectl delete sts db --cascade=orphan",
+        "kubectl delete statefulset/db --cascade=orphan"
+      ],
+      "hint": "Use --cascade",
+      "why": "The pods lose their owner. A new StatefulSet with the same selector adopts them."
     }
   ],
   "interview": [
@@ -620,6 +1068,12 @@
       "level": "BASIC",
       "question": "Deployment, StatefulSet or DaemonSet?",
       "answer": "A Deployment is for apps without state, where any copy can replace another. A StatefulSet gives each pod a stable name, its own disk and ordered starts, for databases and queues. A DaemonSet runs one pod on every node, for log collectors, monitoring agents and network plugins."
+    },
+    {
+      "id": "i_ds",
+      "level": "BASIC",
+      "question": "When do you use a DaemonSet, a StatefulSet or a Job?",
+      "answer": "A DaemonSet runs one pod on every node, for example a log agent. A StatefulSet is for apps that need a stable name and their own disk, such as a database. A Job runs until the work is done, and a CronJob starts Jobs by a timetable. For normal web services I use a Deployment."
     },
     {
       "id": "i3",
@@ -644,6 +1098,24 @@
       "level": "INTERMEDIATE",
       "question": "A Service does not answer, but the pods are running. How do you debug it?",
       "answer": "I check the endpoints first. If there are none, either the selector does not match the pod labels or the pods are not ready. If there are endpoints, I check that targetPort is the port the app listens on and that it listens on 0.0.0.0. Then I test the pod address directly, then the Service name from another pod to check DNS, then network policies. Last comes the Ingress."
+    },
+    {
+      "id": "i_taint",
+      "level": "INTERMEDIATE",
+      "question": "Taints and tolerations, or node affinity?",
+      "answer": "A taint keeps pods away from a node unless they tolerate it. Affinity pulls pods to nodes. For dedicated GPU nodes I need both: the taint keeps others out, and the affinity makes sure that my pods go there."
+    },
+    {
+      "id": "svctypes",
+      "level": "INTERMEDIATE",
+      "question": "Explain the Service types in Kubernetes.",
+      "answer": "ClusterIP is internal and the default. NodePort opens a port on every node. LoadBalancer adds a cloud load balancer on top. ExternalName is only a DNS alias. A headless Service has no address of its own: DNS returns the pods, which StatefulSets need. For HTTP from outside I use one Gateway or Ingress instead of many load balancers."
+    },
+    {
+      "id": "pullpolicy",
+      "level": "INTERMEDIATE",
+      "question": "Why should you not use the latest tag?",
+      "answer": "You cannot say which code is running, a rollback has no target, and two nodes can run different code under the same name. I use the commit or a version as the tag, or a digest, and I make tags immutable in the registry."
     },
     {
       "id": "i7",
@@ -680,6 +1152,30 @@
       "level": "ADVANCED",
       "question": "Your cluster uses ingress-nginx. What is your plan?",
       "answer": "The community ingress-nginx project was retired in March 2026 and gets no more security fixes, so staying is a growing risk. I would list all Ingress objects and their special annotations, choose Gateway API or a maintained controller, run the new one next to the old one, move one low-risk host at a time by changing DNS, compare errors and latency, and then remove the old controller."
+    },
+    {
+      "id": "i_qos",
+      "level": "ADVANCED",
+      "question": "Which pods are removed first when a node has no memory left?",
+      "answer": "The kubelet looks at whether a pod uses more than it requested, then at its priority, then at how far it is above the request. So pods without requests go first. Pods with requests equal to limits are safest. If the kernel acts before the kubelet, the OOM score follows the same idea."
+    },
+    {
+      "id": "i_crd",
+      "level": "ADVANCED",
+      "question": "What is an operator?",
+      "answer": "A controller together with custom resources. I describe what I want, for example a PostgreSQL cluster with three members, and the operator creates it, makes backups and handles failover. Before I use one I check who maintains it, how upgrades work and which permissions it wants."
+    },
+    {
+      "id": "reclaim",
+      "level": "ADVANCED",
+      "question": "Somebody deleted a PersistentVolumeClaim. Is the data gone?",
+      "answer": "It depends on the reclaim policy. With Delete, the default for dynamic volumes, the disk is removed as soon as no pod uses the claim. With Retain, the volume stays as Released, and an administrator can connect it again. So I use Retain for important data, and I test restoring from a backup."
+    },
+    {
+      "id": "queue",
+      "level": "ADVANCED",
+      "question": "Messages pile up in a queue, but the autoscaler does nothing. Why?",
+      "answer": "The autoscaler probably looks at CPU, and a worker that waits for a database uses little CPU. I would scale on the queue length with KEDA, set a maximum that the database can handle, and alert on the age of the oldest message."
     }
   ],
   "quiz": [
@@ -827,6 +1323,114 @@
       "correct": 0,
       "why": "With GitOps and automatic sync, Git is the truth and manual changes are undone. Revert the commit, or pause the sync during the emergency.",
       "checks": "Real understanding of GitOps."
+    },
+    {
+      "id": "k8sq_cron",
+      "subject": "KUBERNETES",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "Ten reports at the same time",
+      "scenario": "A CronJob runs every ten minutes. The database became slow, each run now takes an hour, and many runs work in parallel.",
+      "options": [
+        "Set concurrencyPolicy: Forbid and a deadline",
+        "Run it every minute instead",
+        "Change it to a Deployment",
+        "Raise backoffLimit"
+      ],
+      "correct": 0,
+      "why": "The default, Allow, starts a new run even if the old one is still working. This adds load and makes the database slower. Forbid skips a run, and activeDeadlineSeconds ends one that hangs.",
+      "checks": "Safe defaults for scheduled work."
+    },
+    {
+      "id": "k8sq_taint",
+      "subject": "KUBERNETES",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "The toleration did not work",
+      "scenario": "GPU nodes have a taint. The ML pod has the toleration but runs on a normal node.",
+      "options": [
+        "A toleration only allows; add node affinity or a nodeSelector",
+        "The taint must be on the pod",
+        "Tolerations need a restart of the node",
+        "Add a second toleration"
+      ],
+      "correct": 0,
+      "why": "Tolerating a taint means that the pod may run there, not that it must. Affinity or a nodeSelector sends it there.",
+      "checks": "The most common misunderstanding about taints."
+    },
+    {
+      "id": "k8sq_headless",
+      "subject": "KUBERNETES",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "Talk to one database pod",
+      "scenario": "The app must connect to the primary database db-0 and not to a random copy. What do you need?",
+      "options": [
+        "A StatefulSet with a headless Service",
+        "A Deployment with a LoadBalancer Service",
+        "A NodePort on every node",
+        "A higher number of replicas"
+      ],
+      "correct": 0,
+      "why": "A headless Service gives each pod of a StatefulSet its own DNS name, such as db-0.db.",
+      "checks": "clusterIP is None. serviceName in the StatefulSet matches."
+    },
+    {
+      "id": "k8sq_grace",
+      "subject": "KUBERNETES",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "Killed while saying goodbye",
+      "scenario": "terminationGracePeriodSeconds is 30. The preStop hook sleeps 25 seconds and the app needs 10 seconds to finish. Requests are lost at every release. Why?",
+      "options": [
+        "Hook and shutdown share the 30 seconds, so the app is killed after 5",
+        "The hook runs after the app has stopped",
+        "SIGTERM is never sent when a hook exists",
+        "The readiness probe is too fast"
+      ],
+      "correct": 0,
+      "why": "25 + 10 is more than 30. Shorten the hook or raise the grace period.",
+      "checks": "Add hook time and shutdown time. Check for exit code 137 after a release."
+    },
+    {
+      "id": "k8sq_reclaim",
+      "subject": "KUBERNETES",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "The disk that went away",
+      "scenario": "A claim was deleted by mistake, and one minute later the cloud disk was gone as well. What decided this?",
+      "options": [
+        "The reclaim policy Delete of the StorageClass",
+        "The access mode ReadWriteOnce",
+        "The PodDisruptionBudget",
+        "The image pull policy"
+      ],
+      "correct": 0,
+      "why": "Volumes that are created automatically take the policy from their class, and the default is Delete.",
+      "checks": "Use Retain for important data. Limit who may delete claims."
+    },
+    {
+      "id": "k8sq_sametag",
+      "subject": "KUBERNETES",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "Two versions, one tag",
+      "scenario": "A new image was pushed again as shop:1.4. Some pods show the old page and some the new one. Why?",
+      "options": [
+        "Nodes that had shop:1.4 did not pull it again",
+        "The Service sends traffic to two namespaces",
+        "The Deployment has two selectors",
+        "CoreDNS caches the old image"
+      ],
+      "correct": 0,
+      "why": "With a fixed tag the policy is IfNotPresent. Use a new tag for each build, or a digest.",
+      "checks": "One build, one tag. Turn on immutable tags."
     }
   ],
   "scenarios": [

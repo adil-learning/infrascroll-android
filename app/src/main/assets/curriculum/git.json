@@ -1,6 +1,6 @@
 {
   "id": "git",
-  "order": 5,
+  "order": 6,
   "title": "Git & GitHub",
   "tagline": "Version control and GitHub Actions",
   "subjects": [

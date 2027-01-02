@@ -21,6 +21,7 @@ private val defaultStyle =
 
 private val styles = mapOf(
     "azure" to TopicStyle(Color(0xFF0B5CC2), Color(0xFF0A7E9C), Color(0xFF6CBCFF), R.drawable.ic_topic_azure),
+    "azuredevops" to TopicStyle(Color(0xFF1560BD), Color(0xFF4B3FC9), Color(0xFF86B8FF), R.drawable.ic_topic_azuredevops),
     "terraform" to TopicStyle(Color(0xFF5A3FD0), Color(0xFF8E3DB8), Color(0xFFBBA4FF), R.drawable.ic_topic_terraform),
     "docker" to TopicStyle(Color(0xFF1463B8), Color(0xFF3A48B8), Color(0xFF7FC4FF), R.drawable.ic_topic_docker),
     "kubernetes" to TopicStyle(Color(0xFF2F4FD0), Color(0xFF6B3CC8), Color(0xFF9DB2FF), R.drawable.ic_topic_kubernetes),
@@ -29,6 +30,7 @@ private val styles = mapOf(
     "linux" to TopicStyle(Color(0xFF8A5A00), Color(0xFFA8431C), Color(0xFFFFC863), R.drawable.ic_topic_linux),
     "networking" to TopicStyle(Color(0xFF00737A), Color(0xFF1B5FA8), Color(0xFF5FE0DC), R.drawable.ic_topic_networking),
     "bash" to TopicStyle(Color(0xFF1C7A3E), Color(0xFF0F6F75), Color(0xFF7BE59A), R.drawable.ic_topic_bash),
+    "observability" to TopicStyle(Color(0xFFA8481A), Color(0xFF9A2F6A), Color(0xFFFFB08A), R.drawable.ic_topic_observability),
     "sdlc" to TopicStyle(Color(0xFFA02C86), Color(0xFF5440C4), Color(0xFFFF9CE0), R.drawable.ic_topic_sdlc)
 )
 

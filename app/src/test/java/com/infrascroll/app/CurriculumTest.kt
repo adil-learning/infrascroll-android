@@ -33,8 +33,8 @@ class CurriculumTest {
 
     @Test
     fun `every topic has lessons at every level and something in each section`() {
-        assertEquals(10, topics.size)
-        assertEquals((1..10).toList(), topics.map { it.order }.sorted())
+        assertEquals(12, topics.size)
+        assertEquals((1..12).toList(), topics.map { it.order }.sorted())
         topics.forEach { topic ->
             assertEquals(topic.id, Level.entries.toSet(), topic.lessons.map { it.level }.toSet())
             assertTrue(topic.id, topic.labs.isNotEmpty() && topic.drills.isNotEmpty())

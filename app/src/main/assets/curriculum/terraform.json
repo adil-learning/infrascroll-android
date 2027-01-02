@@ -1,6 +1,6 @@
 {
   "id": "terraform",
-  "order": 2,
+  "order": 3,
   "title": "Terraform",
   "tagline": "Infrastructure as code, HCP and Azure",
   "subjects": [
@@ -133,6 +133,202 @@
         "Validate variables so that mistakes fail early",
         "References give the order; depends_on is the exception",
         "Use dynamic blocks only when needed"
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "level": "INTERMEDIATE",
+      "module": "Language",
+      "minutes": 11,
+      "title": "Dependencies, lifecycle and custom checks",
+      "sections": [
+        {
+          "heading": "How Terraform finds the order",
+          "body": "If one resource uses a value of another, Terraform knows the order. This is an implicit dependency. Use depends_on only when there is a dependency that the code does not show, for example a role assignment that must exist before an app starts."
+        },
+        {
+          "heading": "Replace without downtime",
+          "body": "Some changes need a new resource. By default Terraform destroys the old one first. create_before_destroy turns this around. It fails if the name must be unique, so add a generated part to the name.",
+          "code": "resource \"azurerm_public_ip\" \"web\" {\n  name                = \"pip-web-${var.release}\"\n  resource_group_name = var.rg\n  location            = var.location\n  allocation_method   = \"Static\"\n\n  lifecycle {\n    create_before_destroy = true\n    prevent_destroy       = false\n    ignore_changes        = [tags[\"last_scan\"]]\n  }\n}"
+        },
+        {
+          "heading": "Use ignore_changes with care",
+          "body": "It tells Terraform to accept changes that others make, such as a tag from a scanner or the replica count from an autoscaler. ignore_changes = all hides every real problem too."
+        },
+        {
+          "heading": "Four places to check",
+          "body": "validation tests one input variable. precondition tests an assumption before a resource is made. postcondition tests the result. A check block tests something after the apply and only warns, so it does not block.",
+          "code": "data \"azurerm_subnet\" \"app\" {\n  name                 = \"snet-app\"\n  virtual_network_name = var.vnet\n  resource_group_name  = var.rg\n\n  lifecycle {\n    postcondition {\n      condition     = length(self.address_prefixes) > 0\n      error_message = \"The subnet has no address range.\"\n    }\n  }\n}\n\ncheck \"site\" {\n  data \"http\" \"home\" {\n    url = \"https://shop.example.com/health\"\n  }\n  assert {\n    condition     = data.http.home.status_code == 200\n    error_message = \"The site does not answer with 200.\"\n  }\n}"
+        }
+      ],
+      "takeaways": [
+        "Prefer implicit dependencies over depends_on",
+        "create_before_destroy needs names that can exist twice",
+        "validation, precondition and postcondition block; check only warns",
+        "ignore_changes = all hides real drift"
+      ]
+    },
+    {
+      "id": "hcp",
+      "level": "INTERMEDIATE",
+      "module": "HCP Terraform",
+      "minutes": 10,
+      "title": "HCP Terraform: workspaces, projects and runs",
+      "sections": [
+        {
+          "heading": "A workspace is not a CLI workspace",
+          "body": "In HCP Terraform, a workspace has its own state, variables, permissions and run history. A CLI workspace is only a second state file for the same folder. Exam and interview questions use this difference."
+        },
+        {
+          "heading": "Projects",
+          "body": "A project groups workspaces, for example by team. Give permissions to the team on the project, not on forty single workspaces. Keep workspaces small: network, data and application apart, so that a mistake in one cannot destroy another."
+        },
+        {
+          "heading": "Variable sets",
+          "body": "Put values that many workspaces need, such as cloud sign-in settings, in a variable set and attach it to a project. Mark secrets as sensitive: then nobody can read them back, only replace them. Better still, use dynamic credentials over OIDC, with no stored key."
+        },
+        {
+          "heading": "Three ways to start a run",
+          "body": "VCS-driven: a pull request makes a plan, and a merge starts the apply. CLI-driven: you type terraform plan and it runs remotely. API-driven: another system starts it. Most teams use VCS for production.",
+          "code": "terraform {\n  cloud {\n    organization = \"shop\"\n    workspaces {\n      project = \"payments\"\n      tags    = [\"prod\"]\n    }\n  }\n}"
+        },
+        {
+          "heading": "Around a run",
+          "body": "Policy checks with Sentinel or OPA can stop a run. Run triggers start a workspace after another one. Drift detection, in paid plans, tells you when somebody changed something by hand. The private registry shares modules with version numbers."
+        }
+      ],
+      "takeaways": [
+        "Each HCP workspace has its own state and permissions",
+        "Give rights on projects, not on single workspaces",
+        "Use variable sets and dynamic credentials",
+        "VCS-driven runs: plan on pull request, apply after merge"
+      ]
+    },
+    {
+      "id": "associate",
+      "level": "INTERMEDIATE",
+      "module": "HCP Terraform",
+      "minutes": 9,
+      "title": "Map of the Terraform Associate (004) exam",
+      "sections": [
+        {
+          "heading": "What it covers",
+          "body": "Eight areas: infrastructure as code, fundamentals, the core workflow, configuration, modules, state, maintaining infrastructure, and HCP Terraform. The exam tests Terraform 1.12, so newer features are not part of it."
+        },
+        {
+          "heading": "New compared with 003",
+          "body": "Four topics were added: depends_on and create_before_destroy, custom conditions, ephemeral values with write-only arguments, and organizing HCP Terraform with workspaces and projects. This app has a lesson for each of them."
+        },
+        {
+          "heading": "Commands to know by heart",
+          "body": "Be able to say what each one does and what it does not do.",
+          "code": "terraform init -upgrade\nterraform fmt -check -recursive\nterraform validate\nterraform plan -out tf.plan\nterraform apply tf.plan\nterraform plan -refresh-only\nterraform state list\nterraform output -json\nterraform apply -replace=ADDRESS"
+        },
+        {
+          "heading": "Traps",
+          "body": "validate does not contact the cloud. fmt changes only style. init must run again after a new provider, module or backend. A module from the registry takes version, one from a Git address takes ?ref=. terraform destroy is the same as apply -destroy. TF_LOG=DEBUG turns on logs."
+        },
+        {
+          "heading": "How to prepare",
+          "body": "Do every objective once with your own hands, then read the official list and explain each point aloud. Answer the original cards in this app and the official sample questions. Skip leaked questions: they can cost you the certificate, and they do not help in an interview."
+        }
+      ],
+      "takeaways": [
+        "The exam tests Terraform 1.12",
+        "004 adds lifecycle, custom conditions, ephemeral values and HCP projects",
+        "validate does not talk to the cloud",
+        "Practise each objective, do not memorise answers"
+      ]
+    },
+    {
+      "id": "providers",
+      "level": "INTERMEDIATE",
+      "module": "Writing good code",
+      "minutes": 10,
+      "title": "Providers, versions and the lock file",
+      "sections": [
+        {
+          "heading": "What a provider is",
+          "body": "Terraform itself knows nothing about Azure. A provider is a plugin that translates your blocks into calls to an API. There are providers for clouds, GitHub, Cloudflare, Kubernetes and hundreds more. So one workflow can cover several clouds and your own data centre."
+        },
+        {
+          "heading": "Say which versions you accept",
+          "body": "~> 5.0 accepts 5.1 and 5.9, but not 6.0. A new major version may break your code, so accept it on purpose.",
+          "code": "terraform {\n  required_version = \">= 1.12\"\n  required_providers {\n    azurerm = {\n      source  = \"hashicorp/azurerm\"\n      version = \"~> 5.0\"\n    }\n  }\n}"
+        },
+        {
+          "heading": "The lock file remembers the choice",
+          "body": "init writes the exact version and checksums into .terraform.lock.hcl. Commit this file. Then your colleague and the pipeline use the same provider as you, and a changed package is refused."
+        },
+        {
+          "heading": "Upgrade on purpose",
+          "body": "Normal init keeps the locked version, even if a newer one exists. -upgrade looks for the newest allowed version. Review the change of the lock file in a pull request, together with a plan.",
+          "code": "terraform init -upgrade\nterraform providers lock -platform=linux_amd64 -platform=windows_amd64"
+        },
+        {
+          "heading": "What the lock file does not do",
+          "body": "It covers only providers. Modules are not locked: write an exact version for them, or a commit for a Git address."
+        },
+        {
+          "heading": "The same provider twice",
+          "body": "An alias gives you a second configuration, for example for another region or subscription. Resources then say which one they use.",
+          "code": "provider \"azurerm\" {\n  features {}\n}\n\nprovider \"azurerm\" {\n  alias           = \"hub\"\n  subscription_id = var.hub_subscription_id\n  features {}\n}\n\nresource \"azurerm_resource_group\" \"dns\" {\n  provider = azurerm.hub\n  name     = \"rg-dns\"\n  location = \"westeurope\"\n}"
+        }
+      ],
+      "takeaways": [
+        "Commit .terraform.lock.hcl.",
+        "The lock file covers providers, not modules.",
+        "Use alias for a second region or subscription."
+      ]
+    },
+    {
+      "id": "exammap",
+      "level": "INTERMEDIATE",
+      "module": "HCP Terraform",
+      "minutes": 12,
+      "title": "The eight exam areas as questions to yourself",
+      "sections": [
+        {
+          "heading": "1. Infrastructure as code",
+          "body": "Why code instead of clicking? Same result every time, reviews, history, and a rebuild after a disaster. Why Terraform and not the tool of one cloud? One workflow for many providers."
+        },
+        {
+          "heading": "2. Fundamentals",
+          "body": "What does init download, and where is the version written? Why does Terraform need state? How do you use two providers in one project?"
+        },
+        {
+          "heading": "3. Core workflow",
+          "body": "Explain write, plan, apply. What does plan -out give you? What is the difference between fmt and validate? How do you destroy only what Terraform made?"
+        },
+        {
+          "heading": "4. Configuration",
+          "body": "Read and write without looking it up: resource and data, variables and outputs, list, map, set and object, for_each, functions, depends_on, conditions, and how secrets are handled, for example with Vault."
+        },
+        {
+          "heading": "5. Modules",
+          "body": "Where can a module come from? Can a module see the variables of its parent? No: everything goes in by inputs and comes out by outputs. How do you fix its version?"
+        },
+        {
+          "heading": "6. State",
+          "body": "What does the local backend do? Why lock? How do you move to a remote backend? What do moved and removed do, and what does plan -refresh-only show?"
+        },
+        {
+          "heading": "7. Maintain",
+          "body": "How do you import an existing resource? What do state list and state show print? When do you turn on TF_LOG, and why do you not leave it on in a pipeline? It can write secrets into the log."
+        },
+        {
+          "heading": "8. HCP Terraform",
+          "body": "Workspaces, projects, variable sets, run triggers, policies, teams, drift and dynamic credentials. What runs on your machine and what runs remotely?"
+        },
+        {
+          "heading": "How to use this",
+          "body": "Answer each question aloud in two sentences. Where you get stuck, open the lesson with that name and do the lab. This is also a good list for a Terraform interview."
+        }
+      ],
+      "takeaways": [
+        "If you can explain it in two sentences, you know it.",
+        "Modules talk only through inputs and outputs.",
+        "TF_LOG can print secrets."
       ]
     },
     {
@@ -275,6 +471,81 @@
         "Back up the state before any surgery",
         "Prefer moved, import and removed blocks",
         "Turn on versioning for state storage"
+      ]
+    },
+    {
+      "id": "secrets",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Keep secrets out of the state",
+      "sections": [
+        {
+          "heading": "sensitive only hides the screen",
+          "body": "sensitive = true removes the value from the plan output. The value is still in the state file in plain text. Anyone who can read the state can read the password."
+        },
+        {
+          "heading": "Ephemeral values",
+          "body": "An ephemeral variable or resource exists only while Terraform runs. It is never written to the plan or the state. You may use it only in places that also do not store it, such as a provider block or a write-only argument."
+        },
+        {
+          "heading": "Write-only arguments",
+          "body": "Since Terraform 1.11, a provider can offer arguments that end in _wo. Terraform sends the value and forgets it. Because it cannot see a change, you raise the version number to send a new one.",
+          "code": "ephemeral \"random_password\" \"db\" {\n  length = 24\n}\n\nresource \"azurerm_key_vault_secret\" \"db\" {\n  name             = \"db-password\"\n  key_vault_id     = var.key_vault_id\n  value_wo         = ephemeral.random_password.db.result\n  value_wo_version = 1\n}"
+        },
+        {
+          "heading": "Still protect the state",
+          "body": "Older resources keep secrets in the state, and so do many provider outputs. Encrypt the backend, give few people access, turn on versioning, and never send the state or a saved plan file as a build artifact. The best case: the app reads its secret from a vault with its own identity, and Terraform never sees it."
+        }
+      ],
+      "takeaways": [
+        "sensitive hides output, not the state",
+        "Ephemeral values are never stored",
+        "Write-only arguments need a version number to change",
+        "A plan file can contain secrets too"
+      ]
+    },
+    {
+      "id": "hcpops",
+      "level": "ADVANCED",
+      "module": "HCP Terraform",
+      "minutes": 11,
+      "title": "Run HCP Terraform for many teams",
+      "sections": [
+        {
+          "heading": "Move a local project",
+          "body": "Sign in, add a cloud block, and run init. Terraform asks if it should copy the state. Afterwards delete the old local state file, because it can contain secrets and nobody should use it by mistake.",
+          "code": "terraform login\n\nterraform {\n  cloud {\n    organization = \"my-org\"\n    workspaces {\n      name = \"shop-prod\"\n    }\n  }\n}\n\nterraform init"
+        },
+        {
+          "heading": "Explorer",
+          "body": "With 300 workspaces nobody knows the whole picture. The explorer answers questions over all of them: which use an old Terraform version, which have drift, which are not connected to Git, which module versions are in use. You can save a query and open it again."
+        },
+        {
+          "heading": "Change requests",
+          "body": "You find 40 workspaces with an old module. Instead of 40 messages, you select them in the explorer and write one change request. It appears on each workspace, can notify the team, and is archived when it is done. This needs a paid edition (Standard or Premium)."
+        },
+        {
+          "heading": "Health checks",
+          "body": "In the same paid editions, HCP Terraform can check workspaces regularly. Drift detection compares the code with the real world. Continuous validation runs your checks and conditions again after the apply. It stops when the last run failed, so a broken workspace is also an unwatched one."
+        },
+        {
+          "heading": "Connect workspaces",
+          "body": "A run trigger starts a run in the application workspace after the network workspace was applied. By default it only plans, and a person confirms. To read values, prefer the tfe_outputs data source: terraform_remote_state needs access to the whole state of the other workspace, with its secrets."
+        },
+        {
+          "heading": "Sign in without keys",
+          "body": "With dynamic provider credentials each run gets a short-lived identity from the cloud by OIDC. There is no key in a variable that can leak or expire on a Sunday. Limit the trust in the cloud to one organization, project and workspace."
+        },
+        {
+          "heading": "Teams",
+          "body": "Give rights to teams, not to persons: read, plan, write or admin, best on a project. Only few people need to approve production runs."
+        }
+      ],
+      "takeaways": [
+        "Explorer finds the problem, change requests hand out the work.",
+        "tfe_outputs is safer than terraform_remote_state.",
+        "Short-lived credentials instead of stored keys."
       ]
     }
   ],
@@ -457,6 +728,43 @@
       ],
       "hint": "state has a subcommand that downloads it.",
       "why": "Do this before any state surgery. Keep the file private."
+    },
+    {
+      "id": "refresh",
+      "task": "Show only the difference between the state and the real world, without changing anything.",
+      "answers": [
+        "terraform plan -refresh-only"
+      ],
+      "hint": "A plan option with refresh in its name.",
+      "why": "Use it to look at drift before you decide what is right."
+    },
+    {
+      "id": "fmtcheck",
+      "task": "In CI, fail if any file in any folder is not formatted.",
+      "answers": [
+        "terraform fmt -check -recursive",
+        "terraform fmt -recursive -check"
+      ],
+      "hint": "fmt with two options.",
+      "why": "-check changes nothing and returns a non-zero exit code."
+    },
+    {
+      "id": "initup",
+      "task": "Look for newer provider versions that your constraints allow, and update the lock file.",
+      "answers": [
+        "terraform init -upgrade"
+      ],
+      "hint": "init with one option",
+      "why": "Without it, init keeps the locked versions."
+    },
+    {
+      "id": "tflogin",
+      "task": "Sign in to HCP Terraform from the command line.",
+      "answers": [
+        "terraform login"
+      ],
+      "hint": "One word after terraform",
+      "why": "It stores a token for your user on this computer. In pipelines use a team token from a secret store."
     }
   ],
   "interview": [
@@ -491,6 +799,24 @@
       "answer": "count uses positions, so removing the first item shifts all the others and causes changes or replacements. for_each uses keys, so each item keeps its identity. I use count only to switch one resource on or off."
     },
     {
+      "id": "i_check",
+      "level": "INTERMEDIATE",
+      "question": "Compare validation, precondition, postcondition and check.",
+      "answer": "validation tests one input early and can explain the mistake to the user. A precondition tests assumptions before a resource is created, and a postcondition tests the result: both stop the run. A check block runs at the end and only warns, so it suits health checks."
+    },
+    {
+      "id": "i_ws",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between a CLI workspace and an HCP Terraform workspace?",
+      "answer": "A CLI workspace is another state for the same configuration and folder, with the same credentials. An HCP workspace is a full unit with its own state, variables, permissions, run history and often its own repository folder. For production and test I want that separation, so I do not rely on CLI workspaces."
+    },
+    {
+      "id": "lockfile",
+      "level": "INTERMEDIATE",
+      "question": "What is .terraform.lock.hcl, and do you commit it?",
+      "answer": "It stores the exact provider versions and their checksums. Yes, I commit it, so that everybody and the pipeline use the same providers. I upgrade on purpose with init -upgrade and review the change. It does not lock modules, so I give those an exact version."
+    },
+    {
       "id": "i4",
       "level": "ADVANCED",
       "question": "How would you split state for a large platform?",
@@ -519,6 +845,18 @@
       "level": "ADVANCED",
       "question": "Two pipelines ran at the same time. What happens?",
       "answer": "With a backend that supports locking, the second run waits or fails to get the lock. I do not use force-unlock unless I have checked that no run is active, because two writers can damage the state. I also set the pipeline to run one job at a time for each state."
+    },
+    {
+      "id": "i_sens",
+      "level": "ADVANCED",
+      "question": "Does sensitive = true protect a secret?",
+      "answer": "Only on the screen. The value is still plain text in the state. I prefer that Terraform never sees the secret: the app reads it from Key Vault with a managed identity. If Terraform must set it, I use an ephemeral value with a write-only argument. In any case I encrypt the state and limit who can read it."
+    },
+    {
+      "id": "remotestate",
+      "level": "ADVANCED",
+      "question": "How do you share values between two Terraform projects?",
+      "answer": "The simple way is terraform_remote_state, but the reader needs access to the whole state, with its secrets. In HCP Terraform I prefer tfe_outputs. Often the best way is to publish the value, for example in DNS or a parameter store, and let others read it there. That also works for tools other than Terraform."
     }
   ],
   "quiz": [
@@ -631,6 +969,60 @@
       "correct": 0,
       "why": "With CLI workspaces the active one is easy to miss, and the same credentials often work for both. Separate roots and identities make that mistake impossible.",
       "checks": "Designing so that mistakes are hard."
+    },
+    {
+      "id": "tfq_wo",
+      "subject": "HCP_TERRAFORM",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "STATE_AND_RECOVERY",
+      "title": "The password is marked sensitive",
+      "scenario": "A review says that the database password is safe, because the variable has sensitive = true. The state is in a storage account that 30 people can read.",
+      "options": [
+        "All 30 can read it in the state; use a write-only argument or a vault, and limit access",
+        "It is safe, because Terraform encrypts sensitive values",
+        "It is safe after terraform fmt",
+        "Only the plan file has the password"
+      ],
+      "correct": 0,
+      "why": "sensitive only hides the value in the output. The state has it in plain text. Ephemeral values and write-only arguments keep it out of the state.",
+      "checks": "Knowing what sensitive does not do."
+    },
+    {
+      "id": "tfq_cbd",
+      "subject": "AZURE_TERRAFORM",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "A short outage at each change",
+      "scenario": "Changing one setting replaces the public IP address resource. Users see an outage of two minutes each time.",
+      "options": [
+        "Use create_before_destroy and a name that can exist twice",
+        "Add depends_on to every resource",
+        "Run terraform apply twice",
+        "Use ignore_changes = all"
+      ],
+      "correct": 0,
+      "why": "By default, a replacement destroys first. With create_before_destroy the new one exists before the old one goes. Both must be able to live at the same time, so the name must differ.",
+      "checks": "Lifecycle rules in practice."
+    },
+    {
+      "id": "tfq_lockfile",
+      "subject": "HCP_TERRAFORM",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "STATE_AND_RECOVERY",
+      "title": "It works on my machine",
+      "scenario": "Your plan is clean, but the pipeline uses a newer provider and wants to change ten resources. What is missing?",
+      "options": [
+        "The lock file is not committed",
+        "The state is not encrypted",
+        "The variable file has the wrong name",
+        "A depends_on is missing"
+      ],
+      "correct": 0,
+      "why": "Without the lock file each fresh init takes the newest allowed version.",
+      "checks": "Commit .terraform.lock.hcl. Use init -lockfile=readonly in the pipeline."
     }
   ],
   "resources": [

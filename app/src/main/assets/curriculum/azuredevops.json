@@ -1,0 +1,996 @@
+{
+  "id": "azuredevops",
+  "order": 2,
+  "title": "Azure DevOps",
+  "tagline": "Boards, Repos, Pipelines and Artifacts",
+  "subjects": [
+    "AZURE_DEVOPS"
+  ],
+  "lessons": [
+    {
+      "id": "services",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "The five services and how they connect",
+      "sections": [
+        {
+          "heading": "One product, five tools",
+          "body": "Azure Boards plans the work. Azure Repos stores the code. Azure Pipelines builds, tests and deploys. Azure Test Plans manages manual and exploratory tests. Azure Artifacts stores packages. You can use one of them alone: many teams keep code on GitHub and use only Pipelines."
+        },
+        {
+          "heading": "Organization, project, team",
+          "body": "An organization holds projects, and it is where users, billing and parallel jobs are managed. A project holds boards, repositories, pipelines and feeds. Inside a project, teams have their own backlog and board. Start with few projects: sharing between projects is possible but costs effort."
+        },
+        {
+          "heading": "The thread through everything",
+          "body": "A work item links to a branch, the branch to a pull request, the pull request to a build, and the build to a deployment. Later you can start from a production release and find out why a line was changed. Write AB#123 in a commit or pull request on GitHub to make the same link."
+        },
+        {
+          "heading": "Names that confuse people",
+          "body": "Azure DevOps is not Azure. It is a separate service with its own permissions, and it can deploy to AWS or to your own servers. Azure DevOps Services is the cloud version. Azure DevOps Server, formerly TFS, is the version you install yourself. Azure Monitor and Azure DevTest Labs are Azure services, not part of Azure DevOps."
+        },
+        {
+          "heading": "Azure DevOps or GitHub?",
+          "body": "Both belong to Microsoft. GitHub is stronger for open source and has the larger community. Azure DevOps is strong in work tracking, test management and deployment approvals in large companies. Many companies use both, so learn the ideas, not only the buttons."
+        }
+      ],
+      "takeaways": [
+        "Boards, Repos, Pipelines, Test Plans, Artifacts",
+        "Organization, then project, then team",
+        "Links from work item to release give you an audit trail",
+        "Azure DevOps permissions are separate from Azure RBAC"
+      ]
+    },
+    {
+      "id": "boards",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 8,
+      "title": "Boards: plan work that people can follow",
+      "sections": [
+        {
+          "heading": "Work items",
+          "body": "Large goals are epics. They split into features, then user stories, then tasks. The exact names depend on the process: Basic, Agile, Scrum or CMMI. Choose the simplest process that fits, because changing it later is work."
+        },
+        {
+          "heading": "Backlog, board and sprint",
+          "body": "The backlog is the ordered list of what comes next. The board shows the state of each item today. A sprint is a fixed period, often two weeks, with a goal. Work in progress limits on the board show where work is stuck."
+        },
+        {
+          "heading": "Write a story that can be finished",
+          "body": "Say who needs it, what they need and why, then list acceptance criteria that can be tested. \"Improve login\" cannot be finished. \"A locked user sees how long to wait, and support can unlock them\" can."
+        },
+        {
+          "heading": "Queries",
+          "body": "A query finds items by fields, for example all active bugs with severity 1 that nobody has touched in seven days. Pin the result to a dashboard. That is how a team notices forgotten work.",
+          "code": "SELECT [System.Id], [System.Title]\nFROM WorkItems\nWHERE [System.WorkItemType] = 'Bug'\n  AND [System.State] = 'Active'\n  AND [System.ChangedDate] < @Today - 7"
+        }
+      ],
+      "takeaways": [
+        "Epic, feature, story, task",
+        "Limit work in progress to see what is stuck",
+        "Acceptance criteria must be testable",
+        "Save queries and put them on a dashboard"
+      ]
+    },
+    {
+      "id": "repos",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "Repos and branch policies",
+      "sections": [
+        {
+          "heading": "Protect main with policies",
+          "body": "Without a policy, anyone with write access can push to main. Once a required policy is set on a branch, changes must come through a pull request, and the branch cannot be deleted."
+        },
+        {
+          "heading": "The policies worth having",
+          "body": "Require at least one or two reviewers, and do not count the author. Reset votes when new changes are pushed. Require linked work items. Require all comments to be resolved. Add build validation, so the pipeline must pass on the merged result."
+        },
+        {
+          "heading": "Expiry of a build",
+          "body": "Build validation can expire: immediately when main changes, or after some hours. \"Immediately\" is the safest and slowest. On a busy repository, 12 hours is a common middle way."
+        },
+        {
+          "heading": "Right reviewers automatically",
+          "body": "Add a required reviewer group for certain paths. Changes under /infra/ then need the platform team, while a text fix does not wait for them."
+        },
+        {
+          "heading": "PR validation is not written in YAML here",
+          "body": "For Azure Repos, a pull request build comes from the branch policy. The pr: section of the YAML file works only for GitHub and Bitbucket Cloud. This surprises almost everyone once."
+        }
+      ],
+      "takeaways": [
+        "A required policy forces pull requests",
+        "Reset votes when the code changes",
+        "Path-based reviewers keep reviews fast",
+        "For Azure Repos, pr: in YAML does nothing; use build validation"
+      ]
+    },
+    {
+      "id": "pipeline",
+      "level": "BASIC",
+      "module": "Pipelines",
+      "minutes": 11,
+      "title": "Your first YAML pipeline",
+      "sections": [
+        {
+          "heading": "Stages, jobs, steps",
+          "body": "A pipeline has stages, such as build and deploy. A stage has jobs. A job runs on one agent. A job has steps, which run in order. Jobs run in parallel if agents are free, and stages run one after another unless you say otherwise.",
+          "code": "trigger:\n  branches: { include: [main] }\n  paths: { exclude: [docs/*] }\n\npool:\n  vmImage: ubuntu-24.04\n\nstages:\n- stage: Build\n  jobs:\n  - job: app\n    steps:\n    - script: |\n        npm ci\n        npm test\n        npm run build\n      displayName: Build and test\n    - publish: dist\n      artifact: web"
+        },
+        {
+          "heading": "Every job starts clean",
+          "body": "With Microsoft-hosted agents, each job gets a new virtual machine that is thrown away afterwards. A file made in one job is not there in the next. Publish it as an artifact and download it where you need it."
+        },
+        {
+          "heading": "Pin the image",
+          "body": "ubuntu-latest moves to a new version over time, and then a tool you rely on may disappear. Name the version, such as ubuntu-24.04, and plan the upgrade. Ubuntu 22.04 is deprecated and planned for removal in April 2027."
+        },
+        {
+          "heading": "Tasks and scripts",
+          "body": "A task is a ready step such as AzureCLI@2. The number is its major version, and it protects you from breaking changes. Prefer plain scripts for build logic: you can run them on your laptop too."
+        },
+        {
+          "heading": "Free limits",
+          "body": "After you enable the free tier, a private project gets one Microsoft-hosted job at a time, 60 minutes for each run and 1,800 minutes a month. One self-hosted job is also free, with no time limit. New organizations may have to ask for the hosted free tier."
+        }
+      ],
+      "takeaways": [
+        "Stage, job, step",
+        "Jobs do not share files; use artifacts",
+        "Pin the agent image",
+        "Keep build logic in scripts that run anywhere"
+      ]
+    },
+    {
+      "id": "start",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 11,
+      "title": "Start from zero: organization, people and price",
+      "sections": [
+        {
+          "heading": "1. Create an organization and a project",
+          "body": "Sign in at dev.azure.com, create an organization, then a private project. Choose Git and a process (Basic is the easiest). Public projects are being retired: from 2027 they become private, so use GitHub for open source."
+        },
+        {
+          "heading": "2. Bring the code",
+          "body": "Import an existing Git repository, or push a local one. You can also leave the code on GitHub and connect it to Pipelines.",
+          "code": "git remote add origin https://dev.azure.com/ORG/PROJECT/_git/shop\ngit push -u origin main"
+        },
+        {
+          "heading": "3. Build, plan, test",
+          "body": "Create a pipeline from a YAML file. Create work items for the next two weeks. Add test cases if people test by hand. You do not need all five services on the first day."
+        },
+        {
+          "heading": "Access level and permission are different",
+          "body": "The access level decides which features you may use, and it is what you pay for. The security group decides what you may do in a project. A person with the right group and the wrong level still does not see a feature."
+        },
+        {
+          "heading": "The levels",
+          "body": "Stakeholder is free for any number of people: they see work items and dashboards, and can change work items in a limited way. Basic opens almost everything, and the first five users are free. Basic + Test Plans adds test management. A Visual Studio subscription or a GitHub Enterprise licence already includes access."
+        },
+        {
+          "heading": "Cloud or your own server",
+          "body": "Azure DevOps Services is run by Microsoft, updated all the time, and has a 99.9% promise. Azure DevOps Server runs in your own data centre, for strict rules about where data is. You then install, patch and back it up yourself."
+        },
+        {
+          "heading": "It is not only for Azure",
+          "body": "A service connection can also lead to AWS or Google Cloud. On Google Cloud, pipelines can deploy to Kubernetes Engine or Cloud Run. Older guides use the key file of a service account. Prefer workload identity federation where you can, so that there is no key to steal."
+        }
+      ],
+      "takeaways": [
+        "Access level = features you pay for. Security group = what you may do.",
+        "Managers who only follow progress can be free stakeholders.",
+        "Server means: you do the patching."
+      ]
+    },
+    {
+      "id": "variables",
+      "level": "INTERMEDIATE",
+      "module": "Pipelines",
+      "minutes": 11,
+      "title": "Variables, conditions and the three syntaxes",
+      "sections": [
+        {
+          "heading": "Three ways to write a variable",
+          "body": "${{ variables.x }} is filled in when the file is read, before anything runs. $(x) is filled in just before a task runs. $[ variables.x ] is calculated at run time and is used for conditions and variable values. Most strange pipeline bugs come from using the wrong one.",
+          "code": "variables:\n  env: test\n\nsteps:\n- ${{ if eq(variables['Build.SourceBranch'], 'refs/heads/main') }}:\n  - script: echo \"only added for main\"\n- script: echo \"deploying to $(env)\"\n  condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))"
+        },
+        {
+          "heading": "Your condition replaces the default",
+          "body": "By default a step runs only if earlier ones succeeded. If you write your own condition, that rule is gone. Start with and(succeeded(), ...) or your deploy can run after failed tests."
+        },
+        {
+          "heading": "Pass a value to later steps and jobs",
+          "body": "A script sets a variable by printing a special line. In the same job, read it with $(tag). In another job you need isOutput=true, a step name and a dependency.",
+          "code": "jobs:\n- job: A\n  steps:\n  - bash: echo \"##vso[task.setvariable variable=tag;isOutput=true]1.4.0\"\n    name: ver\n- job: B\n  dependsOn: A\n  variables:\n    tag: $[ dependencies.A.outputs['ver.tag'] ]\n  steps:\n  - bash: echo \"$(tag)\""
+        },
+        {
+          "heading": "Secrets",
+          "body": "Put secrets in a variable group linked to Azure Key Vault, not in YAML. Secret variables are not given to scripts automatically: pass them through env:. Logs hide the exact value, but not a changed form such as base64.",
+          "code": "- bash: ./deploy.sh\n  env:\n    DB_PASSWORD: $(db-password)"
+        }
+      ],
+      "takeaways": [
+        "${{ }} at compile time, $( ) before a task, $[ ] at run time",
+        "A custom condition removes succeeded()",
+        "Use isOutput=true to cross jobs",
+        "Pass secrets with env:, never as arguments"
+      ]
+    },
+    {
+      "id": "deploy",
+      "level": "INTERMEDIATE",
+      "module": "Pipelines",
+      "minutes": 11,
+      "title": "Environments, approvals and deployment jobs",
+      "sections": [
+        {
+          "heading": "Build once, deploy many times",
+          "body": "Build one artifact and move that same artifact through test and production. If you build again for production, you deploy something nobody tested."
+        },
+        {
+          "heading": "Environments",
+          "body": "An environment is a named target, such as prod. It keeps the history of what was deployed, and it holds the checks: approvals, business hours, a required branch, or an exclusive lock so that two releases cannot run together.",
+          "code": "- stage: Prod\n  dependsOn: Test\n  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))\n  jobs:\n  - deployment: web\n    environment: prod\n    strategy:\n      runOnce:\n        deploy:\n          steps:\n          - download: current\n            artifact: web\n          - script: ./deploy.sh prod\n        on:\n          failure:\n            steps:\n            - script: ./rollback.sh prod"
+        },
+        {
+          "heading": "The approval lives outside the YAML",
+          "body": "Approvals are set on the environment by its administrators. If they were in the YAML file, a developer could remove the approval in the same pull request that needs it."
+        },
+        {
+          "heading": "runOnce, rolling, canary",
+          "body": "runOnce deploys one time. rolling updates virtual machines in groups. canary sends the change to a small part first, and is meant for Kubernetes environments. For App Service, use slots and a swap."
+        },
+        {
+          "heading": "A deployment job does not check out code",
+          "body": "A normal job checks out the repository. A deployment job does not, but it downloads the artifacts of the run. Add checkout: self if you need scripts from the repository."
+        }
+      ],
+      "takeaways": [
+        "Build once and promote the same artifact",
+        "Checks belong to the environment, not to the YAML",
+        "Use an exclusive lock for production",
+        "Deployment jobs need checkout: self for repository files"
+      ]
+    },
+    {
+      "id": "artifacts",
+      "level": "INTERMEDIATE",
+      "module": "Pipelines",
+      "minutes": 9,
+      "title": "Artifacts, feeds and Test Plans",
+      "sections": [
+        {
+          "heading": "Two things called artifact",
+          "body": "A pipeline artifact is the output of a run, such as a zip file. Azure Artifacts is a package service for NuGet, npm, Maven, Python, Cargo and universal packages. Interviewers like to hear you separate them."
+        },
+        {
+          "heading": "Feeds and upstream sources",
+          "body": "A feed holds your packages. With an upstream source it also fetches public packages and keeps a copy. Your build then still works if the public package is deleted, and there is one place to control what comes in."
+        },
+        {
+          "heading": "Dependency confusion",
+          "body": "If your internal package is called shop-utils, an attacker can publish a public shop-utils with a higher version. Use one feed as the only source in your configuration. Azure Artifacts blocks new public versions of a package name that already exists in the feed, unless you allow them."
+        },
+        {
+          "heading": "Views",
+          "body": "A feed has views such as @prerelease and @release. Promote a package to @release after testing. Consumers that use the release view never see unfinished versions. Retention removes old versions, but promoted ones stay."
+        },
+        {
+          "heading": "Testing",
+          "body": "Publish automated results with PublishTestResults@2 and condition: succeededOrFailed(), otherwise you get no report exactly when tests fail. Test Plans adds manual test cases and exploratory testing, linked to stories. It needs a paid licence."
+        }
+      ],
+      "takeaways": [
+        "Pipeline artifact: output of a run. Azure Artifacts: package feeds",
+        "Upstream sources protect you when a public package disappears",
+        "One feed as the only source stops dependency confusion",
+        "Publish test results even when tests fail"
+      ]
+    },
+    {
+      "id": "collab",
+      "level": "INTERMEDIATE",
+      "module": "Foundations",
+      "minutes": 11,
+      "title": "Dashboards, wiki, service hooks and team numbers",
+      "sections": [
+        {
+          "heading": "Dashboards",
+          "body": "Widgets show builds, test results, queries and open pull requests. Make one dashboard for one question: \"can we release today?\" is better than thirty colourful charts."
+        },
+        {
+          "heading": "Velocity and burndown",
+          "body": "Velocity is how much work the team finished in past sprints. Use it to plan the next sprint, never to compare two teams. A burndown shows the work that is left: a flat line for three days is a reason to talk today and not at the end."
+        },
+        {
+          "heading": "Scrum or Kanban",
+          "body": "Scrum works in sprints with a goal, a daily meeting and a review. Kanban has no sprints: work flows over a board with a limit for each column. Operations teams often like Kanban, because their work cannot be planned for two weeks. Many teams mix both."
+        },
+        {
+          "heading": "Wiki",
+          "body": "Write runbooks and decisions next to the code. A project wiki is quick to start. A wiki published from a repository gets reviews by pull request like code."
+        },
+        {
+          "heading": "Notifications and service hooks",
+          "body": "A notification tells a person. A service hook tells another system when something happens: a build failed, code was pushed, a work item changed. Use it to post in Teams or Slack, or to call your own web address. Protect that address, because anyone who knows it could call it."
+        },
+        {
+          "heading": "Traceability",
+          "body": "Links between work item, commit, pull request, build and deployment answer two hard questions: which change caused this incident, and which finished stories have no test. Auditors like it, and so will you at 3 in the morning."
+        },
+        {
+          "heading": "Analytics and AI assistants",
+          "body": "Analytics views feed Power BI when dashboards are not enough. There is also an Azure DevOps MCP Server, so that an AI assistant can answer \"which pull requests have been open for five days?\" It acts with your rights, so give it only what it needs."
+        }
+      ],
+      "takeaways": [
+        "Velocity is for planning, not for comparing teams.",
+        "Service hooks connect events to other systems.",
+        "Links make an incident much faster to understand."
+      ]
+    },
+    {
+      "id": "testplans",
+      "level": "INTERMEDIATE",
+      "module": "Pipelines",
+      "minutes": 9,
+      "title": "Test Plans, and Git or TFVC",
+      "sections": [
+        {
+          "heading": "Plan, suite, case",
+          "body": "A test case has steps and expected results. A suite groups cases. A plan says what is tested for one release. A requirement-based suite collects all cases of one story, and a query-based suite fills itself, for example with all cases of priority 1."
+        },
+        {
+          "heading": "Shared steps and parameters",
+          "body": "Write \"sign in\" once as shared steps and use it in fifty cases. Parameters run the same case with different data. Without this, a changed login page means fifty edits."
+        },
+        {
+          "heading": "Exploratory testing",
+          "body": "A tester uses the app without a script and looks for surprises. The browser extension records screenshots and steps, so a bug report arrives complete. Machines check what you expect, people find what you did not."
+        },
+        {
+          "heading": "From requirement to result",
+          "body": "Link each test to its story. Then a report shows which requirements passed, failed or have no test. This is often a must in medicine, finance and cars."
+        },
+        {
+          "heading": "TFVC",
+          "body": "Team Foundation Version Control is the old central system. The server keeps the whole history, developers have one version of each file, and branches are folders on the server. Git is the default for new projects. In interviews, the usual question is how you would move: clean up, move the last part of the history, keep the old server to read, and teach the team first."
+        }
+      ],
+      "takeaways": [
+        "Shared steps save you from fifty edits.",
+        "Link tests to stories to see what is not tested.",
+        "Git is distributed, TFVC is central."
+      ]
+    },
+    {
+      "id": "identity",
+      "level": "ADVANCED",
+      "module": "Secure and scale",
+      "minutes": 11,
+      "title": "Service connections without secrets",
+      "sections": [
+        {
+          "heading": "What a service connection is",
+          "body": "It stores how a pipeline signs in to Azure, a registry or a cluster. Whoever can use the connection has its rights. So a connection with Owner on the subscription turns every pipeline author into an owner."
+        },
+        {
+          "heading": "Workload identity federation",
+          "body": "The old way stores a client secret that expires, often at a bad moment. With federation there is no secret. The pipeline gets a short-lived token, and Microsoft Entra ID trusts it because the issuer and subject match what you configured.",
+          "code": "- task: AzureCLI@2\n  inputs:\n    azureSubscription: sc-shop-prod\n    scriptType: bash\n    scriptLocation: inlineScript\n    inlineScript: az group list -o table"
+        },
+        {
+          "heading": "Lock the connection down",
+          "body": "Give it a role only on the resource group it deploys to. Use one connection per environment. Do not tick \"Grant access permission to all pipelines\". Add an approval and a branch check to the production connection itself, so no new pipeline can go around your stages."
+        },
+        {
+          "heading": "Changes to know about",
+          "body": "Federated connections are moving from the Azure DevOps issuer to the Microsoft Entra issuer. The old issuer retires on 1 July 2027, and affected connections show an Update action. Global personal access tokens, which worked in every organization, are due to stop on 27 January 2027."
+        },
+        {
+          "heading": "Tokens of people",
+          "body": "A personal access token acts as you. If a script needs one, give it the smallest scope and a short life. For automation, a service principal or managed identity is better, because it does not stop when a person leaves."
+        }
+      ],
+      "takeaways": [
+        "Federation: no secret to store, leak or renew",
+        "One connection per environment, smallest scope",
+        "Put checks on the production connection",
+        "Do not run automation with a person's token"
+      ]
+    },
+    {
+      "id": "templates",
+      "level": "ADVANCED",
+      "module": "Secure and scale",
+      "minutes": 12,
+      "title": "Templates, self-hosted agents and scale",
+      "sections": [
+        {
+          "heading": "Stop copying YAML",
+          "body": "When 60 repositories each have their own 200 lines, a security fix takes weeks. Put the common stages in a template repository and pass parameters. Pin it with a tag, so a change does not break everyone at once.",
+          "code": "resources:\n  repositories:\n  - repository: shared\n    type: git\n    name: platform/pipeline-templates\n    ref: refs/tags/v3.2.0\n\nextends:\n  template: service.yml@shared\n  parameters:\n    language: node\n    deployTo: [test, prod]"
+        },
+        {
+          "heading": "extends is a guard rail",
+          "body": "include adds steps to a pipeline. extends gives the template control of the whole pipeline, and the team only fills in what the template allows. A required template check on an environment refuses any pipeline that does not extend it."
+        },
+        {
+          "heading": "Typed parameters",
+          "body": "Give parameters a type and a list of allowed values. Wrong input then fails before anything runs.",
+          "code": "parameters:\n- name: deployTo\n  type: object\n  default: [test]\n- name: language\n  type: string\n  values: [node, python, dotnet]"
+        },
+        {
+          "heading": "When to host your own agents",
+          "body": "Use them to reach a private network, for special hardware or for large caches. Then you own patching and cleaning. A normal self-hosted agent keeps files between jobs, so one bad build can affect the next. Scale set agents or containers that are used once avoid that."
+        },
+        {
+          "heading": "Make it faster",
+          "body": "Cache dependencies by the hash of the lock file. Run tests in parallel jobs. Skip builds for documentation with path filters. Cancel old pull request runs (autoCancel, on by default for GitHub). Look at queue time too: if jobs wait, you need more parallel jobs, not faster scripts."
+        }
+      ],
+      "takeaways": [
+        "Keep shared stages in a versioned template repository",
+        "extends plus a required template check enforces standards",
+        "Self-hosted agents: use them once, then throw them away",
+        "Measure queue time and run time separately"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "yaml-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 35,
+      "title": "Build, test and deploy with an approval",
+      "goal": "Create a two-stage pipeline where production waits for you.",
+      "needs": "A free Azure DevOps organization with one project, and a free parallel job (hosted or self-hosted).",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Create a repository in Azure Repos and clone it. Replace the three words in capitals.",
+          "command": "git clone https://dev.azure.com/ORG/PROJECT/_git/REPO\ncd REPO"
+        },
+        {
+          "text": "Add a small program with a test, and a pipeline.",
+          "command": "cat > app.sh <<'EOF'\n#!/usr/bin/env bash\necho \"hello ${1:-world}\"\nEOF\ncat > test.sh <<'EOF'\n#!/usr/bin/env bash\nset -e\n[ \"$(bash app.sh devops)\" = \"hello devops\" ]\necho \"test passed\"\nEOF\ncat > azure-pipelines.yml <<'EOF'\ntrigger: [main]\npool:\n  vmImage: ubuntu-24.04\nstages:\n- stage: Build\n  jobs:\n  - job: app\n    steps:\n    - script: bash test.sh\n      displayName: Test\n    - publish: $(Build.SourcesDirectory)/app.sh\n      artifact: app\n- stage: Prod\n  dependsOn: Build\n  condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))\n  jobs:\n  - deployment: release\n    environment: prod\n    strategy:\n      runOnce:\n        deploy:\n          steps:\n          - script: bash $(Pipeline.Workspace)/app/app.sh production\nEOF\nbash test.sh",
+          "expect": "test passed"
+        },
+        {
+          "text": "Push it. Then open Pipelines, choose New pipeline, Azure Repos Git, your repository, and Run.",
+          "command": "git add .\ngit commit -m \"feat: add pipeline\"\ngit push",
+          "expect": "Both stages are green. Prod prints hello production. The first run may ask you to permit the environment."
+        },
+        {
+          "text": "Open Pipelines, Environments, prod, Approvals and checks. Add an approval with your own name.",
+          "expect": "The environment shows one check."
+        },
+        {
+          "text": "Change the text in app.sh and test.sh, and push again.",
+          "expect": "Build runs, then Prod waits for your approval. Approve it."
+        },
+        {
+          "text": "Break the test on purpose and push.",
+          "expect": "Build fails and Prod is skipped, because the condition starts with succeeded()."
+        }
+      ],
+      "challenge": "Add a Test stage between Build and Prod that uses a second environment without an approval."
+    },
+    {
+      "id": "policy-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 20,
+      "title": "Protect main and validate pull requests",
+      "goal": "See how branch policies stop a bad change.",
+      "needs": "The repository from the lab \"Build, test and deploy with an approval\".",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Open Repos, Branches, the menu beside main, Branch policies. Require one reviewer, and allow requestors to approve their own changes only because you are alone in this lab.",
+          "expect": "A direct push to main is now refused."
+        },
+        {
+          "text": "Try a direct push.",
+          "command": "git commit --allow-empty -m \"try main\"\ngit push",
+          "expect": "The push is rejected with TF402455: pushes to this branch are not permitted; you must use a pull request."
+        },
+        {
+          "text": "Add Build Validation with your pipeline, set to required.",
+          "expect": "The policy is in the list."
+        },
+        {
+          "text": "Move your commit to a branch with a broken test, and push it.",
+          "command": "git switch -c feat/broken\nsed -i \"s/hello devops/hello nobody/\" test.sh\ngit commit -am \"test: break it\"\ngit push -u origin feat/broken"
+        },
+        {
+          "text": "Open a pull request from feat/broken to main.",
+          "expect": "The build runs without any pr: section in the YAML. It fails, and the Complete button is blocked."
+        },
+        {
+          "text": "Repair the test and push again.",
+          "command": "sed -i \"s/hello nobody/hello devops/\" test.sh\ngit commit -am \"test: repair\"\ngit push",
+          "expect": "The check turns green and you can complete the pull request."
+        }
+      ],
+      "challenge": "Add a required reviewer that applies only to changes in /infra/*."
+    },
+    {
+      "id": "template-lab",
+      "level": "ADVANCED",
+      "minutes": 30,
+      "title": "Turn a pipeline into a shared template",
+      "goal": "Move common stages to a template with typed parameters.",
+      "needs": "The repository from the lab \"Build, test and deploy with an approval\".",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Write the template.",
+          "command": "mkdir -p templates\ncat > templates/service.yml <<'EOF'\nparameters:\n- name: testCommand\n  type: string\n- name: environments\n  type: object\n  default: [test]\nstages:\n- stage: Build\n  jobs:\n  - job: app\n    steps:\n    - script: ${{ parameters.testCommand }}\n    - publish: $(Build.SourcesDirectory)/app.sh\n      artifact: app\n- ${{ each env in parameters.environments }}:\n  - stage: Deploy_${{ env }}\n    jobs:\n    - deployment: release\n      environment: ${{ env }}\n      strategy:\n        runOnce:\n          deploy:\n            steps:\n            - script: bash $(Pipeline.Workspace)/app/app.sh ${{ env }}\nEOF"
+        },
+        {
+          "text": "Make the pipeline use it.",
+          "command": "cat > azure-pipelines.yml <<'EOF'\ntrigger: [main]\npool:\n  vmImage: ubuntu-24.04\nextends:\n  template: templates/service.yml\n  parameters:\n    testCommand: bash test.sh\n    environments: [test, prod]\nEOF"
+        },
+        {
+          "text": "Push on a branch. In the pipeline editor for that branch, use the menu and choose Download full YAML.",
+          "command": "git switch -c feat/template\ngit add .\ngit commit -m \"refactor: use a template\"\ngit push -u origin feat/template",
+          "expect": "The expanded file shows three stages: Build, Deploy_test and Deploy_prod."
+        },
+        {
+          "text": "Misspell a parameter name in azure-pipelines.yml and choose Validate.",
+          "expect": "An error about an unexpected parameter appears before any agent starts."
+        }
+      ],
+      "challenge": "Move the template to its own repository and use it with a tag in resources.repositories."
+    }
+  ],
+  "drills": [
+    {
+      "id": "login",
+      "task": "Set the default organization https://dev.azure.com/shop for the Azure DevOps CLI.",
+      "answers": [
+        "az devops configure --defaults organization=https://dev.azure.com/shop",
+        "az devops configure -d organization=https://dev.azure.com/shop"
+      ],
+      "hint": "az devops configure with --defaults.",
+      "why": "Later commands then need no --organization option."
+    },
+    {
+      "id": "run",
+      "task": "Run the pipeline named web on branch main.",
+      "answers": [
+        "az pipelines run --name web --branch main",
+        "az pipelines run --branch main --name web"
+      ],
+      "hint": "az pipelines run needs a name and a branch.",
+      "why": "Handy for starting a release from a script."
+    },
+    {
+      "id": "pr",
+      "task": "Create a pull request from the current branch to main with the title Fix login.",
+      "answers": [
+        "az repos pr create --target-branch main --title \"Fix login\"",
+        "az repos pr create --title \"Fix login\" --target-branch main",
+        "az repos pr create --target-branch main --title 'Fix login'",
+        "az repos pr create --title 'Fix login' --target-branch main"
+      ],
+      "hint": "az repos pr create.",
+      "why": "The source branch is found from the repository you are in."
+    },
+    {
+      "id": "setvar",
+      "task": "In a bash step, set the pipeline variable tag to 1.4.0 for later steps of the same job.",
+      "answers": [
+        "echo \"##vso[task.setvariable variable=tag]1.4.0\"",
+        "echo '##vso[task.setvariable variable=tag]1.4.0'"
+      ],
+      "hint": "Print a line that starts with ##vso and uses task.setvariable.",
+      "why": "Add ;isOutput=true when another job must read it."
+    },
+    {
+      "id": "compile",
+      "task": "Write the YAML expression that inserts the parameter env when the file is read.",
+      "answers": [
+        "${{ parameters.env }}",
+        "${{parameters.env}}"
+      ],
+      "hint": "Compile-time expressions use double braces after a dollar sign.",
+      "why": "Parameters only exist at compile time, so $(env) would not work."
+    },
+    {
+      "id": "cond",
+      "task": "Write the condition line that runs a step even if earlier steps failed, but not if the run was cancelled.",
+      "answers": [
+        "condition: succeededOrFailed()"
+      ],
+      "hint": "Not always(), which also runs after a cancel.",
+      "why": "Use it to publish test results."
+    },
+    {
+      "id": "checkout",
+      "task": "Write the step that makes a deployment job check out the repository.",
+      "answers": [
+        "- checkout: self",
+        "checkout: self"
+      ],
+      "hint": "The keyword is checkout.",
+      "why": "Deployment jobs do not check out code by default."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What are the services in Azure DevOps?",
+      "answer": "Boards for planning, Repos for Git, Pipelines for CI/CD, Test Plans for manual and exploratory tests, and Artifacts for package feeds. They are linked, so I can follow a change from the work item to the pull request, the build and the release. You can also use one alone, for example Pipelines with code on GitHub."
+    },
+    {
+      "id": "i2",
+      "level": "BASIC",
+      "question": "What is the difference between a stage, a job and a step?",
+      "answer": "A step is one script or task. A job is a group of steps on one agent. A stage is a group of jobs, such as build or production, and it is where approvals and dependencies usually apply. Hosted jobs start on a clean machine, so I pass files between them as artifacts."
+    },
+    {
+      "id": "server",
+      "level": "BASIC",
+      "question": "Azure DevOps Services or Azure DevOps Server?",
+      "answer": "Services is the cloud version: no servers to run and always current. Server is installed in your own data centre, for strict data rules, and then patching, scaling and backup are your job. I choose Services unless a rule forbids it."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "YAML or classic release pipelines?",
+      "answer": "YAML for new work. The definition is in the repository, so it is reviewed, versioned and branched with the code, and it can use templates. Classic release pipelines still exist in many companies. I would move them step by step: build first, then one environment after another, and recreate the gates as environment checks."
+    },
+    {
+      "id": "i4",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between ${{ }}, $( ) and $[ ]?",
+      "answer": "${{ }} is replaced when the YAML is compiled, so it can add or remove whole steps, but it cannot see values made during the run. $( ) is replaced just before a task runs. $[ ] is evaluated at run time and is used in conditions and variable definitions, for example to read an output of another job."
+    },
+    {
+      "id": "i5",
+      "level": "INTERMEDIATE",
+      "question": "How do you stop a deployment to production without approval?",
+      "answer": "The deployment job targets an environment called prod. On that environment I add an approval, a branch check for main and an exclusive lock. I put the same checks on the production service connection, because someone could write a new pipeline that uses the connection and not the environment. The checks live outside the YAML, so a pull request cannot remove them."
+    },
+    {
+      "id": "i8",
+      "level": "INTERMEDIATE",
+      "question": "Hosted or self-hosted agents?",
+      "answer": "Hosted first: clean machine for every job and no maintenance. I choose self-hosted for a private network, special tools, or large builds that need a cache. Then I make them short-lived with a scale set or containers, patch the image regularly, and keep separate pools for production."
+    },
+    {
+      "id": "i10",
+      "level": "INTERMEDIATE",
+      "question": "What is Azure Artifacts, and why use upstream sources?",
+      "answer": "It is a package feed service. With upstream sources, the feed also serves public packages and keeps a copy of what we used. Builds then do not break when a public package disappears, and one controlled source lowers the risk of dependency confusion."
+    },
+    {
+      "id": "access",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between an access level and a permission in Azure DevOps?",
+      "answer": "The access level, such as Stakeholder or Basic, decides which features a user can use, and it is linked to the licence. Permissions come from security groups, such as Contributors, and decide what the user may do. If somebody cannot see a feature, I check both."
+    },
+    {
+      "id": "hooks",
+      "level": "INTERMEDIATE",
+      "question": "How do you connect Azure DevOps with other tools?",
+      "answer": "Service connections let pipelines reach other systems. Service hooks send an event to another system, for example to a chat or a web address. For everything else there are extensions and the REST API. I give each connection its own identity with few rights."
+    },
+    {
+      "id": "i6",
+      "level": "ADVANCED",
+      "question": "How do you connect a pipeline to Azure securely?",
+      "answer": "With a service connection that uses workload identity federation. No secret is stored: Entra ID trusts a short-lived token from the pipeline. I create one connection for each environment, give it a role only on its resource group, do not open it to all pipelines, and add checks. Secrets of the app itself stay in Key Vault."
+    },
+    {
+      "id": "i7",
+      "level": "ADVANCED",
+      "question": "You have 80 repositories with copied pipelines. What do you do?",
+      "answer": "First I look for the common patterns. I build a small template repository with typed parameters, released with tags. Two or three teams try it first. Then others move with an extends template, and a required template check protects production. I measure adoption and lead time, and keep an escape hatch for teams that are really different."
+    },
+    {
+      "id": "i9",
+      "level": "ADVANCED",
+      "question": "A pipeline takes 40 minutes. How do you make it faster?",
+      "answer": "I measure first: queue time and the duration of each step. Waiting in the queue means too few parallel jobs. Then I cache dependencies by the lock file, split tests over parallel jobs, use path filters, build the image once, and remove steps that run twice. I also check whether slow end-to-end tests can run after the merge."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "adoq_condition",
+      "subject": "AZURE_DEVOPS",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Production was deployed after failed tests",
+      "scenario": "The tests failed, but the Prod stage still ran.",
+      "code": "- stage: Prod\n  dependsOn: Test\n  condition: eq(variables['Build.SourceBranch'], 'refs/heads/main')",
+      "options": [
+        "The custom condition replaced the default; use and(succeeded(), ...)",
+        "Stages never stop after a failure",
+        "The agent cached an old result",
+        "The trigger must list production"
+      ],
+      "correct": 0,
+      "why": "Without a condition, a stage runs only if the earlier one succeeded. Writing your own condition removes that rule, so you must include succeeded() yourself.",
+      "checks": "Knowing what a custom condition removes."
+    },
+    {
+      "id": "adoq_pr",
+      "subject": "AZURE_DEVOPS",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The pull request build never starts",
+      "scenario": "Code is in Azure Repos. The YAML has pr: [main], but no build runs for pull requests.",
+      "options": [
+        "Azure Repos ignores pr:; add build validation to the branch policy",
+        "The branch name needs refs/heads/",
+        "Pull request builds need a self-hosted agent",
+        "The YAML file must be on main first"
+      ],
+      "correct": 0,
+      "why": "The pr: trigger works for GitHub and Bitbucket Cloud. In Azure Repos, pull request validation is set as a build validation policy on the target branch.",
+      "checks": "A trap that shows real use of Azure Repos."
+    },
+    {
+      "id": "adoq_files",
+      "subject": "AZURE_DEVOPS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "dist folder not found",
+      "scenario": "Job Build creates dist. Job Deploy runs next on a hosted agent and cannot find it.",
+      "options": [
+        "Each job has a new machine; publish an artifact and download it",
+        "Add a sleep between the jobs",
+        "Use the same displayName in both jobs",
+        "Hosted agents cannot create folders"
+      ],
+      "correct": 0,
+      "why": "A hosted agent is thrown away after one job. Pass files as a pipeline artifact. This also makes sure you deploy exactly what you built.",
+      "checks": "Understanding of agents and artifacts."
+    },
+    {
+      "id": "adoq_runtime",
+      "subject": "AZURE_DEVOPS",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The tag is always empty",
+      "scenario": "Job A sets a variable with ##vso[task.setvariable variable=tag]. Job B prints $(tag), and it is empty.",
+      "options": [
+        "Set isOutput=true, name the step, and read it through dependencies in job B",
+        "Write the variable in capitals",
+        "Use ${{ variables.tag }} in job B",
+        "Add a variable group called tag"
+      ],
+      "correct": 0,
+      "why": "A normal variable exists only in its own job. An output variable can be read in another job that depends on it, with $[ dependencies.A.outputs['step.tag'] ]. Compile-time syntax cannot work, because the value does not exist yet.",
+      "checks": "Run time compared with compile time."
+    },
+    {
+      "id": "adoq_scope",
+      "subject": "AZURE_DEVOPS",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "One connection makes life easy",
+      "scenario": "One service connection has Owner on the subscription and is open to all pipelines. The team says only trusted developers can edit pipelines.",
+      "options": [
+        "Anyone who can edit a pipeline now has Owner; split it, narrow the scope and add checks",
+        "It is fine, because the secret is hidden",
+        "It is fine if the repository is private",
+        "Rename the connection so that nobody finds it"
+      ],
+      "correct": 0,
+      "why": "A pipeline acts with the rights of its connection. Use one connection per environment, scoped to a resource group, limited to chosen pipelines, with an approval for production.",
+      "checks": "Seeing a pipeline as a way to gain rights."
+    },
+    {
+      "id": "adoq_template",
+      "subject": "AZURE_DEVOPS",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "How to enforce a security scan",
+      "scenario": "The security team wants a scan in every pipeline that deploys to production, and nobody may remove it.",
+      "options": [
+        "An extends template, plus a required template check on the prod environment",
+        "A wiki page that describes the scan",
+        "A task group that teams can add",
+        "A daily email with missing scans"
+      ],
+      "correct": 0,
+      "why": "With extends, the template controls the structure. The required template check blocks every pipeline that does not use it, and the check is managed outside the repositories.",
+      "checks": "Guard rails instead of requests."
+    },
+    {
+      "id": "adoq_secret",
+      "subject": "AZURE_DEVOPS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The secret is empty in my script",
+      "scenario": "A variable group has the secret db-password. In a bash step, $DB_PASSWORD is empty.",
+      "options": [
+        "Secrets are not added to the environment automatically; map it with env:",
+        "The variable group must be public",
+        "Secrets only work on Windows agents",
+        "Echo the secret first to load it"
+      ],
+      "correct": 0,
+      "why": "Normal variables become environment variables, but secrets do not, so that tools cannot leak them by accident. Map it on purpose: env: DB_PASSWORD: $(db-password).",
+      "checks": "How secret variables behave."
+    },
+    {
+      "id": "adoq_stakeholder",
+      "subject": "AZURE_DEVOPS",
+      "type": "QUICK_QUIZ",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Forty managers want to look",
+      "scenario": "Forty managers want to read work items and see dashboards. What is the cheapest correct choice?",
+      "options": [
+        "Add them as free Stakeholders",
+        "Buy Basic for all of them",
+        "Share one account",
+        "Make the project public"
+      ],
+      "correct": 0,
+      "why": "Stakeholder access is free for any number of users and is made for this. Shared accounts remove every trace of who did what.",
+      "checks": "Access level fits the job. No shared accounts."
+    },
+    {
+      "id": "adoq_velocity",
+      "subject": "AZURE_DEVOPS",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The faster team",
+      "scenario": "Team A has a velocity of 60 and team B of 30. The manager wants to praise team A. What do you say?",
+      "options": [
+        "Points are estimated by each team, so the numbers cannot be compared",
+        "Team A is twice as fast",
+        "Team B needs more people",
+        "Velocity must be the same in all teams"
+      ],
+      "correct": 0,
+      "why": "Velocity helps one team to plan its own next sprint. As a target it only makes the estimates bigger.",
+      "checks": "Use velocity for planning. Compare results for users, not points."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "expired-sp",
+      "level": "INTERMEDIATE",
+      "title": "Every deployment fails on Monday morning",
+      "situation": "Nobody changed anything over the weekend. Since 08:00 all deployments to Azure fail, but builds are green.",
+      "steps": [
+        {
+          "text": "Read the first error, not the last one.",
+          "expect": "AADSTS7000222: The provided client secret keys for app are expired."
+        },
+        {
+          "text": "Find which connection the pipelines use.",
+          "command": "az devops service-endpoint list -o table",
+          "expect": "sc-shop-prod is used by 14 pipelines. Its type is service principal with a secret."
+        },
+        {
+          "text": "Check when the secret ended.",
+          "command": "az ad app credential list --id APP_ID --query \"[].endDateTime\"",
+          "expect": "It ended on Sunday at 23:59."
+        }
+      ],
+      "rootCause": "The service connection uses a client secret with a fixed end date, and nobody owned the renewal.",
+      "fix": "Convert the connection to workload identity federation with the conversion action on the connection. If a release cannot wait, renew the secret first and convert straight after.",
+      "prevention": "Use federation for all Azure connections, so there is no secret to expire. List the remaining secrets with their end dates and send an alert 30 days before.",
+      "interviewAnswer": "All deployments failed together while builds passed, so I looked at what they share: the service connection. The error said that the secret had expired. I changed it to workload identity federation, tested one pipeline, and then checked our other connections for the same risk."
+    },
+    {
+      "id": "wrong-build",
+      "level": "ADVANCED",
+      "title": "Production runs code that nobody tested",
+      "situation": "A bug is in production, but testers swear that it was not in the test environment. Both say version 2.8.",
+      "steps": [
+        {
+          "text": "Compare what really runs in both places.",
+          "expect": "Test reports commit 91ac2f. Production reports commit d03b77."
+        },
+        {
+          "text": "Read the pipeline.",
+          "expect": "The Test stage runs npm run build. The Prod stage runs npm run build again, from the branch."
+        },
+        {
+          "text": "Look at the times.",
+          "expect": "Approval for production came two days later. In between, a dependency released a new minor version, and package.json allowed it."
+        },
+        {
+          "text": "Check how packages are installed.",
+          "expect": "The pipeline uses npm install, not npm ci, so the lock file can change."
+        }
+      ],
+      "rootCause": "Each stage builds its own copy. Production was built later with other dependencies, so the tested files were never released.",
+      "fix": "Roll back to the last good artifact. Then build once in the first stage, publish the artifact, and deploy the same artifact in every environment.",
+      "prevention": "Use npm ci and commit the lock file. Show the commit and build number in the app. Refuse a build task in deployment stages through the shared template.",
+      "interviewAnswer": "The version label was the same, but the commit ids were different. Our pipeline built again for production. I changed it to build once and promote the artifact, and added the build number to the health page so that we can prove what is running."
+    },
+    {
+      "id": "queue",
+      "level": "INTERMEDIATE",
+      "title": "Pull requests wait an hour for a build",
+      "situation": "The code is on GitHub and builds run in Azure Pipelines. Developers complain that CI is slow. The last ten runs show a build time of six minutes.",
+      "steps": [
+        {
+          "text": "Separate waiting from working.",
+          "expect": "Queued for 52 minutes, running for 6 minutes."
+        },
+        {
+          "text": "See what uses the parallel jobs.",
+          "expect": "Organization settings, Parallel jobs: 2 of 2 in use. A nightly test suite started at 08:30 and runs for three hours."
+        },
+        {
+          "text": "Look at the pull request runs.",
+          "expect": "Every push starts a new run, and the old runs of the same pull request continue. The YAML has autoCancel: false."
+        }
+      ],
+      "rootCause": "There are too few parallel jobs for the morning, a long suite runs at the busiest time, and old runs are not cancelled.",
+      "fix": "Move the long suite to the night, set autoCancel back to true, and add path filters for documentation.",
+      "prevention": "Put queue time on a dashboard. Buy another parallel job when the queue stays long after the clean-up, and give long suites their own self-hosted pool.",
+      "interviewAnswer": "People said that the build was slow, but the numbers showed a queue problem. I moved a nightly suite, cancelled old runs, and the wait fell without buying anything. I then made queue time visible, so that we add capacity when the data asks for it."
+    },
+    {
+      "id": "leaked-pat",
+      "level": "ADVANCED",
+      "title": "A token was pushed to a public repository",
+      "situation": "A scanner reports an Azure DevOps personal access token in a public GitHub repository. It was pushed 40 minutes ago by a contractor.",
+      "steps": [
+        {
+          "text": "Act before you investigate: revoke the token.",
+          "expect": "The owner or an organization administrator revokes it. Calls with the token now fail with 401."
+        },
+        {
+          "text": "Find out what the token could do.",
+          "expect": "Full access, valid for one year, for the whole organization."
+        },
+        {
+          "text": "Check what it did.",
+          "expect": "Organization settings, Auditing: a clone of two repositories from an unknown address 25 minutes ago. No pipeline was changed."
+        },
+        {
+          "text": "Look for secrets in those repositories.",
+          "expect": "One has an old storage key in a configuration file."
+        }
+      ],
+      "rootCause": "A personal token with full scope and a long life was written into a script. The repositories also held another secret, so one leak could lead to the next.",
+      "fix": "Revoke the token, change the storage key, check the pipelines and service connections for changes, and inform the security team. Deleting the commit does not help: it was already copied.",
+      "prevention": "Restrict token scope and lifetime with organization policies, use service principals or managed identities for automation, and turn on secret scanning with push protection.",
+      "interviewAnswer": "I treated it as stolen from the first minute: revoke first, then investigate. The audit log showed two cloned repositories, so I also changed a key that was in one of them. Afterwards we limited token lifetime and moved the script to a managed identity."
+    }
+  ],
+  "resources": [
+    {
+      "title": "YAML schema reference",
+      "url": "https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/?view=azure-pipelines",
+      "note": "Look up every keyword of a pipeline file."
+    },
+    {
+      "title": "Azure DevOps Labs",
+      "url": "https://www.azuredevopslabs.com/",
+      "note": "Free guided labs from Microsoft."
+    },
+    {
+      "title": "AZ-400 study guide",
+      "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-400",
+      "note": "What the DevOps Engineer Expert exam covers."
+    }
+  ]
+}
