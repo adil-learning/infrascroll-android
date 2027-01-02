@@ -10,6 +10,7 @@ import com.infrascroll.app.algorithm.ProgressRules
 import com.infrascroll.app.data.CurriculumSource
 import com.infrascroll.app.data.ProgressRepository
 import com.infrascroll.app.model.CardProgress
+import com.infrascroll.app.model.Course
 import com.infrascroll.app.model.Curriculum
 import com.infrascroll.app.model.DailyActivity
 import com.infrascroll.app.model.FeedFilter
@@ -35,6 +36,7 @@ data class InfraUiState(
     val topics: List<Topic> = emptyList(),
     val paths: List<LearningPath> = emptyList(),
     val pathId: String? = null,
+    val course: Course = Course(),
     /** Finished lessons, labs, scenarios, drills, tasks, missions and projects. */
     val completed: Set<String> = emptySet(),
     val filter: FeedFilter = FeedFilter.All,
@@ -173,6 +175,7 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
             topics = curriculum.topics,
             paths = curriculum.paths,
             pathId = progress.pathId,
+            course = curriculum.course,
             completed = progress.completed,
             cards = cards,
             activity = progress.activity,

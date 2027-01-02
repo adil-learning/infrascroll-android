@@ -3,6 +3,7 @@ package com.infrascroll.app
 import com.infrascroll.app.algorithm.FeedRecommendationEngine
 import com.infrascroll.app.algorithm.LearningRules
 import com.infrascroll.app.algorithm.ProgressRules
+import com.infrascroll.app.data.CourseJson
 import com.infrascroll.app.data.CurriculumJson
 import com.infrascroll.app.data.CurriculumSource
 import com.infrascroll.app.data.ProgressJson
@@ -12,6 +13,7 @@ import com.infrascroll.app.ui.InfraUiState
 import java.io.File
 import java.net.URI
 import java.time.LocalDate
+import kotlin.random.Random
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -26,7 +28,10 @@ class CurriculumTest {
     private val paths = CurriculumJson.parsePaths(File("src/main/assets/roadmaps.json").readText())
     /** The full roadmap. It comes first, so it is the default. */
     private val path = paths.first()
-    private val curriculum = CurriculumSource.build(topics, paths)
+    private val course = File("src/main/assets/az104").let { folder ->
+        CourseJson.parse(File(folder, "course.json").readText()) { File(folder, "$it.json").readText() }
+    }
+    private val curriculum = CurriculumSource.build(topics, paths, course)
     private val azure = curriculum.topic("azure")!!
     private val today = LocalDate.of(2027, 1, 2)
 
@@ -192,6 +197,46 @@ class CurriculumTest {
         // All lessons are read, but the labs of the first week are open.
         assertEquals(1, LearningRules.currentWeek(path, topics, lessons.toSet())?.number)
         assertNull(LearningRules.currentWeek(path, topics, path.weeks.flatMap { it.progressIds }.toSet()))
+    }
+
+    @Test
+    fun `the course keeps the modules and topics of the syllabus`() {
+        assertEquals((1..5).toList(), course.modules.map { it.number })
+        assertEquals(listOf(5, 5, 6, 7, 6), course.modules.map { it.topics.size })
+        // Each point of the syllabus has its own lesson, in the same order.
+        assertEquals(listOf(10, 10, 8, 11, 7), course.modules[0].topics.map { it.concepts.size })
+        course.topics.filter { it.id != null }.forEach { topic ->
+            assertEquals(topic.title, topic.points, topic.concepts.map { it.syllabus })
+            assertTrue(topic.title, topic.case!!.solution.isNotEmpty())
+        }
+        assertUnique("course pages", course.concepts.map { it.id } + course.topics.mapNotNull { it.id })
+    }
+
+    @Test
+    fun `every concept is a complete lesson`() {
+        course.concepts.forEach { concept ->
+            val texts = with(concept) { listOf(simple, why, diagram, security, powershell, cli, case.design) }
+            texts.forEach { assertTrue(concept.id, it.length > 30) }
+            assertTrue(concept.id, concept.lab.steps.size >= 4 && concept.how.size >= 3)
+            assertTrue(concept.id, concept.terms.size >= 3 && concept.trouble.size >= 3)
+            assertTrue(concept.id, concept.compare.all { it.size == concept.compare[0].size })
+            assertEquals(concept.id, 5, concept.quiz.size)
+            concept.quiz.forEach {
+                assertEquals(it.question, 4, it.options.toSet().size)
+                assertTrue(it.question, it.correct in it.options.indices && it.why.isNotEmpty())
+            }
+        }
+    }
+
+    @Test
+    fun `a course test asks about each concept once, and 80 percent passes`() {
+        val topic = course.topics.first()
+        val test = LearningRules.test(topic.concepts, Random(1))
+
+        assertEquals(topic.concepts.toSet(), test.map { it.first }.toSet())
+        assertTrue(test.all { (concept, question) -> question in concept.quiz })
+        assertTrue(LearningRules.isPassed(8, 10))
+        assertFalse(LearningRules.isPassed(5, 7))
     }
 
     @Test

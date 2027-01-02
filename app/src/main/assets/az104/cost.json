@@ -1,0 +1,1296 @@
+{
+ "concepts": [
+  {
+   "id": "billing",
+   "title": "Cost Management and Billing",
+   "minutes": 10,
+   "simple": "Azure is like a taxi: the meter runs as long as you sit in it. Cost Management shows you the meter, who is sitting in the taxi and how much it will cost by the end of the month. Billing is the invoice and the payment.",
+   "why": "In your own data centre a forgotten server costs hardly anything extra. In the cloud it costs money every hour. A test environment with 20 VMs that nobody switched off can cost more in a month than the project earns.",
+   "diagram": " Billing account  (contract, invoice, payment)\n    +- billing profile / invoice section\n         +- subscription     <- RBAC scope\n              +- resource group\n                   +- resource -> usage x price",
+   "terms": [
+    {
+     "term": "Usage x price",
+     "meaning": "hours, gigabytes, operations, each with its own price."
+    },
+    {
+     "term": "Billing scope",
+     "meaning": "contract and invoice. It has its own roles."
+    },
+    {
+     "term": "Amortised cost",
+     "meaning": "a reservation is divided over its months. Actual cost shows it on the day of the payment."
+    },
+    {
+     "term": "Pricing calculator",
+     "meaning": "calculates a price before you build."
+    },
+    {
+     "term": "Cost Management Reader",
+     "meaning": "sees costs, nothing else."
+    }
+   ],
+   "how": [
+    "Each service reports its usage.",
+    "Azure multiplies it by your price, after discounts.",
+    "The costs appear in Cost Management after about 8 to 24 hours.",
+    "At the end of the month the invoice is made. Until then numbers can still change a little.",
+    "You look at it at a scope: management group, subscription, resource group or billing account."
+   ],
+   "security": "Costs are also a safety signal. A stolen account that starts large VMs for mining is often noticed first on the bill. So every subscription needs a budget and alerts for unusual costs (cost anomaly alerts). Give people who only need numbers Cost Management Reader, and not Contributor.",
+   "lab": {
+    "needs": "Cost Management Reader or Reader on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Search for Cost Management, and choose your subscription as the scope.",
+     "Open Cost analysis. What did you spend this month, and what is the forecast?",
+     "Change the view between Accumulated costs and Daily costs.",
+     "Open the Azure pricing calculator in a second window: a VM of the size B2s, 730 hours. Then the same with 200 hours.",
+     "Write down both prices. This is the effect of switching off."
+    ],
+    "result": "You know your costs of this month and the price of a small VM that always runs.",
+    "cleanup": "Nothing needed."
+   },
+   "powershell": "# Usage and costs of the last seven days, the most expensive first\n# (Enterprise Agreement contracts. The portal always works.)\nGet-AzConsumptionUsageDetail -StartDate (Get-Date).AddDays(-7) `\n  -EndDate (Get-Date) |\n  Group-Object InstanceName |\n  Select-Object Name, @{ n = \"Cost\"; e = {\n    [math]::Round(($_.Group | Measure-Object PretaxCost -Sum).Sum, 2) } } |\n  Sort-Object Cost -Descending | Select-Object -First 10",
+   "cli": "# Usage of the last seven days. Not every type of contract\n# supports this command. The portal always works.\naz consumption usage list \\\n  --start-date $(date -u -d '-7 days' +%Y-%m-%d) \\\n  --end-date $(date -u +%Y-%m-%d) \\\n  --query \"[].{resource:instanceName, cost:pretaxCost}\" -o table | head -20",
+   "trouble": [
+    {
+     "symptom": "No costs are shown",
+     "cause": "The subscription is new, or the right is missing",
+     "check": "Wait a day, check IAM",
+     "fix": "Cost Management Reader"
+    },
+    {
+     "symptom": "Today's costs are missing",
+     "cause": "Data needs 8 to 24 hours",
+     "check": "Date of the last data",
+     "fix": "Look tomorrow"
+    },
+    {
+     "symptom": "The number is not the same as on the invoice",
+     "cause": "Taxes, credits, or amortised instead of actual cost",
+     "check": "Settings of the view",
+     "fix": "Compare the same kind of cost"
+    },
+    {
+     "symptom": "A partner subscription shows nothing",
+     "cause": "The partner decides about it",
+     "check": "Contract (CSP)",
+     "fix": "Ask the partner"
+    }
+   ],
+   "case": {
+    "need": "Finance says that the cloud became 30% more expensive this month. You have until tomorrow.",
+    "design": "Cost analysis, daily costs, compared with the last month, grouped by service, then by resource group. On the 9th there is a step: a new firewall and logs for 14 VMs.",
+    "reasoning": "The daily view shows when it began. The grouping shows where. With the activity log of this day you know who and why."
+   },
+   "exam": [
+    "Costs appear after 8 to 24 hours.",
+    "Pricing calculator: before. Cost Management: after.",
+    "Cost Management itself is free for Azure costs.",
+    "Seeing costs needs only a reader role."
+   ],
+   "quiz": [
+    {
+     "question": "You want to know what a planned VM will cost. What do you use?",
+     "options": [
+      "Azure Advisor",
+      "The activity log",
+      "The pricing calculator",
+      "Cost analysis"
+     ],
+     "correct": 2,
+     "why": "The VM does not exist yet, so there is no usage. The calculator works with your assumptions."
+    },
+    {
+     "question": "When do new costs normally appear in Cost Management?",
+     "options": [
+      "At once",
+      "After a week",
+      "Within about a day",
+      "Only with the invoice"
+     ],
+     "correct": 2,
+     "why": "The services report their usage with a delay. So a budget is not an emergency stop."
+    },
+    {
+     "question": "Which role should an accountant get who only looks at costs?",
+     "options": [
+      "Contributor",
+      "Owner",
+      "User Administrator",
+      "Cost Management Reader"
+     ],
+     "correct": 3,
+     "why": "It shows costs and budgets without rights on the resources."
+    },
+    {
+     "question": "Costs rose suddenly. Which view helps first?",
+     "options": [
+      "Daily costs, grouped by service",
+      "The list of all users",
+      "The total of the year",
+      "The compliance page"
+     ],
+     "correct": 0,
+     "why": "You see the day on which it began and the service behind it."
+    },
+    {
+     "question": "Scenario: a one-year reservation was paid on 3 May. In the analysis May is very expensive, and the other months are cheap. How do you see the fair monthly cost?",
+     "options": [
+      "Look only at June",
+      "Change from actual to amortised cost",
+      "Delete the reservation",
+      "Change the currency"
+     ],
+     "correct": 1,
+     "why": "Amortised cost divides the payment over the whole term."
+    }
+   ],
+   "recap": [
+    "Usage times price, visible after a day.",
+    "Calculator before, analysis after.",
+    "Billing is the contract, Cost Management the use.",
+    "Unusual costs can mean an attack."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Cost Management",
+     "Billing"
+    ],
+    [
+     "Shows",
+     "Where the money goes",
+     "What must be paid"
+    ],
+    [
+     "Used by",
+     "Engineers, team leads",
+     "Finance"
+    ],
+    [
+     "Rights",
+     "Azure RBAC",
+     "Billing roles"
+    ],
+    [
+     "Typical action",
+     "Budget, analysis",
+     "Invoice, payment method"
+    ]
+   ],
+   "syllabus": "Cost Management + Billing fundamentals"
+  },
+  {
+   "id": "budgets",
+   "title": "Budgets and alerts",
+   "minutes": 11,
+   "simple": "A budget is a limit that you set, for example 200 euros a month. Azure sends you a message when you reach 50%, 80% or 100%, and also when the forecast says that you will go over it.\n\nIt is the fuel light in the car. It warns, but it does not stop the engine.",
+   "why": "A student builds a cluster for a tutorial and forgets it. After four weeks the bill is 900 euros. With a budget of 20 euros there would have been a mail on the second day.",
+   "diagram": " cost\n  |                         .. forecast 130%\n  |                     ..       -> mail now\n 100% ------------------x-------\n  80% ------------x-----         -> mail\n  50% ------x-----               -> mail\n  +----------------------------> days\n     evaluated about once a day",
+   "terms": [
+    {
+     "term": "Budget",
+     "meaning": "amount, period and scope, with filters if you like."
+    },
+    {
+     "term": "Threshold",
+     "meaning": "percentage at which a message is sent."
+    },
+    {
+     "term": "Actual",
+     "meaning": "what has been used. Forecasted: what is expected by the end of the period."
+    },
+    {
+     "term": "Action group",
+     "meaning": "a list of actions: mail, SMS, webhook, runbook, function."
+    },
+    {
+     "term": "Cost alerts",
+     "meaning": "the page with all triggered alerts: budget, credit and department quota."
+    },
+    {
+     "term": "Anomaly alert",
+     "meaning": "reports unusual costs, without a fixed limit."
+    }
+   ],
+   "how": [
+    "You choose a scope: management group, subscription or resource group.",
+    "You set amount, period (month, quarter, year) and the end date.",
+    "You set up to five thresholds and the receivers.",
+    "Azure checks about once every 24 hours. The mail usually follows within an hour.",
+    "For a real reaction, such as stopping VMs, you connect an action group. This works for subscriptions and resource groups."
+   ],
+   "security": "Send the message to a group and not to one person, who may be on holiday. Be careful with automatic shutdown in production: a budget alert must not switch off your shop on the best day of the year. In test subscriptions it is a good idea.",
+   "lab": {
+    "needs": "Contributor or Cost Management Contributor on the subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Open Cost Management, your subscription, Budgets, Add.",
+     "Name: budget-lab. Reset period: Monthly. Amount: a little more than you plan, for example 20.",
+     "Next. Alert conditions: Actual 50, Actual 80, Forecasted 100.",
+     "Enter your email address as the receiver, and create the budget.",
+     "Open Cost alerts, and look for the possibility to add an anomaly alert for the subscription.",
+     "Check your mail filter: allow azure-noreply@microsoft.com."
+    ],
+    "result": "The budget is in the list with the current use in percent.",
+    "cleanup": "Keep it! It is the best protection for your lessons."
+   },
+   "powershell": "# A monthly budget. Microsoft supports this command only for\n# Enterprise Agreement contracts, and it sends no messages.\n# For other contracts use the portal.\n$start = Get-Date -Day 1 -Hour 0 -Minute 0 -Second 0\nNew-AzConsumptionBudget -Name \"budget-lab\" -Amount 20 `\n  -Category Cost -TimeGrain Monthly `\n  -StartDate $start -EndDate $start.AddYears(1)\n\nGet-AzConsumptionBudget |\n  Select-Object Name, Amount, @{ n=\"Used\"; e={ $_.CurrentSpend.Amount } }",
+   "cli": "# A monthly budget. It has no receivers yet: add them in the\n# portal. Not every type of contract supports this command.\naz consumption budget create --budget-name budget-lab --amount 20 \\\n  --category cost --time-grain monthly \\\n  --start-date $(date +%Y-%m-01) \\\n  --end-date $(date -d '+1 year' +%Y-%m-01)\n\naz consumption budget list \\\n  --query \"[].{name:name, amount:amount, used:currentSpend.amount}\" -o table",
+   "trouble": [
+    {
+     "symptom": "No mail came",
+     "cause": "Spam filter, or the limit was not reached at the last check",
+     "check": "Cost alerts",
+     "fix": "Allow the sender, wait a day"
+    },
+    {
+     "symptom": "The budget was exceeded, and everything runs on",
+     "cause": "This is normal",
+     "check": "-",
+     "fix": "Connect an action group with a runbook if you want to stop something"
+    },
+    {
+     "symptom": "The warning came too late",
+     "cause": "Costs are 8 to 24 hours old, and the check is daily",
+     "check": "Time of the mail",
+     "fix": "Add lower thresholds and a forecast"
+    },
+    {
+     "symptom": "The budget cannot be created",
+     "cause": "No right, or the type of the contract",
+     "check": "Error message",
+     "fix": "Cost Management Contributor, or ask the billing owner"
+    }
+   ],
+   "case": {
+    "need": "A team has 3,000 euros a month for tests. Last month it was 7,400 and nobody noticed.",
+    "design": "A budget on the test subscription with 50, 80 and 100% and the forecast, to the team and its lead. At 100% an action group starts a runbook that stops all VMs with env = test. In addition a policy that forbids large sizes.",
+    "reasoning": "The mail informs, the runbook limits the damage, and the policy prevents the most expensive mistakes before they happen."
+   },
+   "exam": [
+    "A budget does not stop resources.",
+    "Actual and forecasted are two kinds of alert.",
+    "Automatic reaction: budget, action group, runbook.",
+    "Budgets are possible on management groups, subscriptions and resource groups."
+   ],
+   "quiz": [
+    {
+     "question": "A budget of 100 euros is reached. What happens to the VMs?",
+     "options": [
+      "They keep running, and a message is sent",
+      "They are stopped",
+      "They are deleted",
+      "They become smaller"
+     ],
+     "correct": 0,
+     "why": "A budget informs. Only your own automation through an action group can stop something."
+    },
+    {
+     "question": "You want a warning before the limit is reached. Which type do you choose?",
+     "options": [
+      "Credit",
+      "Forecasted",
+      "Actual with 100%",
+      "Anomaly only"
+     ],
+     "correct": 1,
+     "why": "The forecast warns when the expected cost at the end of the period passes the limit."
+    },
+    {
+     "question": "How do you stop test VMs automatically when the budget is reached?",
+     "options": [
+      "With an action group that starts a runbook or a function",
+      "With the role Reader",
+      "With a ReadOnly lock",
+      "With a tag"
+     ],
+     "correct": 0,
+     "why": "The budget triggers the action group, and the runbook stops the VMs."
+    },
+    {
+     "question": "How often does Azure check budgets?",
+     "options": [
+      "Every minute",
+      "About once every 24 hours",
+      "Only on workdays",
+      "Once a month"
+     ],
+     "correct": 1,
+     "why": "Together with the delay of the cost data, an alert can come more than a day late."
+    },
+    {
+     "question": "Scenario: on Saturday a stolen account starts 40 large VMs. Which protection works fastest?",
+     "options": [
+      "A tag with the owner",
+      "Quotas and policies that do not allow so many or such large VMs",
+      "The invoice",
+      "A monthly budget with an alert at 100%"
+     ],
+     "correct": 1,
+     "why": "Budgets react after hours or a day. A limit at creation works at once."
+    }
+   ],
+   "recap": [
+    "A budget warns, it does not stop.",
+    "Use both actual and forecast.",
+    "Messages to a group.",
+    "Create one before your first lab."
+   ],
+   "compare": [
+    [
+     "Tool",
+     "Warns",
+     "Stops"
+    ],
+    [
+     "Budget",
+     "Yes",
+     "No, only with your own automation"
+    ],
+    [
+     "Spending limit (credit subscriptions)",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Quota",
+     "No",
+     "Limits the number, not the money"
+    ],
+    [
+     "Azure Policy",
+     "No",
+     "Prevents expensive sizes"
+    ]
+   ],
+   "syllabus": "Budgets, cost alerts and forecast alerts"
+  },
+  {
+   "id": "analysis",
+   "title": "Cost analysis, filters and exports",
+   "minutes": 10,
+   "simple": "Cost analysis is the magnifying glass for the bill. You choose a place and a time, and group by service, resource, region or tag until you see where the money goes.\n\nLike a bank statement that you can sort by shop, by day or by family member.",
+   "why": "\"Storage is expensive\" helps nobody. \"In rg-backup-old there are 14 TB of snapshots from 2024 which cost 680 euros a month\" can be solved in ten minutes. Between the two sentences are three clicks.",
+   "diagram": " whole bill 12,400\n    | group by: service\n    v\n storage 4,100\n    | filter: storage, group by: resource group\n    v\n rg-backup-old 680\n    | group by: resource\n    v\n snap-2024-...   <- the answer",
+   "terms": [
+    {
+     "term": "Scope",
+     "meaning": "the place which you look at."
+    },
+    {
+     "term": "Group by",
+     "meaning": "divides the chart."
+    },
+    {
+     "term": "Filter",
+     "meaning": "shows only a part."
+    },
+    {
+     "term": "Granularity",
+     "meaning": "none, daily or monthly."
+    },
+    {
+     "term": "Export",
+     "meaning": "writes the cost data regularly as a file into a storage account."
+    },
+    {
+     "term": "Cost allocation",
+     "meaning": "divides shared costs between others."
+    }
+   ],
+   "how": [
+    "Choose the scope at the top. It is the most frequent reason for wrong numbers.",
+    "Choose the time, for example the last month.",
+    "Group by service name, and look at the largest part.",
+    "Set a filter on it and group by resource.",
+    "Save the view, and share it, or let it be sent by mail.",
+    "For longer analyses create a daily export and read it with Power BI or a script."
+   ],
+   "security": "Exports contain names of resources, tags and prices. Keep the storage account private and give access through roles. An export should have a retention, otherwise the files themselves cost money after some years. Views that are shared with others show only what these people may see.",
+   "lab": {
+    "needs": "Cost Management Reader on a subscription. For the export: Cost Management Contributor and a storage account.",
+    "cost": "Free, except for some cents for the storage of the export.",
+    "steps": [
+     "Open Cost analysis, and check the scope.",
+     "Choose the last month, and group by Service name.",
+     "Add the filter Service name = the most expensive service, and group by Resource.",
+     "Change Group by to Tag and env. How large is the part without a tag?",
+     "Save the view as lab-by-service.",
+     "Open Exports, Create, and look at the fields: type of data, daily or monthly, destination. Cancel if you do not have a storage account."
+    ],
+    "result": "You can name your three most expensive resources.",
+    "cleanup": "Delete the export and its files if you created it."
+   },
+   "powershell": "# Ask the cost API for the current month, grouped by service\n$sub  = (Get-AzContext).Subscription.Id\n$body = @{ type = \"ActualCost\"; timeframe = \"MonthToDate\"\n  dataset = @{ granularity = \"None\"\n    aggregation = @{ total = @{ name = \"Cost\"; function = \"Sum\" } }\n    grouping = @(@{ type = \"Dimension\"; name = \"ServiceName\" }) }\n} | ConvertTo-Json -Depth 6\n\n$r = Invoke-AzRestMethod -Method POST -Payload $body -Path `\n  \"/subscriptions/$sub/providers/Microsoft.CostManagement/query?api-version=2023-11-01\"\n($r.Content | ConvertFrom-Json).properties.rows |\n  Sort-Object { $_[0] } -Descending |\n  ForEach-Object { \"{0,10:N2}  {1}\" -f $_[0], $_[1] }",
+   "cli": "SUB=$(az account show --query id -o tsv)\n\n# Ask the cost API for the current month, grouped by service\naz rest --method post \\\n  --url \"https://management.azure.com/subscriptions/$SUB/providers/Microsoft.CostManagement/query?api-version=2023-11-01\" \\\n  --body '{\"type\":\"ActualCost\",\"timeframe\":\"MonthToDate\",\"dataset\":{\"granularity\":\"None\",\n    \"aggregation\":{\"total\":{\"name\":\"Cost\",\"function\":\"Sum\"}},\n    \"grouping\":[{\"type\":\"Dimension\",\"name\":\"ServiceName\"}]}}' \\\n  --query \"properties.rows[].{cost:[0], service:[1]}\" -o table",
+   "trouble": [
+    {
+     "symptom": "The numbers look much too small",
+     "cause": "The scope is a resource group or another subscription",
+     "check": "Scope at the top",
+     "fix": "Choose the right place"
+    },
+    {
+     "symptom": "A large part has no tag",
+     "cause": "Tags are missing or the service does not report them",
+     "check": "Group by tag",
+     "fix": "Policy for tags, tag inheritance"
+    },
+    {
+     "symptom": "\"429 Too many requests\"",
+     "cause": "The cost API allows only a few questions in a short time",
+     "check": "Error message",
+     "fix": "Wait, and use exports for regular analyses"
+    },
+    {
+     "symptom": "The export is empty",
+     "cause": "The first file comes only after the next run",
+     "check": "Exports, last run",
+     "fix": "Wait, or Run now"
+    }
+   ],
+   "case": {
+    "need": "The manager wants a report each Monday: costs for each application, compared with the last week.",
+    "design": "Tags for each application, a saved view grouped by this tag, and a scheduled mail of the view. For a comparison over years a daily export into a storage account and a Power BI report.",
+    "reasoning": "The view costs no work and is enough for most people. The export is needed when the data must be joined with others."
+   },
+   "exam": [
+    "Cost analysis: look into it, group and filter.",
+    "Exports: regular files in a storage account.",
+    "Costs by department: group by tag.",
+    "Always look at the scope."
+   ],
+   "quiz": [
+    {
+     "question": "How do you find out which department caused which costs, if all resources have the tag department?",
+     "options": [
+      "Cost analysis, group by this tag",
+      "Count the resource groups",
+      "Activity log, filter by user",
+      "Advisor, category Security"
+     ],
+     "correct": 0,
+     "why": "Tags are a dimension for grouping in the cost analysis."
+    },
+    {
+     "question": "Your company wants cost data every day as a file for its own system. What do you set up?",
+     "options": [
+      "A lock",
+      "A log alert",
+      "A budget",
+      "An export to a storage account"
+     ],
+     "correct": 3,
+     "why": "An export writes the data regularly. The other system reads the files."
+    },
+    {
+     "question": "Two colleagues see different costs for the same month. What do you compare first?",
+     "options": [
+      "Their licences",
+      "Their time zones",
+      "Their browsers",
+      "The scope and the kind of cost (actual or amortised)"
+     ],
+     "correct": 3,
+     "why": "Most differences come from these two settings."
+    },
+    {
+     "question": "Which order leads fastest to the cause of a high bill?",
+     "options": [
+      "Service, then resource group, then resource",
+      "User, then password",
+      "Resource after resource in the alphabet",
+      "Region, then name of the tenant"
+     ],
+     "correct": 0,
+     "why": "You always follow the largest part, and only look at that."
+    },
+    {
+     "question": "Scenario: 30% of the costs are \"untagged\", although a policy copies tags to all resources. What can be the reason?",
+     "options": [
+      "The policy deletes tags",
+      "Costs from before the tagging, or services that do not report tags",
+      "Cost analysis is broken",
+      "Tags work only in Europe"
+     ],
+     "correct": 1,
+     "why": "Tag inheritance in Cost Management helps for the second part, because it uses the tags of the group or subscription."
+    }
+   ],
+   "recap": [
+    "Check the scope, then follow the largest part.",
+    "Group by service, group and resource, or by tag.",
+    "Save views, export data.",
+    "\"Untagged\" is a task, not a mistake of the tool."
+   ],
+   "syllabus": "Cost analysis: grouping, filtering, scopes and exports"
+  },
+  {
+   "id": "advisor",
+   "title": "Azure Advisor recommendations",
+   "minutes": 9,
+   "simple": "Azure Advisor is a free consultant. It looks at your environment every day and says: this VM is almost idle, that disk belongs to nobody, here a reservation would be worth it.\n\nLike a good mechanic who tells you what is worn out. You decide what is repaired.",
+   "why": "In three years a company collected 600 VMs. Nobody has the time to look at the use of each one. Advisor shows a list with the possible savings, and you begin at the top.",
+   "diagram": " Usage data ---> Advisor ---> recommendations\n                    |\n   Cost  Security  Reliability  Performance\n                    |       Operational excellence\n                    v\n     check -> do it | postpone | dismiss",
+   "terms": [
+    {
+     "term": "Right-size",
+     "meaning": "change to a smaller size, or shut down."
+    },
+    {
+     "term": "Reservation",
+     "meaning": "you commit to one or three years for a certain type, and get a discount."
+    },
+    {
+     "term": "Savings plan",
+     "meaning": "you commit to an amount per hour, for different sizes and regions."
+    },
+    {
+     "term": "Azure Hybrid Benefit",
+     "meaning": "use Windows and SQL licences that you own."
+    },
+    {
+     "term": "Postpone and dismiss",
+     "meaning": "hide a recommendation for some time or for ever."
+    },
+    {
+     "term": "Advisor score",
+     "meaning": "a percentage that shows how much you follow."
+    }
+   ],
+   "how": [
+    "Advisor looks at the data of the last days. For VMs you can set the limit for low use and the period.",
+    "It calculates the possible savings with list prices.",
+    "You check whether the recommendation makes sense: is the server idle, or is it waiting for the end of the month?",
+    "You do it, postpone it or dismiss it with a reason.",
+    "An alert can report new recommendations."
+   ],
+   "security": "Security recommendations in Advisor come from Defender for Cloud. Do not follow savings blindly: a second VM that \"does nothing\" can be the reserve for a failure. Ask the owner before you delete anything. That is why each resource needs the tag owner.",
+   "lab": {
+    "needs": "Reader on a subscription. For changes: Contributor.",
+    "cost": "Free.",
+    "steps": [
+     "Search for Advisor, and open the overview.",
+     "Open Cost. In a new subscription the list can be empty. That is normal.",
+     "Open Configuration, and look at the settings for VM right-sizing.",
+     "Open Reliability and read a recommendation in full, with the affected resources.",
+     "Postpone one recommendation by a week.",
+     "Open Recommendation digests or Alerts and see how you would be informed."
+    ],
+    "result": "You know where recommendations are, how to hide them, and how to be informed.",
+    "cleanup": "Nothing needed."
+   },
+   "powershell": "# Recommendations for costs\nGet-AzAdvisorRecommendation -Filter \"Category eq 'Cost'\" |\n  Select-Object ImpactedValue, ImpactedField, Impact\n\n# Use of a VM in the last 14 days, before you make it smaller\n$vm = Get-AzVM -Name \"vm-web-01\" -ResourceGroupName \"rg-web\"\n(Get-AzMetric -ResourceId $vm.Id -MetricName \"Percentage CPU\" `\n  -StartTime (Get-Date).AddDays(-14) -TimeGrain 1.00:00:00 `\n  -AggregationType Maximum).Data | Select-Object TimeStamp, Maximum",
+   "cli": "# Recommendations for costs\naz advisor recommendation list --category Cost \\\n  --query \"[].{resource:impactedValue, impact:impact, problem:shortDescription.problem}\" -o table\n\n# Use of a VM in the last 14 days, before you make it smaller\nVM=$(az vm show -g rg-web -n vm-web-01 --query id -o tsv)\naz monitor metrics list --resource $VM --metric \"Percentage CPU\" \\\n  --offset 14d --interval 1d --aggregation Maximum \\\n  --query \"value[0].timeseries[0].data[].{day:timeStamp, max:maximum}\" -o table",
+   "trouble": [
+    {
+     "symptom": "No recommendations",
+     "cause": "Too few data, or everything is fine",
+     "check": "Age of the resources",
+     "fix": "Wait some days"
+    },
+    {
+     "symptom": "A VM was made smaller, and the application is slow",
+     "cause": "Only the average was looked at, not the peak or the memory",
+     "check": "Metrics: maximum and memory",
+     "fix": "Larger size again, look at the peaks"
+    },
+    {
+     "symptom": "A recommendation comes back again and again",
+     "cause": "It was only postponed",
+     "check": "Status of the recommendation",
+     "fix": "Dismiss it with a reason"
+    },
+    {
+     "symptom": "The saving is smaller than promised",
+     "cause": "Advisor calculates with list prices",
+     "check": "Your contract",
+     "fix": "Check with your own prices"
+    }
+   ],
+   "case": {
+    "need": "Advisor shows 90 idle VMs with 11,000 euros possible savings a month. The teams do not react.",
+    "design": "Sort by amount, take the first 20, ask the owner from the tag with a date: no answer until Friday means deallocate, and after 30 days without complaints delete with a last snapshot.",
+    "reasoning": "Deallocating is reversible and already saves most of it. The waiting time replaces long discussions. The largest 20 usually bring most of the money."
+   },
+   "exam": [
+    "Five categories: cost, security, reliability, operational excellence, performance.",
+    "Advisor recommends, it does not change anything.",
+    "\"Find underused VMs\": Advisor.",
+    "First right-size, then buy a reservation."
+   ],
+   "quiz": [
+    {
+     "question": "Which service shows VMs that are hardly used?",
+     "options": [
+      "Service Health",
+      "Microsoft Entra ID",
+      "Azure Policy",
+      "Azure Advisor"
+     ],
+     "correct": 3,
+     "why": "The category Cost contains recommendations for shutting down or resizing."
+    },
+    {
+     "question": "What does Advisor do with a VM that is idle?",
+     "options": [
+      "It deletes it after 30 days",
+      "It recommends something, and you decide",
+      "It sends the bill to the owner",
+      "It stops it"
+     ],
+     "correct": 1,
+     "why": "Advisor never changes resources."
+    },
+    {
+     "question": "In which order do you save money in a sensible way?",
+     "options": [
+      "First larger VMs, then tags",
+      "Delete unused things, choose the right size, then buy reservations",
+      "First three-year reservations, then look at the sizes",
+      "Everything at the same time"
+     ],
+     "correct": 1,
+     "why": "A reservation for a VM that is too large fixes the waste for years."
+    },
+    {
+     "question": "The demand changes often between VM families and regions, but the total amount is stable. What fits better?",
+     "options": [
+      "A larger budget",
+      "Spot VMs for everything",
+      "A reservation for one VM size",
+      "A savings plan"
+     ],
+     "correct": 3,
+     "why": "It binds you to an amount per hour, not to a type. The discount is mostly a little smaller than with a reservation."
+    },
+    {
+     "question": "Scenario: Advisor recommends deleting a VM with 2% CPU. The owner says: \"It works only on the last day of the month.\" What do you do?",
+     "options": [
+      "Buy a reservation",
+      "Let it run all month",
+      "Leave it deallocated and start it for the day, and dismiss the recommendation with a reason",
+      "Delete it"
+     ],
+     "correct": 2,
+     "why": "The knowledge of the owner is missing in the numbers. With a schedule you still save most of it."
+    }
+   ],
+   "recap": [
+    "Free advice in five categories.",
+    "Check with the owner and the peaks.",
+    "Delete, resize, then commit.",
+    "Deallocate first, delete later."
+   ],
+   "compare": [
+    [
+     "Idea",
+     "Saves",
+     "Risk"
+    ],
+    [
+     "Delete what nobody uses",
+     "Everything",
+     "Low, after a question"
+    ],
+    [
+     "Switch off at night",
+     "Up to two thirds",
+     "Somebody needs it at night"
+    ],
+    [
+     "Smaller size",
+     "Often half",
+     "Too small at peaks"
+    ],
+    [
+     "Reservation or savings plan",
+     "Up to more than half, depending on type and term",
+     "You are bound"
+    ]
+   ],
+   "syllabus": "Azure Advisor cost recommendations"
+  },
+  {
+   "id": "tagstrategy",
+   "title": "Tag strategy and ownership",
+   "minutes": 9,
+   "simple": "A single tag is easy. A strategy decides which tags everybody uses, which values are allowed, and who takes care of it. The most important question is: who is responsible for this resource?\n\nA lost umbrella with a name goes back to its owner. One without a name stays in the cupboard for ten years.",
+   "why": "There is a VM called test2. It costs 140 euros a month. Nobody dares to delete it. It was created by somebody who left in 2024. Such resources exist in every company, sometimes by the hundred.",
+   "diagram": " Owner known?   --yes--> ask --> keep or delete\n      |\n      no\n      v\n activity log (90 days): who created it?\n      |\n      no answer\n      v\n deallocate -> wait 30 days -> snapshot -> delete",
+   "terms": [
+    {
+     "term": "Ownership",
+     "meaning": "a team, not a person, is responsible. People change."
+    },
+    {
+     "term": "Showback",
+     "meaning": "show each team its costs."
+    },
+    {
+     "term": "Chargeback",
+     "meaning": "really charge the team."
+    },
+    {
+     "term": "Orphaned resource",
+     "meaning": "a resource without an owner or without use, for example a free disk."
+    },
+    {
+     "term": "Tag dictionary",
+     "meaning": "a page with all names, allowed values and examples."
+    }
+   ],
+   "how": [
+    "Begin with few required tags: owner, costcenter, env.",
+    "Write down the allowed values. env is only prod, test or dev.",
+    "Require them on resource groups with a policy, and copy them.",
+    "Compare the values each month with the list of teams and cost centres.",
+    "Show every team its costs. What is visible is looked after."
+   ],
+   "security": "The owner tag also helps in an incident: at night you see whom you have to call. Do not use private telephone numbers, but the name of an on-call group. If the nightly shutdown depends on env = test, a policy should prevent that somebody in production sets this value by mistake.",
+   "lab": {
+    "needs": "Reader on a subscription, and Azure Cloud Shell.",
+    "cost": "Free.",
+    "steps": [
+     "Write your own tag dictionary with three tags and their allowed values.",
+     "Open Azure Resource Graph Explorer in the portal.",
+     "Insert the query from the CLI part (between the quotation marks), and run it. These resource groups have no owner.",
+     "Choose one and look in its activity log for who created it.",
+     "Give it the three tags.",
+     "Run the query again."
+    ],
+    "result": "The list became shorter by one.",
+    "cleanup": "Nothing needed. Keep the tags."
+   },
+   "powershell": "# Groups without an owner, over all subscriptions\n# (needs the module Az.ResourceGraph)\nSearch-AzGraph -Query @'\nresourcecontainers\n| where type == \"microsoft.resources/subscriptions/resourcegroups\"\n| where isempty(tags[\"owner\"])\n| project name, subscriptionId, location\n'@\n\n# Who created a group? (only the last 90 days)\nGet-AzActivityLog -ResourceGroupName \"rg-test2\" `\n  -StartTime (Get-Date).AddDays(-89) |\n  Sort-Object EventTimestamp | Select-Object -First 3 EventTimestamp, Caller",
+   "cli": "# Groups without an owner, over all subscriptions\n# (the CLI installs the extension resource-graph when it asks)\naz graph query -q \"\nresourcecontainers\n| where type == 'microsoft.resources/subscriptions/resourcegroups'\n| where isempty(tags['owner'])\n| project name, subscriptionId, location\" --query \"data\" -o table\n\n# Who created a group? (only the last 90 days)\naz monitor activity-log list -g rg-test2 --offset 89d \\\n  --query \"sort_by([], &eventTimestamp)[:3].{when:eventTimestamp, who:caller}\" -o table",
+   "trouble": [
+    {
+     "symptom": "Nobody knows the owner",
+     "cause": "The activity log is older than 90 days",
+     "check": "Deployment history, costs, network",
+     "fix": "Deallocate, wait, delete"
+    },
+    {
+     "symptom": "Ten spellings of the same team",
+     "cause": "No allowed values",
+     "check": "Group the costs by tag",
+     "fix": "Policy with a list of values, remediation"
+    },
+    {
+     "symptom": "Teams ignore the tags",
+     "cause": "Too many required fields",
+     "check": "Number of exemptions",
+     "fix": "Reduce to three, and explain the use"
+    },
+    {
+     "symptom": "The owner left the company",
+     "cause": "A person was entered",
+     "check": "Compare with the directory",
+     "fix": "Use groups as owners"
+    }
+   ],
+   "case": {
+    "need": "A company with 2,500 resources wants to clean up. 800 have no owner.",
+    "design": "Week 1: a policy for new groups. Week 2: list of the 800, with the creator from the log and the subscription. Week 3: a message to the teams. Week 6: deallocate or remove access for what is still unknown. Week 10: delete after a snapshot.",
+    "reasoning": "First close the tap, then wipe the floor. Otherwise new resources without an owner come as fast as you clean."
+   },
+   "exam": [
+    "Tags for costs, organisation and automation.",
+    "Enforce with Azure Policy, not with a document.",
+    "The activity log shows who created something, for 90 days.",
+    "Free disks and unused public addresses cost money."
+   ],
+   "quiz": [
+    {
+     "question": "What is the best value for the tag owner?",
+     "options": [
+      "The date",
+      "The name of a team or group",
+      "The password of the team",
+      "The first name of the developer"
+     ],
+     "correct": 1,
+     "why": "Teams stay, people change. A group also has a mail address at which somebody answers."
+    },
+    {
+     "question": "You find a VM without tags. How do you find out who created it, if it is two weeks old?",
+     "options": [
+      "In the licence list",
+      "In the DNS",
+      "In the activity log",
+      "In the pricing calculator"
+     ],
+     "correct": 2,
+     "why": "The log contains the creation with the caller. Without a setting it goes back 90 days."
+    },
+    {
+     "question": "How many required tags are sensible at the start?",
+     "options": [
+      "Fifteen",
+      "Fifty, because it is the limit",
+      "None",
+      "Three to five"
+     ],
+     "correct": 3,
+     "why": "With too many fields people enter nonsense. Each tag needs a use."
+    },
+    {
+     "question": "What is showback?",
+     "options": [
+      "Each team sees its costs, without really paying them",
+      "A kind of reservation",
+      "A backup of the tags",
+      "A refund from Microsoft"
+     ],
+     "correct": 0,
+     "why": "It is often the first step before chargeback, where the costs are really charged."
+    },
+    {
+     "question": "Scenario: you want to clean up 800 unknown resources. What is the first step?",
+     "options": [
+      "Rename all resources",
+      "Ask for a larger budget",
+      "Delete everything without a tag today",
+      "A policy, so that new resource groups need an owner"
+     ],
+     "correct": 3,
+     "why": "Without the rule the list grows again. Deleting without a question would sooner or later hit something important."
+    }
+   ],
+   "recap": [
+    "Ownership is the most important tag.",
+    "Teams, not persons.",
+    "Few tags, fixed values, enforced by policy.",
+    "Deallocate, wait, then delete."
+   ],
+   "compare": [
+    [
+     "Idea",
+     "Good",
+     "Bad"
+    ],
+    [
+     "owner",
+     "team-shop@ (a group)",
+     "lina (left in May)"
+    ],
+    [
+     "env",
+     "prod, test, dev",
+     "Production, PRD, live"
+    ],
+    [
+     "Number of required tags",
+     "Three to five",
+     "Fifteen"
+    ],
+    [
+     "Check",
+     "Policy",
+     "A page in the wiki"
+    ]
+   ],
+   "syllabus": "Tagging strategy and resource ownership"
+  },
+  {
+   "id": "naming",
+   "title": "Names and separate environments",
+   "minutes": 10,
+   "simple": "A good name tells you at once what something is, what it belongs to and whether it is production. For that you need a fixed pattern that everybody uses.\n\nLike licence plates: after one look you know where the car comes from.",
+   "why": "At two in the morning a command says: delete vm-shop-test-01. With vm1 and vm2 you would have to check first which one is production. Most resources cannot be renamed later, so a bad name stays for years.",
+   "diagram": "   vm - shop - prod - neu - 01\n   |     |      |      |     |\n  type  app    env  region  number\n\n   rg-shop-prod-neu      resource group\n   stshopprodneu01       storage account\n   kv-shop-prod-neu      Key Vault",
+   "terms": [
+    {
+     "term": "Naming convention",
+     "meaning": "the agreed pattern."
+    },
+    {
+     "term": "Abbreviation",
+     "meaning": "for the type, for example rg, vm, vnet, nsg, st, kv. Microsoft publishes a list."
+    },
+    {
+     "term": "Scope of the name",
+     "meaning": "where a name must be unique. Some names must be unique in the whole world."
+    },
+    {
+     "term": "Environment",
+     "meaning": "dev, test, acceptance and prod, separated from each other."
+    }
+   ],
+   "how": [
+    "Choose the parts and their order: type, application, environment, region, number.",
+    "Use small letters and hyphens, and short abbreviations for regions.",
+    "Write down exceptions: storage accounts allow no hyphens.",
+    "Let names be created in the code, not typed by hand.",
+    "Check with a policy. Things that often change, such as the owner, belong in tags."
+   ],
+   "security": "Names are visible, some in the public DNS: everybody can see stcontosopayroll.blob.core.windows.net. So do not use names of secret projects or customers. Separate environments by subscriptions, not only by names. Then a wrong name cannot do any harm, because the tester has no rights in production.",
+   "lab": {
+    "needs": "Contributor on a subscription.",
+    "cost": "Free for the group. Checking names costs nothing.",
+    "steps": [
+     "Write your pattern on paper, and use it for five resources of a web shop.",
+     "In the portal start to create a storage account. Enter st-shop-prod-01 and read the error.",
+     "Enter storage and read the second error: the name is used somewhere in the world.",
+     "Use your pattern with a number, for example stshoplabneu4711. Cancel without creating.",
+     "In Cloud Shell run the check from below."
+    ],
+    "result": "You have a pattern that also works for storage accounts.",
+    "cleanup": "Nothing was created."
+   },
+   "powershell": "# Build names instead of typing them\n$app = \"shop\"; $env = \"test\"; $region = \"neu\"\n$names = @{\n  Group   = \"rg-$app-$env-$region\"\n  Storage = \"st$app$env$region\" + (Get-Random -Maximum 9999)\n  Vault   = \"kv-$app-$env-$region\"\n}\n$names\n\n# Is the name of the storage account still free?\nGet-AzStorageAccountNameAvailability -Name $names.Storage",
+   "cli": "# Build names instead of typing them\nAPP=shop; ENV=test; REGION=neu\nRG=rg-$APP-$ENV-$REGION\nST=st$APP$ENV$REGION$RANDOM\necho \"$RG  $ST\"\n\n# Is the name of the storage account still free?\naz storage account check-name --name $ST \\\n  --query \"{free:nameAvailable, why:message}\"\n\n# Groups that do not follow the pattern\naz group list --query \"[?!starts_with(name, 'rg-')].name\" -o tsv",
+   "trouble": [
+    {
+     "symptom": "\"StorageAccountAlreadyTaken\"",
+     "cause": "The name is used somewhere in the world",
+     "check": "check-name",
+     "fix": "Add a number or an abbreviation of the company"
+    },
+    {
+     "symptom": "\"AccountNameInvalid\"",
+     "cause": "Hyphens or capital letters",
+     "check": "Rule of the type",
+     "fix": "Only small letters and numbers"
+    },
+    {
+     "symptom": "A Windows VM cannot be created: name too long",
+     "cause": "The computer name may have 15 characters",
+     "check": "Length",
+     "fix": "Use a shorter computer name"
+    },
+    {
+     "symptom": "Nobody can rename the resource",
+     "cause": "This is not possible for most of them",
+     "check": "-",
+     "fix": "Create it again, or show the right name in a tag"
+    },
+    {
+     "symptom": "A Key Vault name is \"already in use\" after deletion",
+     "cause": "Soft delete keeps the name",
+     "check": "az keyvault list-deleted",
+     "fix": "Recover it, purge it if allowed, or use another name"
+    }
+   ],
+   "case": {
+    "need": "Development, test and production of a shop are in one subscription, divided only by names. Last week a tester stopped the production database.",
+    "design": "One subscription for each environment under its own management group, with roles only for the people who need them, the same pattern for names, and the same Bicep code with different parameters.",
+    "reasoning": "Names help people to read, but they do not stop anybody. The border must be a border of rights."
+   },
+   "exam": [
+    "Storage account: 3 to 24 characters, small letters and numbers, unique in the world.",
+    "Most resources cannot be renamed.",
+    "Separate environments through subscriptions or resource groups with own rights.",
+    "Names for what never changes, tags for what changes."
+   ],
+   "quiz": [
+    {
+     "question": "Which name is valid for a storage account?",
+     "options": [
+      "st_shop_prod",
+      "stshopprod01",
+      "st-shop-prod-01",
+      "StShopProd01"
+     ],
+     "correct": 1,
+     "why": "Only small letters and numbers are allowed, with 3 to 24 characters."
+    },
+    {
+     "question": "Why should the name of the owner not be part of the name of a resource?",
+     "options": [
+      "Owners change, but the name cannot be changed",
+      "It makes the resource slower",
+      "Azure forbids it",
+      "Names must be secret"
+     ],
+     "correct": 0,
+     "why": "Things that change belong in tags."
+    },
+    {
+     "question": "How do you best prevent testers from changing production?",
+     "options": [
+      "An email to all testers",
+      "A red tag",
+      "Separate subscriptions with separate rights",
+      "The word prod in the name"
+     ],
+     "correct": 2,
+     "why": "Only missing rights really prevent it."
+    },
+    {
+     "question": "Two companies want to call their storage account data01. What happens?",
+     "options": [
+      "Only the first one gets the name",
+      "It works in different regions",
+      "The name gets a number by itself",
+      "Both get it"
+     ],
+     "correct": 0,
+     "why": "The name becomes part of a public address, so it must be unique in the world."
+    },
+    {
+     "question": "Scenario: you get 300 resources without a pattern. What do you do with the names?",
+     "options": [
+      "Delete them",
+      "Use the pattern for all new ones, and describe the old ones with tags until they are replaced",
+      "Rename all of them at the weekend",
+      "Leave everything as it is, also for new ones"
+     ],
+     "correct": 1,
+     "why": "Renaming is mostly not possible. The problem disappears with time, if new resources are right from the beginning."
+    }
+   ],
+   "recap": [
+    "Type, application, environment, region, number.",
+    "Storage accounts are special.",
+    "Names are fixed, tags can change.",
+    "Rights separate environments, not names."
+   ],
+   "compare": [
+    [
+     "Resource",
+     "Length",
+     "Characters",
+     "Unique in"
+    ],
+    [
+     "Resource group",
+     "1 to 90",
+     "Letters, numbers, - _ . ( )",
+     "The subscription"
+    ],
+    [
+     "Storage account",
+     "3 to 24",
+     "Only small letters and numbers",
+     "The whole world"
+    ],
+    [
+     "Key Vault",
+     "3 to 24",
+     "Letters, numbers, -",
+     "The whole world"
+    ],
+    [
+     "Windows VM (computer name)",
+     "1 to 15",
+     "Letters, numbers, -",
+     "The resource group"
+    ],
+    [
+     "Virtual network",
+     "2 to 64",
+     "Letters, numbers, - _ .",
+     "The resource group"
+    ]
+   ],
+   "syllabus": "Resource naming conventions and environment separation"
+  },
+  {
+   "id": "drivers",
+   "title": "What makes the bill high",
+   "minutes": 12,
+   "simple": "Four things cause most of a bill: machines that run, data that lies there, data that leaves Azure, and managed services with a price per hour.\n\nLike in a flat: heating, rent for the storage room, telephone calls abroad and subscriptions. If you want to save, start with the heating, not with the light in the fridge.",
+   "why": "A team deletes small files for two days and saves 3 euros. At the same time, a VPN gateway of an old test has been running for a year and costs more than a hundred euros a month. Who knows the drivers looks at the right place first.",
+   "diagram": " Compute   |##################   hours x size\n Services  |#########            gateway, firewall, DB\n Storage   |######               GB + operations + tier\n Network   |###                  data leaving Azure\n           +---------------------------------- typical,\n                                  yours can differ",
+   "terms": [
+    {
+     "term": "Stopped",
+     "meaning": "switched off in the operating system. The VM is still reserved, and you pay for it."
+    },
+    {
+     "term": "Stopped (deallocated)",
+     "meaning": "released in Azure. No costs for the processor, but for the disks."
+    },
+    {
+     "term": "Egress",
+     "meaning": "data that leaves the region or Azure. Data coming in from the internet is free."
+    },
+    {
+     "term": "Transaction",
+     "meaning": "an operation in storage, for example reading or writing."
+    },
+    {
+     "term": "Orphaned disk",
+     "meaning": "a disk that stays when its VM is deleted."
+    }
+   ],
+   "how": [
+    "Compute: price of the size times hours, plus licences for Windows or SQL.",
+    "Storage: gigabytes times price of the tier, plus operations, plus copies in other regions. Disks cost their full size, whether they are full or not.",
+    "Network: outgoing data, also between regions, and in some cases peering.",
+    "Services by the hour: VPN Gateway, Firewall, Bastion, Application Gateway, NAT Gateway. They cost money without any use.",
+    "Logs: gigabytes that come into Log Analytics."
+   ],
+   "security": "Saving must not remove protection. Backups, logs and a second zone cost money and are there for the bad day. Write for each cut what risk it brings. On the other hand, less is also safer: a VM that does not exist cannot be attacked, and an unused public address is an unnecessary door.",
+   "lab": {
+    "needs": "Reader on a subscription, and Azure Cloud Shell. For deleting: Contributor.",
+    "cost": "Free. You can only save here.",
+    "steps": [
+     "Open Virtual machines, and add the column Status. Look for \"Stopped\" without (deallocated).",
+     "Open Disks. Add the filter Disk state = Unattached.",
+     "Open Public IP addresses, and look for those with Associated to = \"-\".",
+     "Search for Virtual network gateways, Firewalls and Bastions. Does somebody need each of them?",
+     "Run the commands below, and compare.",
+     "Ask the owner before you delete anything. Make a snapshot of disks that could be important."
+    ],
+    "result": "A list with names, monthly price (pricing calculator) and a suggestion.",
+    "cleanup": "Delete only what you created yourself, or what the owner released."
+   },
+   "powershell": "# Stopped, but not released: you pay for the processor\nGet-AzVM -Status | Where-Object PowerState -eq \"VM stopped\" |\n  Select-Object Name, ResourceGroupName\n\n# Disks that belong to no VM\nGet-AzDisk | Where-Object DiskState -eq \"Unattached\" |\n  Select-Object Name, ResourceGroupName, DiskSizeGB, TimeCreated\n\n# Public addresses without use\nGet-AzPublicIpAddress | Where-Object { -not $_.IpConfiguration } |\n  Select-Object Name, ResourceGroupName\n\n# Release a VM (stop paying for the processor)\nStop-AzVM -Name \"vm-test-01\" -ResourceGroupName \"rg-test\" -Force",
+   "cli": "# Stopped, but not released: you pay for the processor\naz vm list -d --query \"[?powerState=='VM stopped'].{name:name, group:resourceGroup}\" -o table\n\n# Disks that belong to no VM\naz disk list --query \"[?diskState=='Unattached'].{name:name, group:resourceGroup, gb:diskSizeGB}\" -o table\n\n# Public addresses without use\naz network public-ip list \\\n  --query \"[?ipConfiguration==null && natGateway==null].{name:name, group:resourceGroup}\" -o table\n\n# Release a VM (stop paying for the processor)\naz vm deallocate -g rg-test -n vm-test-01",
+   "trouble": [
+    {
+     "symptom": "A VM is off and still costs money",
+     "cause": "Stopped instead of deallocated, or it is the disk",
+     "check": "Status",
+     "fix": "Deallocate in the portal or with the command"
+    },
+    {
+     "symptom": "Costs stay after deleting a VM",
+     "cause": "Disk, address, snapshot or backup stayed",
+     "check": "Lists from above",
+     "fix": "Delete them, or delete the whole group next time"
+    },
+    {
+     "symptom": "High costs for bandwidth",
+     "cause": "Copies between regions, downloads, a wrong route",
+     "check": "Cost analysis, service Bandwidth",
+     "fix": "Keep data and application in the same region, use a cache"
+    },
+    {
+     "symptom": "Log Analytics is expensive",
+     "cause": "A source sends too much",
+     "check": "The table Usage in the workspace",
+     "fix": "Filter with the data collection rule"
+    }
+   ],
+   "case": {
+    "need": "A test environment costs 2,900 euros a month: 12 VMs around the clock, a firewall, a VPN gateway and 40 free disks. It is used on workdays from 8 to 18.",
+    "design": "VMs off outside working hours (from 730 to about 220 hours), delete disks after a question, share the firewall with the other test environments in the hub, and replace the VPN gateway if nobody uses it.",
+    "reasoning": "The VMs alone fall by about two thirds. Nobody notices it, because nobody was there at night."
+   },
+   "exam": [
+    "Stopped is not the same as deallocated.",
+    "A deallocated VM still costs its disks.",
+    "Incoming data is free, outgoing data costs.",
+    "Deleting a VM does not always delete disks and addresses."
+   ],
+   "quiz": [
+    {
+     "question": "You shut down Windows inside a VM. What do you still pay for?",
+     "options": [
+      "Processor, disk and public address",
+      "Only the disk",
+      "Nothing",
+      "Only the licence"
+     ],
+     "correct": 0,
+     "why": "The hardware stays reserved. Only deallocating ends the costs for the processor."
+    },
+    {
+     "question": "Which traffic normally costs nothing?",
+     "options": [
+      "Data between two regions",
+      "Data from Azure to the internet",
+      "Data coming into Azure from the internet",
+      "Data through a VPN gateway to the office"
+     ],
+     "correct": 2,
+     "why": "Azure charges outgoing data. There is a free amount each month for the internet."
+    },
+    {
+     "question": "A VM was deleted a month ago. The disk still appears on the bill. Why?",
+     "options": [
+      "It is a mistake in the bill",
+      "Azure bills a year in advance",
+      "The VM is in the bin",
+      "The disk is its own resource and stayed"
+     ],
+     "correct": 3,
+     "why": "When you create a VM you can choose that disk, network card and address are deleted with it."
+    },
+    {
+     "question": "Which of these costs money even if nobody uses it?",
+     "options": [
+      "A VPN gateway",
+      "A virtual network without resources",
+      "An empty resource group",
+      "A network security group"
+     ],
+     "correct": 0,
+     "why": "Gateways, firewalls and Bastion have a price per hour."
+    },
+    {
+     "question": "Scenario: VMs in a test environment run around the clock, but are used for 50 hours a week. About how much processor cost can a schedule save?",
+     "options": [
+      "Nothing",
+      "About 70%",
+      "100%",
+      "About 10%"
+     ],
+     "correct": 1,
+     "why": "A week has 168 hours. 50 of them are about 30%, so about 70% is free time."
+    }
+   ],
+   "recap": [
+    "Compute, hourly services, storage, network.",
+    "Deallocate, do not only switch off.",
+    "Look for free disks and addresses.",
+    "Ask the owner, then delete."
+   ],
+   "compare": [
+    [
+     "State or thing",
+     "Processor",
+     "Disk",
+     "Public address"
+    ],
+    [
+     "VM running",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Stopped in the operating system",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Stopped (deallocated)",
+     "No",
+     "Yes",
+     "Yes, if it is static"
+    ],
+    [
+     "VM deleted",
+     "No",
+     "Only if the disk stayed",
+     "Only if it stayed"
+    ]
+   ],
+   "syllabus": "Understand cost drivers: compute runtime, storage capacity/transactions, network egress and managed services"
+  }
+ ],
+ "case": {
+  "title": "A budget, and a hunt for forgotten resources",
+  "situation": "Contoso spends 18,000 euros a month on Azure. The manager wants 15% less in two months, without an outage. You have Reader on everything and Contributor in test.",
+  "tasks": [
+   "Create a budget with sensible thresholds and receivers.",
+   "Write down in which order you search, and with which tools.",
+   "Decide for each find: delete, switch off, make smaller, or leave it.",
+   "Prepare one page for the manager."
+  ],
+  "solution": [
+   "Budget: 15,300 a month on the management group, with messages at 50, 80 and 100% and the forecast, to the team leads.",
+   "Order: unattached disks and free addresses, VMs that are stopped but not deallocated, test VMs at night, gateways without traffic, right-sizing from Advisor, old snapshots and logs. At the end a savings plan for what always runs.",
+   "Each find has an owner, a monthly amount and a risk. Backups, second zones and security logs stay.",
+   "The page: costs before and after, the five largest measures, what was not touched on purpose, and the rule that prevents new waste (owner tag, budget, shutdown in test)."
+  ]
+ }
+}

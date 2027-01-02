@@ -1,10 +1,13 @@
 package com.infrascroll.app.algorithm
 
+import com.infrascroll.app.model.Concept
 import com.infrascroll.app.model.Drill
 import com.infrascroll.app.model.LearningPath
 import com.infrascroll.app.model.Lesson
 import com.infrascroll.app.model.PathWeek
+import com.infrascroll.app.model.Question
 import com.infrascroll.app.model.Topic
+import kotlin.random.Random
 
 /** [progress] runs from 0 to 1 within the current level. */
 data class XpLevel(val number: Int, val progress: Float, val xpToNext: Int)
@@ -18,6 +21,8 @@ object LearningRules {
     const val TASK_XP = 10
     const val MISSION_XP = 50
     const val PROJECT_XP = 200
+    const val CONCEPT_XP = 20
+    const val TEST_XP = 50
     private const val XP_PER_LEVEL = 250
 
     fun levelFor(totalXp: Int): XpLevel {
@@ -53,6 +58,15 @@ object LearningRules {
 
     fun completion(path: LearningPath, completed: Set<String>): Float =
         share(path.weeks.flatMap { it.progressIds }, completed)
+
+    fun completion(concepts: List<Concept>, completed: Set<String>): Float =
+        share(concepts.map { it.progressId }, completed)
+
+    /** One question from each concept, in random order. */
+    fun test(concepts: List<Concept>, random: Random): List<Pair<Concept, Question>> =
+        concepts.shuffled(random).map { it to it.quiz.random(random) }
+
+    fun isPassed(right: Int, questions: Int): Boolean = right * 100 >= questions * 80
 
     private fun share(ids: List<String>, completed: Set<String>): Float =
         if (ids.isEmpty()) 0f else ids.count { it in completed } / ids.size.toFloat()

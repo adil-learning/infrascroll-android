@@ -1,0 +1,1426 @@
+{
+ "concepts": [
+  {
+   "id": "levels",
+   "title": "The Azure hierarchy from tenant to resource",
+   "minutes": 10,
+   "simple": "Everything in Azure has a place in a tree. At the top is the tenant, then management groups, then subscriptions, then resource groups, and at the bottom the resources.\n\nCompare it with a company archive: building, floor, cabinet, folder, sheet of paper. What you write on the cabinet is valid for all folders in it.",
+   "why": "With ten VMs you can keep everything in your head. With 9,000 resources in 60 subscriptions you need order: one rule at the right level instead of 9,000 settings. Roles, policies and costs all use this tree.",
+   "diagram": " Tenant (contoso)\n  +- Root management group\n      +- mg-production\n      |    +- sub-shop-prod\n      |         +- rg-shop-web\n      |              +- vm-web-01\n      |              +- nsg-web\n      +- mg-test\n           +- sub-shop-test",
+   "terms": [
+    {
+     "term": "Management group",
+     "meaning": "a folder for subscriptions."
+    },
+    {
+     "term": "Subscription",
+     "meaning": "a border for billing, limits and access."
+    },
+    {
+     "term": "Resource group",
+     "meaning": "a folder for resources with the same life."
+    },
+    {
+     "term": "Resource",
+     "meaning": "one thing that you create, for example a VM or a disk."
+    },
+    {
+     "term": "Inheritance",
+     "meaning": "what is set above is valid below."
+    }
+   ],
+   "how": [
+    "The subscription trusts a tenant, from which the people come.",
+    "Subscriptions are sorted into management groups.",
+    "Each resource is in exactly one resource group, and each group in exactly one subscription.",
+    "Roles and policies can be assigned on all four levels. Locks work from the subscription down, tags too."
+   ],
+   "security": "Put rules that are valid for everybody far up, for example \"only these regions\". Put rights to change things far down. A mistake at the top hits everything at once, so changes there need a second person and a test in a smaller branch.",
+   "lab": {
+    "needs": "Reader on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Search for Management groups. If you see nothing, they are not used yet or you have no access.",
+     "Open Subscriptions, your subscription, and look at Parent management group.",
+     "Open Resource groups and one of them, then one resource.",
+     "In the resource open JSON View at the top right, and read the Resource ID. Find all levels in the path.",
+     "Draw the tree of your environment on paper."
+    ],
+    "result": "You can read from a resource ID to which group and which subscription it belongs.",
+    "cleanup": "Nothing to delete."
+   },
+   "powershell": "# The levels from top to bottom\nGet-AzManagementGroup | Select-Object DisplayName, Name\nGet-AzSubscription   | Select-Object Name, Id, State\nGet-AzResourceGroup  | Select-Object ResourceGroupName, Location\nGet-AzResource -ResourceGroupName \"rg-shop-web\" |\n  Select-Object Name, ResourceType",
+   "cli": "# The levels from top to bottom\naz account management-group list --query \"[].displayName\" -o tsv\naz account list --query \"[].{name:name, state:state}\" -o table\naz group list --query \"[].{name:name, region:location}\" -o table\naz resource list -g rg-shop-web --query \"[].{name:name, type:type}\" -o table",
+   "trouble": [
+    {
+     "symptom": "Management groups are empty or refused",
+     "cause": "No right at this level",
+     "check": "IAM of the management group",
+     "fix": "Ask for Management Group Reader"
+    },
+    {
+     "symptom": "A resource cannot be found",
+     "cause": "Wrong subscription or a filter",
+     "check": "Search at the top with all subscriptions",
+     "fix": "Change the filter"
+    },
+    {
+     "symptom": "A policy works where you did not expect it",
+     "cause": "It is inherited from above",
+     "check": "Policy, Assignments, column Scope",
+     "fix": "Change it at its level or use an exclusion"
+    }
+   ],
+   "case": {
+    "need": "A company starts with Azure: three applications, each with test and production, and one central network.",
+    "design": "Management groups for production, test and platform. One subscription for each application and environment, and one for the network. In each one a few resource groups.",
+    "reasoning": "Production and test get different rules with one assignment each. Costs are visible for each application without calculating."
+   },
+   "exam": [
+    "Order: tenant, management group, subscription, resource group, resource.",
+    "A resource is in exactly one resource group.",
+    "Resource groups cannot be nested. Management groups can.",
+    "No locks and no tags on management groups."
+   ],
+   "quiz": [
+    {
+     "question": "What is the right order from top to bottom?",
+     "options": [
+      "Resource group, subscription, management group, resource",
+      "Management group, resource group, subscription, resource",
+      "Subscription, management group, resource group, resource",
+      "Management group, subscription, resource group, resource"
+     ],
+     "correct": 3,
+     "why": "Inheritance follows this order. That is why it is so important."
+    },
+    {
+     "question": "Can a resource belong to two resource groups?",
+     "options": [
+      "Yes, up to five",
+      "No",
+      "Yes, if both are in the same subscription",
+      "Only storage accounts"
+     ],
+     "correct": 1,
+     "why": "Each resource has one place. You can connect it with resources in other groups."
+    },
+    {
+     "question": "On which level can you not set a lock?",
+     "options": [
+      "Resource group",
+      "Management group",
+      "Resource",
+      "Subscription"
+     ],
+     "correct": 1,
+     "why": "Locks exist from the subscription downwards."
+    },
+    {
+     "question": "A resource group for the project contains a resource group for the database. Is this possible?",
+     "options": [
+      "Only with Bicep",
+      "No, resource groups cannot be nested",
+      "Yes",
+      "Yes, with a management group between them"
+     ],
+     "correct": 1,
+     "why": "Use names and tags for more order, or a separate subscription."
+    },
+    {
+     "question": "Scenario: the rule \"only Europe\" must be valid for 25 subscriptions and all future ones. Where do you put it?",
+     "options": [
+      "On the tenant as an Entra role",
+      "On each resource group",
+      "On a management group above them",
+      "On the 25 subscriptions one by one"
+     ],
+     "correct": 2,
+     "why": "New subscriptions under this management group get the rule automatically."
+    }
+   ],
+   "recap": [
+    "Five levels, each thing has exactly one place.",
+    "What is set above is valid below.",
+    "Common rules up, rights to change down."
+   ],
+   "compare": [
+    [
+     "Level",
+     "RBAC",
+     "Policy",
+     "Lock",
+     "Tags"
+    ],
+    [
+     "Management group",
+     "Yes",
+     "Yes",
+     "No",
+     "No"
+    ],
+    [
+     "Subscription",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Resource group",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Resource",
+     "Yes",
+     "Yes",
+     "Yes",
+     "Yes (most)"
+    ]
+   ],
+   "syllabus": "Azure hierarchy: tenant, management group, subscription, resource group and resource"
+  },
+  {
+   "id": "subscription",
+   "title": "Subscriptions: billing, limits and transfer",
+   "minutes": 12,
+   "simple": "A subscription is a contract drawer: everything in it appears on one bill, has common limits, and can be managed separately from others.\n\nLike an electricity contract for a flat. You can have several flats and contracts. If one flat uses too much, the others still have light.",
+   "why": "A team tests 200 VMs on Friday evening and uses up the processor quota. On Saturday production cannot grow, because both are in the same subscription. With two subscriptions the test would only have harmed itself.",
+   "diagram": " Billing account\n   +- sub-shop-prod   bill + quotas + access\n   +- sub-shop-test   bill + quotas + access\n           |\n           +--- both trust the same tenant",
+   "terms": [
+    {
+     "term": "Offer",
+     "meaning": "the type of contract, for example Pay-As-You-Go, Free Trial, Enterprise Agreement."
+    },
+    {
+     "term": "Billing owner",
+     "meaning": "pays and can move the billing. This is not the role Owner."
+    },
+    {
+     "term": "Quota",
+     "meaning": "an upper limit, for example processors for each region and VM family. Many can be raised on request."
+    },
+    {
+     "term": "Limit",
+     "meaning": "a fixed border, for example 980 resource groups in a subscription."
+    },
+    {
+     "term": "Spending limit",
+     "meaning": "stops free and credit subscriptions when the credit is used up. Pay-As-You-Go does not have it."
+    },
+    {
+     "term": "States",
+     "meaning": "Active, Past due, Disabled, Deleted."
+    }
+   ],
+   "how": [
+    "Somebody with a right at the billing account creates the subscription.",
+    "It trusts the tenant and comes under the root management group, or another default group.",
+    "You assign roles, policies and a budget before the first resource is created.",
+    "If a quota is not enough, you ask for more under Quotas.",
+    "A cancelled subscription is first disabled. For some time you can bring it back, and then it is deleted."
+   ],
+   "security": "Transferring the billing and changing the directory are two things. If you only give the bill to somebody else in the same tenant, the access stays. If the subscription goes to another tenant, all role assignments and custom roles are deleted permanently, and managed identities and Key Vault policies must be repaired. Some services, such as AKS, do not survive this at all.",
+   "lab": {
+    "needs": "Reader on a subscription. For a real request: Owner or Contributor.",
+    "cost": "Free.",
+    "steps": [
+     "Open your subscription, Overview. Write down the offer, the state and the ID.",
+     "Open Usage + quotas. Filter on Microsoft.Compute and your region.",
+     "Look for Total Regional vCPUs. How many are used, how many allowed?",
+     "Select a quota and look at the form for more. Do not send it.",
+     "Open Properties. Find the directory and the button Change directory. Only read the warning."
+    ],
+    "result": "You know the offer, the free processors in your region and where to ask for more.",
+    "cleanup": "Nothing to delete."
+   },
+   "powershell": "# Change between subscriptions\nGet-AzSubscription\nSet-AzContext -Subscription \"sub-shop-test\"\n\n# How many processors are used and allowed in a region?\nGet-AzVMUsage -Location \"eastus\" |\n  Where-Object CurrentValue -gt 0 |\n  Select-Object @{n=\"Quota\";e={$_.Name.LocalizedValue}}, CurrentValue, Limit\n\n# Export before a change of the tenant\nGet-AzRoleAssignment | Export-Csv .\\roles.csv -NoTypeInformation",
+   "cli": "# Change between subscriptions, and check\naz account list -o table\naz account set --subscription \"sub-shop-test\"\naz account show --query name -o tsv\n\n# How many processors are used and allowed in a region?\naz vm list-usage --location eastus \\\n  --query \"[?to_number(currentValue)>\\`0\\`].{quota:localName, used:currentValue, limit:limit}\" -o table\n\n# Export before a change of the tenant\naz role assignment list --all --include-inherited > roles.json\naz role definition list --custom-role-only true > custom-roles.json",
+   "trouble": [
+    {
+     "symptom": "\"QuotaExceeded\" or \"OperationNotAllowed\" when creating a VM",
+     "cause": "The quota for the region or family is used up",
+     "check": "Usage + quotas",
+     "fix": "Ask for more, or choose another size or region"
+    },
+    {
+     "symptom": "Everything is stopped, nothing can be created",
+     "cause": "The subscription is disabled: credit used up or unpaid",
+     "check": "Overview, Status",
+     "fix": "Pay, or remove the spending limit"
+    },
+    {
+     "symptom": "A command changed the wrong environment",
+     "cause": "Another subscription was active",
+     "check": "az account show",
+     "fix": "Always check first, and give --subscription in scripts"
+    },
+    {
+     "symptom": "After a change of the tenant nobody has access",
+     "cause": "Role assignments were deleted",
+     "check": "IAM is empty",
+     "fix": "The person who did it is Owner and assigns them again"
+    }
+   ],
+   "case": {
+    "need": "A company sells a department. Its subscription must go to the buyer, who has another tenant.",
+    "design": "Make a list of role assignments, custom roles, managed identities and Key Vaults. Check for services that cannot move, such as AKS. Agree on a time window, change the billing and the directory, and then repair everything from the list. Test it with a small subscription first.",
+    "reasoning": "The move itself takes minutes. The work is before and after it."
+   },
+   "exam": [
+    "Quotas are for each subscription and region.",
+    "Changing the directory deletes role assignments.",
+    "A budget does not stop resources. A spending limit does, but not for Pay-As-You-Go.",
+    "The Account or billing owner is not automatically the one with Owner rights."
+   ],
+   "quiz": [
+    {
+     "question": "Creating a VM fails with QuotaExceeded in westeurope. What is a correct solution?",
+     "options": [
+      "Ask for a higher vCPU quota for this region",
+      "Add a tag",
+      "Create a new resource group",
+      "Assign the role Owner"
+     ],
+     "correct": 0,
+     "why": "The quota belongs to subscription, region and VM family. Another resource group changes nothing."
+    },
+    {
+     "question": "What happens to role assignments when a subscription is moved to another tenant?",
+     "options": [
+      "Only Reader stays",
+      "They are permanently deleted",
+      "They are translated into the new tenant",
+      "They are kept for 30 days"
+     ],
+     "correct": 1,
+     "why": "The people and groups of the old tenant do not exist in the new one."
+    },
+    {
+     "question": "Why are test and production often in separate subscriptions?",
+     "options": [
+      "Microsoft requires it",
+      "A subscription can contain only one region",
+      "VMs in one subscription cannot see each other",
+      "Separate quotas, costs, policies and access"
+     ],
+     "correct": 3,
+     "why": "The subscription is the border for these four things. Networks can be connected again through peering."
+    },
+    {
+     "question": "Which command shows in which subscription your next command will work?",
+     "options": [
+      "az account show",
+      "az group list",
+      "az login",
+      "az vm list"
+     ],
+     "correct": 0,
+     "why": "It shows the active context. Checking it takes a second and saves production."
+    },
+    {
+     "question": "Scenario: a free trial has no credit left, and the VMs are stopped. What is the reason?",
+     "options": [
+      "The spending limit disabled the subscription",
+      "A policy deleted the VMs",
+      "A lock on the subscription",
+      "The region is down"
+     ],
+     "correct": 0,
+     "why": "Subscriptions with credit are switched off when it is used up. After changing to Pay-As-You-Go they run again, and then you pay."
+    }
+   ],
+   "recap": [
+    "A subscription separates bill, quotas, rules and access.",
+    "Check the active subscription before each change.",
+    "Another tenant means: all roles are gone.",
+    "Quotas can be raised, most limits cannot."
+   ],
+   "compare": [
+    [
+     "Reason for its own subscription",
+     "Example"
+    ],
+    [
+     "Separate bill",
+     "Each department pays for itself"
+    ],
+    [
+     "Separate limits",
+     "Test must not take quotas from production"
+    ],
+    [
+     "Separate rules",
+     "Strict policies only in production"
+    ],
+    [
+     "Separate access",
+     "External company for one application"
+    ]
+   ],
+   "syllabus": "Subscription purpose, limits, billing relationship and subscription transfer considerations"
+  },
+  {
+   "id": "resourcegroups",
+   "title": "Resource groups",
+   "minutes": 11,
+   "simple": "A resource group is a folder for things that belong together and live equally long. If you delete the folder, everything in it is deleted.\n\nLike a moving box for a room: you pack it together, carry it together, and throw it away together.",
+   "why": "For a demo you need a VM. Azure also creates a disk, a network card, a public address, a network and a security group. If you later delete only the VM, parts remain and cost money. If you delete the group, everything is gone.",
+   "diagram": " rg-shop-web-prod           rg-shop-data-prod\n +------------------+       +-----------------+\n | vm  nic  disk    |------>| sql database    |\n | changes weekly   |       | lives for years |\n +------------------+       +-----------------+\n   different life  = different groups",
+   "terms": [
+    {
+     "term": "Resource group",
+     "meaning": "container for resources in one subscription."
+    },
+    {
+     "term": "Location of the group",
+     "meaning": "where Azure stores its description. The resources may be in other regions."
+    },
+    {
+     "term": "Lifecycle",
+     "meaning": "created, changed and deleted together."
+    },
+    {
+     "term": "Managed resource group",
+     "meaning": "made by a service, for example MC_... by AKS. Do not change things in it."
+    }
+   ],
+   "how": [
+    "You create the group with a name and a region. Neither can be changed later.",
+    "Each resource is put into a group when it is created.",
+    "The group can have roles, policies, locks and tags of its own.",
+    "When the group is deleted, Azure finds the right order and deletes everything. This cannot be undone."
+   ],
+   "security": "Deleting needs only the name of the group as confirmation. So protect important groups with a lock, and give Contributor only for the own group. If the region of the group has a failure, its resources keep running, but you may not be able to change them, because the description is stored there. So use the region in which most of the resources are.",
+   "lab": {
+    "needs": "Contributor on a subscription.",
+    "cost": "Free. A network and a security group cost nothing.",
+    "steps": [
+     "Search for Resource groups, Create. Name rg-lab-demo, a region near you.",
+     "On the tab Tags add env = lab. Review + create.",
+     "Create a virtual network vnet-lab and a network security group nsg-lab in this group. Choose another region for the second one.",
+     "Open the group and look at the column Location.",
+     "Open Deployments in the menu of the group. Each creation has an entry.",
+     "Select Delete resource group and read the list before you type the name."
+    ],
+    "result": "The group contains resources from two regions, and after the deletion everything is gone.",
+    "cleanup": "The deletion was the last step."
+   },
+   "powershell": "New-AzResourceGroup -Name \"rg-lab-demo\" -Location \"eastus\" `\n  -Tag @{ env = \"lab\"; owner = \"lina\" }\n\n# What is in it?\nGet-AzResource -ResourceGroupName \"rg-lab-demo\" |\n  Select-Object Name, ResourceType, Location\n\n# DESTRUCTIVE: deletes the group with everything in it\nRemove-AzResourceGroup -Name \"rg-lab-demo\" -Force -AsJob",
+   "cli": "az group create --name rg-lab-demo --location eastus \\\n  --tags env=lab owner=lina\n\n# What is in it?\naz resource list -g rg-lab-demo \\\n  --query \"[].{name:name, type:type, region:location}\" -o table\n\n# DESTRUCTIVE: deletes the group with everything in it\naz group delete --name rg-lab-demo --yes --no-wait\naz group exists --name rg-lab-demo",
+   "trouble": [
+    {
+     "symptom": "Deletion fails with ScopeLocked",
+     "cause": "A lock on the group or a resource in it",
+     "check": "Locks",
+     "fix": "Remove the lock on purpose"
+    },
+    {
+     "symptom": "Deletion fails: resource is in use",
+     "cause": "Something outside uses it, for example a peering or a network card",
+     "check": "The message names the resource",
+     "fix": "Remove the connection first"
+    },
+    {
+     "symptom": "Deletion fails because of a Recovery Services vault",
+     "cause": "Backups and soft delete protect it",
+     "check": "Vault, Backup items",
+     "fix": "Stop the backup and delete the data, wait for the soft delete time"
+    },
+    {
+     "symptom": "\"already exists in location ...\"",
+     "cause": "A group with this name is in another region",
+     "check": "az group show",
+     "fix": "Use another name"
+    }
+   ],
+   "case": {
+    "need": "A team has a shop: web servers that are renewed every week, a database that must live for years, and a network that five teams use.",
+    "design": "Three groups: web, data and network. The network group belongs to the network team.",
+    "reasoning": "The web group can be deleted and built again without risk for the data. With everything in one group, one wrong deletion would hit five teams."
+   },
+   "exam": [
+    "Resources in a group can be in different regions.",
+    "A group cannot be renamed.",
+    "Deleting a group deletes all resources in it.",
+    "Limit: 980 groups for each subscription, 800 resources of one type in a group (with exceptions)."
+   ],
+   "quiz": [
+    {
+     "question": "A resource group is in westeurope. Can it contain a VM in eastus?",
+     "options": [
+      "Only with peering",
+      "No, never",
+      "Only if it has a lock",
+      "Yes"
+     ],
+     "correct": 3,
+     "why": "The region of the group only says where its description is stored."
+    },
+    {
+     "question": "How do you rename a resource group?",
+     "options": [
+      "You create a new one and move the resources",
+      "With az group update --name",
+      "You open a support ticket",
+      "In Properties"
+     ],
+     "correct": 0,
+     "why": "Names are fixed. So think about the name before you create it."
+    },
+    {
+     "question": "You delete a resource group with a VM, a disk and a network. What remains?",
+     "options": [
+      "The network",
+      "The disk",
+      "All of them for 30 days",
+      "Nothing"
+     ],
+     "correct": 3,
+     "why": "Everything is deleted. Only some services have their own soft delete, for example Key Vault."
+    },
+    {
+     "question": "What is the best reason to put resources into the same group?",
+     "options": [
+      "They are created and deleted together",
+      "They have the same price",
+      "They are of the same type",
+      "They were created on the same day"
+     ],
+     "correct": 0,
+     "why": "The common life is the idea behind the group. Roles and costs then usually fit too."
+    },
+    {
+     "question": "Scenario: after a demo you deleted the VM, but the bill shows further costs. How do you avoid this next time?",
+     "options": [
+      "Stop the VM instead of deleting it",
+      "Add a tag",
+      "Use an own resource group for the demo and delete the group",
+      "Use a smaller disk"
+     ],
+     "correct": 2,
+     "why": "Disks and public addresses often stay after a VM is deleted. With the group everything goes."
+    }
+   ],
+   "recap": [
+    "One folder for things with the same life.",
+    "Name and region are fixed.",
+    "Deleting the group deletes everything, at once.",
+    "Lock what is important."
+   ],
+   "compare": [
+    [
+     "Good reasons for one group",
+     "Bad reasons"
+    ],
+    [
+     "Same application, same life",
+     "All VMs of the company"
+    ],
+    [
+     "One team is responsible",
+     "Same type"
+    ],
+    [
+     "Deleted together",
+     "Same region"
+    ]
+   ],
+   "syllabus": "Create and manage resource groups; resource placement and lifecycle"
+  },
+  {
+   "id": "moving",
+   "title": "Move resources",
+   "minutes": 11,
+   "simple": "You can move many resources to another resource group or another subscription without turning them off. The resource keeps running. Only its address in the tree changes.\n\nIt is like moving a file to another folder: the content is the same, but every link to the old path is broken.",
+   "why": "A project grew in the subscription of a colleague, and now it should go to the right one. Building everything again would take weeks. A move can take minutes, if you checked the dependencies before.",
+   "diagram": " /subscriptions/A/resourceGroups/rg-old/.../vm-1\n                    |\n                    |  move (both groups are locked\n                    v   for changes, VM keeps running)\n /subscriptions/B/resourceGroups/rg-new/.../vm-1\n   new resource ID -> alerts, scripts, roles?",
+   "terms": [
+    {
+     "term": "Move operation",
+     "meaning": "changes group or subscription, not the region."
+    },
+    {
+     "term": "Validation",
+     "meaning": "asks Azure whether the move would work, without doing it."
+    },
+    {
+     "term": "Dependent resources",
+     "meaning": "things that must move together, for example a VM with its disks and network card."
+    },
+    {
+     "term": "Azure Resource Mover",
+     "meaning": "a different service, for moving to another region."
+    }
+   ],
+   "how": [
+    "Check whether the type supports the move, and which resources must go together.",
+    "Source and target must trust the same tenant, and the target must have the resource provider registered.",
+    "Start the validation.",
+    "During the move both groups are locked: nothing can be created, changed or deleted there. This can take up to four hours. The resources themselves keep working.",
+    "Afterwards repair everything that used the old ID: alerts, dashboards, scripts, backup, direct role assignments."
+   ],
+   "security": "You need moveResources/action at the source and write rights at the target. Roles that were assigned directly to the resource stay behind and must be created again. Roles and policies of the new group are valid at once, so a policy of the target can suddenly mark your resource as not compliant.",
+   "lab": {
+    "needs": "Contributor on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-move-a and rg-lab-move-b. In the first one create the network security group nsg-move.",
+     "Open nsg-move, JSON View, and copy the Resource ID.",
+     "Open rg-lab-move-a, tick nsg-move, and select Move, Move to another resource group.",
+     "Choose rg-lab-move-b. Azure validates. Tick that you will update scripts, and start.",
+     "Open nsg-move at the new place and compare the ID.",
+     "Add a read-only lock to rg-lab-move-b and try to move it back."
+    ],
+    "result": "The ID has changed. With the lock the move is refused.",
+    "cleanup": "Delete the lock and both groups."
+   },
+   "powershell": "$nsg = Get-AzNetworkSecurityGroup -Name \"nsg-move\" -ResourceGroupName \"rg-lab-move-a\"\n\n# Only check, do not move. No output means that it would work.\n$src = Get-AzResourceGroup -Name \"rg-lab-move-a\"\n$dst = Get-AzResourceGroup -Name \"rg-lab-move-b\"\nInvoke-AzResourceAction -Action validateMoveResources `\n  -ResourceId $src.ResourceId -Parameters @{\n    resources = @($nsg.Id); targetResourceGroup = $dst.ResourceId } -Force\n\n# Move. For another subscription add -DestinationSubscriptionId\nMove-AzResource -ResourceId $nsg.Id `\n  -DestinationResourceGroupName \"rg-lab-move-b\"",
+   "cli": "NSG=$(az network nsg show -g rg-lab-move-a -n nsg-move --query id -o tsv)\nSRC=$(az group show -n rg-lab-move-a --query id -o tsv)\nDST=$(az group show -n rg-lab-move-b --query id -o tsv)\n\n# Only check, do not move\naz resource invoke-action --action validateMoveResources --ids \"$SRC\" \\\n  --request-body \"{\\\"resources\\\":[\\\"$NSG\\\"],\\\"targetResourceGroup\\\":\\\"$DST\\\"}\"\n\n# Move. For another subscription add --destination-subscription-id\naz resource move --destination-group rg-lab-move-b --ids \"$NSG\"\n\naz network nsg show -g rg-lab-move-b -n nsg-move --query id -o tsv",
+   "trouble": [
+    {
+     "symptom": "\"ResourceMoveNotSupported\" or similar",
+     "cause": "The type or its settings do not allow it",
+     "check": "The list of supported types in the documentation",
+     "fix": "Create it again at the target"
+    },
+    {
+     "symptom": "\"MissingMoveDependentResources\"",
+     "cause": "Connected resources were not selected",
+     "check": "The message lists them",
+     "fix": "Move them together"
+    },
+    {
+     "symptom": "\"ScopeLocked\"",
+     "cause": "A read-only lock on source, target or subscription",
+     "check": "Locks",
+     "fix": "Remove it for the time of the move"
+    },
+    {
+     "symptom": "Nothing can be changed in the group",
+     "cause": "The move is still running",
+     "check": "Activity log",
+     "fix": "Wait, up to four hours"
+    },
+    {
+     "symptom": "Alerts stopped after the move",
+     "cause": "They point to the old ID",
+     "check": "Alert rules",
+     "fix": "Create them again"
+    }
+   ],
+   "case": {
+    "need": "A production VM with two disks, a network card and a public address must go to another subscription in the same tenant. No downtime is allowed.",
+    "design": "Put all of them (with the network, if it is not shared) into one move, validate first, announce that nobody changes anything in both groups, move, then check alerts, backup and roles.",
+    "reasoning": "The VM keeps running during the move. A VM with Azure Backup needs extra steps: its restore points must be handled first. That is the reason for the validation days before."
+   },
+   "exam": [
+    "Moving does not change the region.",
+    "Both groups are locked for changes, but the resources keep running.",
+    "Both subscriptions must be in the same tenant.",
+    "The resource ID changes.",
+    "More than 800 resources in one operation are not possible."
+   ],
+   "quiz": [
+    {
+     "question": "What is not possible while resources are being moved?",
+     "options": [
+      "Creating or changing resources in the two groups",
+      "Reading the data",
+      "Opening the website that runs on them",
+      "Connecting to the VM"
+     ],
+     "correct": 0,
+     "why": "Both groups are locked for management. The services keep running."
+    },
+    {
+     "question": "You want to move a VM from westeurope to northeurope. Does Move in the resource group help?",
+     "options": [
+      "Only for Linux VMs",
+      "Yes, if both groups have the same name",
+      "Yes, choose the region in the last step",
+      "No, this move does not change the region"
+     ],
+     "correct": 3,
+     "why": "For regions there are Azure Resource Mover and Site Recovery."
+    },
+    {
+     "question": "After a move a script no longer finds the VM. Why?",
+     "options": [
+      "The VM has a new name",
+      "The script needs Owner",
+      "The VM was deleted",
+      "The resource ID contains the old group or subscription"
+     ],
+     "correct": 3,
+     "why": "The path is part of the ID. Scripts should find resources by name or tag, or get the ID as a parameter."
+    },
+    {
+     "question": "Which condition is needed for a move to another subscription?",
+     "options": [
+      "Both are in the same region",
+      "Both have the same name",
+      "Both subscriptions trust the same tenant",
+      "Both have the same offer"
+     ],
+     "correct": 2,
+     "why": "Without the same tenant the move is not possible. You would have to change the directory of the subscription first."
+    },
+    {
+     "question": "Scenario: a move fails, and the target resource group has a ReadOnly lock. What do you do?",
+     "options": [
+      "Change the region of the target",
+      "Move as Owner",
+      "Remove the lock for the move, and set it again afterwards",
+      "Wait four hours"
+     ],
+     "correct": 2,
+     "why": "A read-only lock blocks every change, also the arrival of new resources. Owners are not an exception."
+    }
+   ],
+   "recap": [
+    "Move changes group or subscription, not the region.",
+    "Validate first, move dependent resources together.",
+    "Services run, management is locked.",
+    "The ID is new: repair roles, alerts and scripts."
+   ],
+   "compare": [
+    [
+     "Wish",
+     "Way"
+    ],
+    [
+     "Other resource group",
+     "Move"
+    ],
+    [
+     "Other subscription, same tenant",
+     "Move, with all dependent resources"
+    ],
+    [
+     "Other region",
+     "Resource Mover, Site Recovery, or create it again"
+    ],
+    [
+     "Other tenant",
+     "Move the whole subscription, or create it again"
+    ]
+   ],
+   "syllabus": "Move resources between resource groups or subscriptions: constraints and dependencies"
+  },
+  {
+   "id": "mgmtgroups",
+   "title": "Management groups",
+   "minutes": 11,
+   "simple": "Management groups are folders for subscriptions. A rule or a role on the folder is valid for all subscriptions in it, and also for those that are added later.\n\nLike the head office of a hotel chain: a fire protection rule is written once and is valid in all hotels.",
+   "why": "A company has 45 subscriptions. The rule \"no public databases\" would be 45 assignments, and the 46th would be forgotten. With a management group it is one.",
+   "diagram": " Tenant root group\n  +- mg-contoso            policy: allowed regions\n      +- mg-platform       network, logs, identity\n      +- mg-workloads\n      |    +- mg-prod      policy: no public IP\n      |    |    +- sub-shop-prod\n      |    +- mg-test      budget, auto-shutdown\n      |         +- sub-shop-test\n      +- mg-sandbox        loose rules, small budget",
+   "terms": [
+    {
+     "term": "Root management group",
+     "meaning": "one in each tenant, above everything. It cannot be moved or deleted."
+    },
+    {
+     "term": "Hierarchy",
+     "meaning": "up to six levels below the root, not counting subscriptions."
+    },
+    {
+     "term": "Parent",
+     "meaning": "each group and each subscription has exactly one."
+    },
+    {
+     "term": "Default management group",
+     "meaning": "where new subscriptions land. Without a setting it is the root."
+    },
+    {
+     "term": "Landing zone",
+     "meaning": "a prepared subscription with network, rules and access."
+    }
+   ],
+   "how": [
+    "You create groups below the root and sort the subscriptions in.",
+    "Policies and roles go down to all levels below.",
+    "When you move a subscription, it loses the inherited rules of the old group and gets those of the new one.",
+    "At first nobody has access to the root. A Global Administrator can elevate their access."
+   ],
+   "security": "Do not put roles for daily work at the root. An Owner there is Owner of everything. Put policies there only after a test in a smaller branch, and start with Audit. Set the default group for new subscriptions to a strict one, so that nobody starts without rules. To move a subscription you need rights at the subscription and at both groups.",
+   "lab": {
+    "needs": "A tenant where you may create management groups. In a new tenant a Global Administrator or the first user can do this.",
+    "cost": "Free.",
+    "steps": [
+     "Search for Management groups. If you are asked, select Start using management groups.",
+     "Create, ID: mg-lab, display name: Lab.",
+     "Open mg-lab and create another group below it: mg-lab-test.",
+     "Open mg-lab-test, Access control (IAM). Look at which roles are inherited.",
+     "If you have a test subscription, select Add subscription. Read the message about the changed access first.",
+     "Open the details of the root group and compare its ID with your tenant ID."
+    ],
+    "result": "You see a tree with two own levels, and the ID of the root is the tenant ID.",
+    "cleanup": "Move the subscription back to the root, and then delete mg-lab-test and mg-lab."
+   },
+   "powershell": "# Two levels\nNew-AzManagementGroup -GroupName \"mg-lab\" -DisplayName \"Lab\"\n$p = Get-AzManagementGroup -GroupName \"mg-lab\"\nNew-AzManagementGroup -GroupName \"mg-lab-test\" -DisplayName \"Lab Test\" `\n  -ParentId $p.Id\n\n# Put a subscription in\nNew-AzManagementGroupSubscription -GroupName \"mg-lab-test\" `\n  -SubscriptionId \"<subscription-id>\"\n\n# Show the tree\nGet-AzManagementGroup -GroupName \"mg-lab\" -Expand -Recurse\n\n# DESTRUCTIVE: only empty groups can be deleted\nRemove-AzManagementGroup -GroupName \"mg-lab-test\"",
+   "cli": "# Two levels\naz account management-group create --name mg-lab --display-name \"Lab\"\naz account management-group create --name mg-lab-test \\\n  --display-name \"Lab Test\" --parent mg-lab\n\n# Put a subscription in\naz account management-group subscription add --name mg-lab-test \\\n  --subscription \"<subscription-id>\"\n\n# Show the tree\naz account management-group show --name mg-lab --expand --recurse\n\n# DESTRUCTIVE: only empty groups can be deleted\naz account management-group delete --name mg-lab-test",
+   "trouble": [
+    {
+     "symptom": "A group cannot be deleted",
+     "cause": "It still has children",
+     "check": "Open the group",
+     "fix": "Move subscriptions and groups out first"
+    },
+    {
+     "symptom": "People lost access after a subscription was moved",
+     "cause": "Inherited roles of the old group are gone",
+     "check": "IAM, before and after",
+     "fix": "Assign the roles at the new group"
+    },
+    {
+     "symptom": "A new subscription has no policies",
+     "cause": "It is directly under the root",
+     "check": "Parent management group",
+     "fix": "Move it, and set the default group"
+    },
+    {
+     "symptom": "\"AuthorizationFailed\" at the root",
+     "cause": "Nobody has rights there at first",
+     "check": "-",
+     "fix": "Global Administrator with Elevate access, then a small role"
+    }
+   ],
+   "case": {
+    "need": "A company with 45 subscriptions has five departments, which are reorganised every year. Production needs strict rules.",
+    "design": "Groups by environment and kind of application: platform, production, test, sandbox. Departments are shown by tags and budgets.",
+    "reasoning": "The structure follows the rules, not the company chart. After a reorganisation you change tags, and no security rules."
+   },
+   "exam": [
+    "Six levels below the root, and one parent each.",
+    "10,000 management groups in a tenant.",
+    "New subscriptions land under the root, if nothing else is set.",
+    "Management groups contain subscriptions and management groups, not resource groups."
+   ],
+   "quiz": [
+    {
+     "question": "How many levels of management groups are possible, without the root and the subscriptions?",
+     "options": [
+      "As many as you like",
+      "Three",
+      "Ten",
+      "Six"
+     ],
+     "correct": 3,
+     "why": "In practice three or four are enough. Deeper trees are hard to understand."
+    },
+    {
+     "question": "What can you put directly into a management group?",
+     "options": [
+      "VMs",
+      "Resource groups",
+      "Subscriptions and other management groups",
+      "Users"
+     ],
+     "correct": 2,
+     "why": "The levels below the subscription stay in the subscription."
+    },
+    {
+     "question": "A policy is assigned to mg-prod. A new subscription is added to mg-prod. What happens?",
+     "options": [
+      "Nothing until you assign the policy again",
+      "The policy is also valid for the new subscription",
+      "Only existing resources are checked",
+      "The subscription is refused"
+     ],
+     "correct": 1,
+     "why": "Inheritance is the purpose of management groups."
+    },
+    {
+     "question": "You move a subscription from mg-test to mg-prod. What should you check?",
+     "options": [
+      "Whether the region fits",
+      "Which roles and policies it loses and which it gets",
+      "Whether the tags are deleted",
+      "Whether the VMs are stopped"
+     ],
+     "correct": 1,
+     "why": "Resources stay as they are, but inherited rules and roles change at once."
+    },
+    {
+     "question": "Scenario: nobody can see the root management group, and the security team needs an overview of all subscriptions. What is the right way?",
+     "options": [
+      "A second tenant is created",
+      "The team gets Global Administrator",
+      "Every subscription gets an Owner from the team",
+      "A Global Administrator elevates their access, assigns Security Reader at the root to the team, and removes the elevation"
+     ],
+     "correct": 3,
+     "why": "The elevation is only for the one step. After it the team has a small role that reaches everything."
+    }
+   ],
+   "recap": [
+    "Folders for subscriptions with inheritance.",
+    "Structure by rules, not by departments.",
+    "New subscriptions need a default group.",
+    "Test policies below before you go to the top."
+   ],
+   "compare": [
+    [
+     "Structure by",
+     "Good",
+     "Bad"
+    ],
+    [
+     "Environment (prod, test)",
+     "Rules really differ",
+     "-"
+    ],
+    [
+     "Type of application (internal, internet)",
+     "Different network rules",
+     "-"
+    ],
+    [
+     "Department",
+     "Looks like the company chart",
+     "Changes with each reorganisation"
+    ],
+    [
+     "Region",
+     "Seldom useful",
+     "Policies can do this"
+    ]
+   ],
+   "syllabus": "Management group hierarchy and subscription organisation"
+  },
+  {
+   "id": "providers",
+   "title": "Resource providers and registration",
+   "minutes": 9,
+   "simple": "A resource provider is the department in Azure that is responsible for a kind of resource. Microsoft.Compute makes VMs, Microsoft.Storage makes storage accounts. Before a subscription can use a department, it must be registered.\n\nLike a wholesaler: the first time, you open a customer account, and then you can order.",
+   "why": "A pipeline runs for months in the test subscription. In the new production subscription it stops with \"MissingSubscriptionRegistration\". The template is correct. The subscription has just never used this service.",
+   "diagram": " Your request: create a web app\n        |\n        v\n Azure Resource Manager\n        |  Microsoft.Web registered in this\n        |  subscription?\n   yes  |  no -> MissingSubscriptionRegistration\n        v\n Resource provider Microsoft.Web -> web app",
+   "terms": [
+    {
+     "term": "Resource provider",
+     "meaning": "for example Microsoft.Network."
+    },
+    {
+     "term": "Resource type",
+     "meaning": "provider and kind, for example Microsoft.Network/virtualNetworks."
+    },
+    {
+     "term": "Registration",
+     "meaning": "switched on for each subscription."
+    },
+    {
+     "term": "API version",
+     "meaning": "a date such as 2024-07-01. It decides which properties you can use."
+    },
+    {
+     "term": "Namespace",
+     "meaning": "the name of the provider."
+    }
+   ],
+   "how": [
+    "Some providers are registered from the beginning, for example Microsoft.Resources.",
+    "If you create something in the portal, it registers the missing provider by itself, if you have the right.",
+    "With templates and pipelines the registration can be missing. Then you do it once.",
+    "The right is Microsoft.../register/action. Contributor and Owner have it."
+   ],
+   "security": "Register only what you need. Each provider can get rights in the subscription for its service. If a pipeline has a small role at one resource group, it cannot register. So the platform team should do this when the subscription is set up. Unregistering is possible only when no resources of this kind are left, and is seldom useful.",
+   "lab": {
+    "needs": "Contributor on a subscription.",
+    "cost": "Free. Registering costs nothing.",
+    "steps": [
+     "Open your subscription, Settings, Resource providers.",
+     "Filter on Microsoft.ContainerInstance and look at the status.",
+     "If it says NotRegistered, select it and then Register. Refresh after a minute.",
+     "Filter on the status Registered and find Compute, Network and Storage.",
+     "Open any resource, JSON View, and find the type and the API version."
+    ],
+    "result": "The status is Registered, and you can tell which provider a resource belongs to.",
+    "cleanup": "Nothing needed. A registration costs nothing."
+   },
+   "powershell": "# Look at the state\nGet-AzResourceProvider -ProviderNamespace \"Microsoft.ContainerInstance\" |\n  Select-Object ProviderNamespace, RegistrationState -First 1\n\n# Register\nRegister-AzResourceProvider -ProviderNamespace \"Microsoft.ContainerInstance\"\n\n# Which types and regions does a provider offer?\n(Get-AzResourceProvider -ProviderNamespace \"Microsoft.Web\").ResourceTypes |\n  Select-Object ResourceTypeName, Locations -First 5",
+   "cli": "# Look at the state\naz provider show --namespace Microsoft.ContainerInstance \\\n  --query registrationState -o tsv\n\n# Register, and wait until it is ready\naz provider register --namespace Microsoft.ContainerInstance --wait\n\n# All registered providers\naz provider list --query \"[?registrationState=='Registered'].namespace\" -o tsv\n\n# API versions of a type\naz provider show -n Microsoft.Web \\\n  --query \"resourceTypes[?resourceType=='sites'].apiVersions[:3]\"",
+   "trouble": [
+    {
+     "symptom": "\"MissingSubscriptionRegistration\"",
+     "cause": "The provider is not registered",
+     "check": "The message names it",
+     "fix": "Register it once"
+    },
+    {
+     "symptom": "Registration stays on Registering",
+     "cause": "It takes some minutes, sometimes longer",
+     "check": "Status in the portal",
+     "fix": "Wait. You can already create resources in regions that are ready"
+    },
+    {
+     "symptom": "\"NoRegisteredProviderFound\"",
+     "cause": "This type or API version does not exist in the region",
+     "check": "az provider show",
+     "fix": "Choose another API version or region"
+    },
+    {
+     "symptom": "The pipeline may not register",
+     "cause": "Its role is valid only for a resource group",
+     "check": "Role assignments of the identity",
+     "fix": "Let the platform team register"
+    }
+   ],
+   "case": {
+    "need": "A platform team prepares ten new subscriptions each month. Each time the first deployment of the teams fails.",
+    "design": "Put a fixed list of providers into the script or the Terraform code that creates the subscription.",
+    "reasoning": "The pipelines of the teams then need no right at the subscription, and the first deployment works."
+   },
+   "exam": [
+    "\"The subscription is not registered to use namespace\": register the provider.",
+    "Registration is for each subscription, not for the tenant.",
+    "Microsoft.Compute: VMs. Microsoft.Network: networks. Microsoft.Storage: storage. Microsoft.Web: App Service."
+   ],
+   "quiz": [
+    {
+     "question": "A template fails with MissingSubscriptionRegistration for Microsoft.ContainerInstance. What do you do?",
+     "options": [
+      "Buy a licence",
+      "Change the region of the resource group",
+      "Register this resource provider in the subscription",
+      "Create a new tenant"
+     ],
+     "correct": 2,
+     "why": "The error names the provider. You do it once for each subscription."
+    },
+    {
+     "question": "Which provider is responsible for virtual networks?",
+     "options": [
+      "Microsoft.Network",
+      "Microsoft.Authorization",
+      "Microsoft.Compute",
+      "Microsoft.Web"
+     ],
+     "correct": 0,
+     "why": "The first part of the resource type is always the provider."
+    },
+    {
+     "question": "For what is a registration valid?",
+     "options": [
+      "The whole tenant",
+      "One subscription",
+      "One resource group",
+      "One region"
+     ],
+     "correct": 1,
+     "why": "Each new subscription must be registered for the services that it uses."
+    },
+    {
+     "question": "Why does the same creation work in the portal, but not in a pipeline?",
+     "options": [
+      "Pipelines need Global Administrator",
+      "The portal registers the provider by itself if you have the right",
+      "The portal ignores errors",
+      "Pipelines cannot create resources"
+     ],
+     "correct": 1,
+     "why": "The identity of the pipeline often has only a role at the resource group and cannot register."
+    },
+    {
+     "question": "Scenario: the identity of a pipeline has Contributor on one resource group. It needs a provider that is not registered. What is best?",
+     "options": [
+      "Put the resource into another group",
+      "The platform team registers it once for the subscription",
+      "Give the pipeline Owner at the subscription",
+      "Create it by hand each time"
+     ],
+     "correct": 1,
+     "why": "One step by the right team is enough. The pipeline keeps its small role."
+    }
+   ],
+   "recap": [
+    "Each kind of resource has a provider.",
+    "Registration once for each subscription.",
+    "The error message names the provider.",
+    "Prepare it when the subscription is created."
+   ],
+   "syllabus": "Resource providers and registration"
+  },
+  {
+   "id": "arm",
+   "title": "Azure Resource Manager and resource IDs",
+   "minutes": 11,
+   "simple": "Azure Resource Manager (ARM) is the front desk of Azure. Portal, CLI, PowerShell, Bicep and Terraform all go to the same desk. It checks who you are, what you may do, what the policies say, and then passes the order on.\n\nThe resource ID is the full postal address of each resource.",
+   "why": "Once you know that there is only one door, many things become clear: a policy also works in Terraform, a lock also stops the portal, and everything is in the same activity log.",
+   "diagram": " Portal  CLI  PowerShell  Bicep  Terraform\n     \\     \\      |       /      /\n      v     v     v      v      v\n        management.azure.com (ARM)\n   sign-in -> RBAC -> Policy -> Lock -> log\n                     |\n                     v\n             resource provider",
+   "terms": [
+    {
+     "term": "Azure Resource Manager",
+     "meaning": "the management service for everything in Azure."
+    },
+    {
+     "term": "Control plane",
+     "meaning": "orders through ARM, for example \"create a storage account\"."
+    },
+    {
+     "term": "Data plane",
+     "meaning": "direct work with the service, for example \"upload a blob\" at blob.core.windows.net."
+    },
+    {
+     "term": "Resource ID",
+     "meaning": "the unique path of a resource."
+    },
+    {
+     "term": "Idempotent",
+     "meaning": "the same order twice gives the same result."
+    }
+   ],
+   "how": [
+    "The tool sends an order to management.azure.com.",
+    "ARM checks the token, then the role, then policies and locks.",
+    "ARM hands the order to the provider in the right region.",
+    "The result goes into the activity log and, for templates, into the deployment history.",
+    "Data goes past ARM: who uploads a blob speaks directly to storage."
+   ],
+   "security": "Locks, policies and the activity log work on the control plane only. A Delete lock on a storage account does not stop anybody from deleting blobs in it. For the data plane you need data roles, soft delete, and the logs of the service itself.",
+   "lab": {
+    "needs": "Contributor on a subscription, Azure Cloud Shell.",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-arm with a network security group nsg-arm.",
+     "Open nsg-arm, JSON View, copy the Resource ID and mark the parts.",
+     "In Cloud Shell run: az network nsg show --ids <the ID>. No group and no name are needed.",
+     "Run the same with --debug at the end, and look for the line with management.azure.com.",
+     "Open the Activity log of the group. Find the creation, and open the tab JSON. Who was it, from which address?"
+    ],
+    "result": "You have seen that the CLI also goes through ARM, and that the log knows everything.",
+    "cleanup": "Delete rg-lab-arm."
+   },
+   "powershell": "# A resource by its address\n$id = (Get-AzNetworkSecurityGroup -Name \"nsg-arm\" -ResourceGroupName \"rg-lab-arm\").Id\nGet-AzResource -ResourceId $id\n\n# Ask the door directly\nInvoke-AzRestMethod -Method GET -Path \"$($id)?api-version=2024-05-01\"\n\n# Who changed what today?\nGet-AzActivityLog -ResourceGroupName \"rg-lab-arm\" -StartTime (Get-Date).AddHours(-8) |\n  Select-Object EventTimestamp, Caller, OperationName, Status",
+   "cli": "ID=$(az network nsg show -g rg-lab-arm -n nsg-arm --query id -o tsv)\necho $ID\n\n# A resource by its address\naz resource show --ids $ID --query \"{name:name, type:type, region:location}\"\n\n# Ask the door directly\naz rest --method get --url \"https://management.azure.com${ID}?api-version=2024-05-01\"\n\n# Who changed what today?\naz monitor activity-log list -g rg-lab-arm --offset 8h \\\n  --query \"[].{when:eventTimestamp, who:caller, what:operationName.localizedValue}\" -o table",
+   "trouble": [
+    {
+     "symptom": "\"ResourceNotFound\"",
+     "cause": "Wrong subscription, or a mistake in the ID",
+     "check": "Compare the ID part by part",
+     "fix": "Set the right subscription"
+    },
+    {
+     "symptom": "\"429 Too Many Requests\"",
+     "cause": "A script asks too often",
+     "check": "The header Retry-After",
+     "fix": "Wait, and ask for lists instead of single resources"
+    },
+    {
+     "symptom": "A blob was deleted, but the activity log shows nothing",
+     "cause": "This is the data plane",
+     "check": "Diagnostic settings of the storage account",
+     "fix": "Switch on resource logs"
+    },
+    {
+     "symptom": "A template fails although the portal works",
+     "cause": "Another API version or property",
+     "check": "Export template, compare",
+     "fix": "Correct the version or property"
+    }
+   ],
+   "case": {
+    "need": "Security asks: \"Can people go around our policy with Terraform?\" What do you answer?",
+    "design": "No. Terraform also speaks to ARM, and there the policy is checked. What goes past it is the data plane: uploading files or reading secrets.",
+    "reasoning": "So two kinds of protection are necessary: policies and roles for management, data roles and resource logs for the content."
+   },
+   "exam": [
+    "All tools use the same door, so RBAC, policies and locks are valid for all.",
+    "Control plane: management.azure.com. Data plane: address of the service.",
+    "The activity log contains control plane operations, and is kept for 90 days.",
+    "Learn to read a resource ID."
+   ],
+   "quiz": [
+    {
+     "question": "Which part does a request from Terraform to Azure always go through?",
+     "options": [
+      "Log Analytics",
+      "The Azure portal",
+      "Azure Resource Manager",
+      "Azure DevOps"
+     ],
+     "correct": 2,
+     "why": "ARM is the common door for all management tools."
+    },
+    {
+     "question": "Uploading a file to a storage account is an operation of which plane?",
+     "options": [
+      "Control plane",
+      "Network plane",
+      "Billing plane",
+      "Data plane"
+     ],
+     "correct": 3,
+     "why": "It goes directly to the blob address. Creating the account would be control plane."
+    },
+    {
+     "question": "How long does Azure keep the activity log without a setting?",
+     "options": [
+      "For ever",
+      "90 days",
+      "7 days",
+      "30 days"
+     ],
+     "correct": 1,
+     "why": "If you need it longer, send it to a Log Analytics workspace or a storage account."
+    },
+    {
+     "question": "What does this tell you: /subscriptions/aaa/resourceGroups/rg-db/providers/Microsoft.Sql/servers/sql01 ?",
+     "options": [
+      "The user sql01 has access to rg-db",
+      "The region is called rg-db",
+      "The database rg-db is on the server aaa",
+      "The SQL server sql01 is in the group rg-db of the subscription aaa"
+     ],
+     "correct": 3,
+     "why": "Read it from left to right: subscription, group, provider, type, name."
+    },
+    {
+     "question": "Scenario: a storage account has a Delete lock. A user deleted 5,000 blobs. Why was that possible?",
+     "options": [
+      "The lock protects the account, not the data in it",
+      "The lock had expired",
+      "The user was Owner",
+      "Locks do not work in the portal"
+     ],
+     "correct": 0,
+     "why": "Deleting blobs is the data plane. Soft delete for blobs is the right protection."
+    }
+   ],
+   "recap": [
+    "One door for all tools.",
+    "The order of the checks: sign-in, role, policy, lock.",
+    "Control plane manages, data plane is the content.",
+    "The resource ID is the address."
+   ],
+   "compare": [
+    [
+     "Part of the ID",
+     "Example"
+    ],
+    [
+     "Subscription",
+     "/subscriptions/1111-..."
+    ],
+    [
+     "Resource group",
+     "/resourceGroups/rg-web"
+    ],
+    [
+     "Provider",
+     "/providers/Microsoft.Compute"
+    ],
+    [
+     "Type and name",
+     "/virtualMachines/vm-web-01"
+    ],
+    [
+     "Child resource",
+     "/extensions/monitoring"
+    ]
+   ],
+   "syllabus": "Azure Resource Manager (ARM) deployment model and resource IDs"
+  },
+  {
+   "id": "deployments",
+   "title": "Deployment scopes and deployment history",
+   "minutes": 11,
+   "simple": "A deployment is an order to ARM with a template: \"make it look like this.\" The deployment scope says on which level: in a resource group, a subscription, a management group or the tenant. Azure writes down each order in a history.\n\nLike a building file in the town hall: you can see who ordered what and when, and whether it worked.",
+   "why": "On Tuesday something in production is different. The deployment history shows: Monday, 17:12, deployment \"network-v8\", with these parameters. You do not have to ask 20 people.",
+   "diagram": " deployment scope       can create, for example\n tenant ............... management groups\n management group ..... policies, roles\n subscription ......... resource groups, budgets\n resource group ....... VMs, networks, storage",
+   "terms": [
+    {
+     "term": "Deployment",
+     "meaning": "one run of a template with a name and parameters."
+    },
+    {
+     "term": "Template",
+     "meaning": "a description of the wanted state in ARM JSON or Bicep."
+    },
+    {
+     "term": "Incremental mode",
+     "meaning": "creates and changes, but leaves other resources alone. This is the default."
+    },
+    {
+     "term": "Complete mode",
+     "meaning": "also deletes what is not in the template. Dangerous."
+    },
+    {
+     "term": "What-if",
+     "meaning": "shows the changes before they happen."
+    },
+    {
+     "term": "Deployment stack",
+     "meaning": "a newer way that manages and protects the resources of a template together."
+    }
+   ],
+   "how": [
+    "You start the deployment at a level with a name.",
+    "ARM checks the template, and creates independent resources at the same time.",
+    "Each deployment is in the history of its level, with parameters, outputs and errors.",
+    "The history has room for 800 entries for each group. Azure deletes old ones by itself, if no lock prevents it.",
+    "Deleting an entry does not delete the resources."
+   ],
+   "security": "Parameters are visible in the history for everybody with Reader. So mark secrets with @secure(), or better read them from Key Vault. Do not put secrets into outputs. Run what-if in each pull request, and let the pipeline, not a person, deploy to production.",
+   "lab": {
+    "needs": "Contributor on a subscription, Azure Cloud Shell (Bash).",
+    "cost": "Free.",
+    "steps": [
+     "Create the group rg-lab-deploy.",
+     "In Cloud Shell create the file main.bicep from the CLI part below.",
+     "Run what-if. Read what would be created.",
+     "Run the deployment, then open the group, Deployments, and the entry first.",
+     "Look at Inputs and Template. Change the tag in the file, and run what-if again.",
+     "Delete the entry in the history and check that the network security group is still there."
+    ],
+    "result": "What-if shows one changed property, and the resource stays when the history is deleted.",
+    "cleanup": "Delete rg-lab-deploy."
+   },
+   "powershell": "# Show the changes, then deploy\nNew-AzResourceGroupDeployment -ResourceGroupName \"rg-lab-deploy\" `\n  -TemplateFile .\\main.bicep -Name \"first\" -WhatIf\nNew-AzResourceGroupDeployment -ResourceGroupName \"rg-lab-deploy\" `\n  -TemplateFile .\\main.bicep -Name \"first\"\n\n# History and errors\nGet-AzResourceGroupDeployment -ResourceGroupName \"rg-lab-deploy\" |\n  Select-Object DeploymentName, ProvisioningState, Timestamp\nGet-AzResourceGroupDeploymentOperation -ResourceGroupName \"rg-lab-deploy\" `\n  -DeploymentName \"first\"",
+   "cli": "cat > main.bicep <<'BICEP'\nparam env string = 'lab'\nresource nsg 'Microsoft.Network/networkSecurityGroups@2024-05-01' = {\n  name: 'nsg-deploy'\n  location: resourceGroup().location\n  tags: { env: env }\n}\noutput id string = nsg.id\nBICEP\n\n# Show the changes, then deploy\naz deployment group what-if -g rg-lab-deploy -f main.bicep\naz deployment group create -g rg-lab-deploy -f main.bicep -n first\n\n# History and errors\naz deployment group list -g rg-lab-deploy \\\n  --query \"[].{name:name, state:properties.provisioningState}\" -o table\naz deployment operation group list -g rg-lab-deploy -n first \\\n  --query \"[?properties.provisioningState=='Failed'].properties.statusMessage\"",
+   "trouble": [
+    {
+     "symptom": "\"DeploymentQuotaExceeded\"",
+     "cause": "800 entries, and a lock stops the cleaning",
+     "check": "Deployments of the group",
+     "fix": "Delete old entries, and think about the lock"
+    },
+    {
+     "symptom": "\"InvalidTemplateDeployment\"",
+     "cause": "A check before the start failed: policy, quota or name",
+     "check": "Open the details of the error",
+     "fix": "Solve the inner cause"
+    },
+    {
+     "symptom": "A resource disappeared after a deployment",
+     "cause": "Complete mode was used",
+     "check": "History, Mode",
+     "fix": "Use incremental mode, and what-if first"
+    },
+    {
+     "symptom": "\"ResourceGroupNotFound\"",
+     "cause": "The group must exist for a deployment at this level",
+     "check": "az group exists",
+     "fix": "Create it, or deploy at the subscription"
+    }
+   ],
+   "case": {
+    "need": "A team needs the same environment three times: test, acceptance and production. In the past there were always small differences.",
+    "design": "One Bicep template, three parameter files, deployment through the pipeline with what-if in the pull request.",
+    "reasoning": "All three come from the same file, so differences are visible in the parameters. The history shows for each environment when which version was deployed."
+   },
+   "exam": [
+    "Incremental is the default. Complete deletes what is missing in the template.",
+    "Resource groups are created at the subscription scope.",
+    "800 deployments in the history of a resource group.",
+    "Deleting a deployment entry does not delete resources."
+   ],
+   "quiz": [
+    {
+     "question": "You deploy a template in incremental mode. The group contains a VM that is not in the template. What happens to it?",
+     "options": [
+      "It is added to the template",
+      "It is deleted",
+      "It is stopped",
+      "Nothing"
+     ],
+     "correct": 3,
+     "why": "Incremental mode only touches what is in the template. Complete mode would delete the VM."
+    },
+    {
+     "question": "At which scope do you deploy a template that creates a resource group?",
+     "options": [
+      "Subscription",
+      "Resource group",
+      "Resource",
+      "Availability zone"
+     ],
+     "correct": 0,
+     "why": "The group does not exist yet, so the order must go to the level above."
+    },
+    {
+     "question": "Which command shows changes without doing them?",
+     "options": [
+      "az deployment group what-if",
+      "az group show",
+      "az deployment group delete",
+      "az deployment group create"
+     ],
+     "correct": 0,
+     "why": "What-if compares the template with reality. Read it before each deployment."
+    },
+    {
+     "question": "What happens if you delete an entry in the deployment history?",
+     "options": [
+      "The entry is gone, the resources stay",
+      "The deployment runs again",
+      "The resources are locked",
+      "The resources are deleted too"
+     ],
+     "correct": 0,
+     "why": "The history is only a record."
+    },
+    {
+     "question": "Scenario: a pipeline fails with DeploymentQuotaExceeded in a group with a CanNotDelete lock. How are the two connected?",
+     "options": [
+      "There is no connection",
+      "The lock uses up the processor quota",
+      "The lock stops Azure from deleting old entries of the history",
+      "The lock forbids every deployment"
+     ],
+     "correct": 2,
+     "why": "The automatic cleaning also deletes something, so the lock blocks it. Delete old entries after removing the lock for a short time."
+    }
+   ],
+   "recap": [
+    "Four deployment scopes, with the group as the normal one.",
+    "Incremental by default, and complete deletes.",
+    "What-if before each deployment.",
+    "The history tells who deployed what, and shows parameters. No secrets there."
+   ],
+   "compare": [
+    [
+     "Command",
+     "Scope"
+    ],
+    [
+     "az deployment group create",
+     "Resource group"
+    ],
+    [
+     "az deployment sub create",
+     "Subscription"
+    ],
+    [
+     "az deployment mg create",
+     "Management group"
+    ],
+    [
+     "az deployment tenant create",
+     "Tenant"
+    ]
+   ],
+   "syllabus": "Resource deployment scopes and deployment history"
+  }
+ ],
+ "case": {
+  "title": "Order for development, test and production",
+  "situation": "Contoso has 11 subscriptions, all directly under the root. Test and production are mixed in some of them. Nobody knows who pays for what. Make a plan for the next three months.",
+  "tasks": [
+   "Draw the tree of management groups, with not more than three levels.",
+   "Decide for mixed subscriptions: move resources, or leave them?",
+   "Write down five things that must be ready before a team gets a new subscription.",
+   "Which rules go to the top, and which only to production?"
+  ],
+  "solution": [
+   "Tree: mg-contoso with platform, production, test and sandbox. New subscriptions land in sandbox by default.",
+   "Validate moves first. Stateless things are built again in the right subscription. Databases are moved in a time window. Things that will be replaced soon stay.",
+   "Ready before the handover: place in the tree, roles for two groups, budget, registered providers, network range and log destination.",
+   "At the top: allowed regions and required tags, first as Audit. Only for production: no public addresses, backup required, locks.",
+   "Success is measurable: number of subscriptions under the root (goal 0), share of resources with an owner tag, number of people with Owner."
+  ]
+ }
+}

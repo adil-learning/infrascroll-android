@@ -1,0 +1,1762 @@
+{
+ "concepts": [
+  {
+   "id": "authn",
+   "title": "Authentication, authorisation, and two kinds of roles",
+   "minutes": 12,
+   "simple": "Authentication asks: who are you? Authorisation asks: what may you do? First you show your passport, then somebody looks at whether your name is on the list for this room.\n\nAzure has two separate lists. Microsoft Entra roles are about people and the directory. Azure roles are about resources such as VMs and storage. A key from one list does not open doors on the other.",
+   "why": "A new colleague is Global Administrator and cannot start a VM. Another one is Owner of the subscription and cannot reset a password. Both open tickets. If you know the two lists, you solve this in a minute, and nobody gets too much power out of helplessness.",
+   "diagram": "              sign-in (authentication)\n                       |\n        +--------------+--------------+\n        v                             v\n  Entra roles                    Azure roles\n  users, groups, licences        VMs, networks, storage\n  scope: tenant or AU            scope: management group\n                                 ... down to a resource",
+   "terms": [
+    {
+     "term": "Authentication (AuthN)",
+     "meaning": "proving an identity."
+    },
+    {
+     "term": "Authorisation (AuthZ)",
+     "meaning": "checking permissions."
+    },
+    {
+     "term": "Microsoft Entra role",
+     "meaning": "for example User Administrator, Global Administrator."
+    },
+    {
+     "term": "Azure role",
+     "meaning": "for example Owner, Contributor, Reader."
+    },
+    {
+     "term": "Azure RBAC",
+     "meaning": "role-based access control, the system of Azure roles."
+    },
+    {
+     "term": "Elevate access",
+     "meaning": "a switch that lets a Global Administrator take a role over all subscriptions in an emergency."
+    }
+   ],
+   "how": [
+    "You sign in. Entra ID checks password and MFA and gives you a token.",
+    "You want to start a VM. Azure Resource Manager reads the token.",
+    "It collects all role assignments for you and your groups at this VM and above.",
+    "If one of them contains the action and no deny assignment speaks against it, the VM starts.",
+    "If you want to create a user instead, Microsoft Graph asks for an Entra role."
+   ],
+   "security": "Separate the two worlds: nobody should be Global Administrator and Owner of production in daily work. After an emergency with Elevate access, switch it off again, because it gives the role User Access Administrator at the root over everything. Azure writes this step into the directory activity log. Create an alert for it.",
+   "lab": {
+    "needs": "Any account that can see a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Microsoft Entra ID, Roles and administrators. Select Your role at the top, or look at My roles. These are your Entra roles.",
+     "Open User Administrator, Description, and read what it allows.",
+     "Go to Subscriptions, your subscription, Access control (IAM). Select View my access. These are your Azure roles.",
+     "On the tab Roles open Contributor, View, and look at the permissions.",
+     "Compare: search for \"user\" in Contributor. Users of the directory are not there."
+    ],
+    "result": "You can tell for two tasks (reset a password, resize a VM) which kind of role is needed.",
+    "cleanup": "Nothing to delete."
+   },
+   "powershell": "# Azure roles of a person, also through groups\nGet-AzRoleAssignment -SignInName \"lina.test@contoso.onmicrosoft.com\" `\n  -ExpandPrincipalGroups |\n  Select-Object RoleDefinitionName, Scope\n\n# Entra roles of the same person\nConnect-MgGraph -Scopes \"RoleManagement.Read.Directory\",\"User.Read.All\"\n$u = Get-MgUser -UserId \"lina.test@contoso.onmicrosoft.com\"\nGet-MgRoleManagementDirectoryRoleAssignment `\n  -Filter \"principalId eq '$($u.Id)'\" -ExpandProperty RoleDefinition |\n  ForEach-Object { $_.RoleDefinition.DisplayName }",
+   "cli": "# Azure roles of a person, also through groups\naz role assignment list --all \\\n  --assignee lina.test@contoso.onmicrosoft.com --include-groups \\\n  --query \"[].{role:roleDefinitionName, scope:scope}\" -o table\n\n# Who are you at the moment?\naz ad signed-in-user show --query \"{name:displayName, id:id}\"",
+   "trouble": [
+    {
+     "symptom": "A Global Administrator sees no subscription",
+     "cause": "Entra roles give no rights on resources",
+     "check": "IAM, View my access",
+     "fix": "Assign an Azure role. Elevate access only in an emergency"
+    },
+    {
+     "symptom": "An Owner cannot create a user",
+     "cause": "Azure roles give no rights in the directory",
+     "check": "Roles and administrators, My roles",
+     "fix": "Assign User Administrator"
+    },
+    {
+     "symptom": "401 Unauthorized",
+     "cause": "Not signed in or the token is wrong",
+     "check": "Sign in again",
+     "fix": "This is authentication"
+    },
+    {
+     "symptom": "403 Forbidden",
+     "cause": "Signed in, but no permission",
+     "check": "The message shows action and scope",
+     "fix": "This is authorisation: assign a role"
+    }
+   ],
+   "case": {
+    "need": "The only Owner of a subscription left the company. Nobody can manage access any more, but a Global Administrator is there.",
+    "design": "The Global Administrator turns on Elevate access in the properties of Entra ID, gives the role Owner to a group, and turns Elevate access off again.",
+    "reasoning": "This is the official way in. It works for all subscriptions that trust the tenant. So that it does not happen again: two owners through a group."
+   },
+   "exam": [
+    "Resetting a password is an Entra role. Restarting a VM is an Azure role.",
+    "Global Administrator has no access to resources by default.",
+    "401 means who are you, 403 means you may not.",
+    "If the question is about users, answers with Owner or Contributor are wrong."
+   ],
+   "quiz": [
+    {
+     "question": "A help desk employee must reset passwords of normal users. Which kind of role do you assign?",
+     "options": [
+      "A policy",
+      "An Azure role at the subscription",
+      "An Azure role at the resource group",
+      "A Microsoft Entra role"
+     ],
+     "correct": 3,
+     "why": "Users live in the directory. Helpdesk Administrator or Password Administrator are Entra roles."
+    },
+    {
+     "question": "A Global Administrator opens the portal and sees no resources. Why?",
+     "options": [
+      "The budget is used up",
+      "The resources are in another region",
+      "Entra roles give no permission for Azure resources by default",
+      "Global Administrator was renamed"
+     ],
+     "correct": 2,
+     "why": "The two systems are separate. The Global Administrator can give themselves access with Elevate access."
+    },
+    {
+     "question": "A command ends with \"403 Forbidden\". What does that mean?",
+     "options": [
+      "Your password is wrong",
+      "Azure is down",
+      "The resource does not exist",
+      "You are signed in, but you lack the permission"
+     ],
+     "correct": 3,
+     "why": "403 is a question of authorisation. The message normally names the missing action and the scope."
+    },
+    {
+     "question": "Which role does Elevate access give a Global Administrator?",
+     "options": [
+      "Owner of each resource",
+      "User Access Administrator at the root scope",
+      "Reader at the subscription",
+      "Billing Administrator"
+     ],
+     "correct": 1,
+     "why": "With this role the person can give out access everywhere, also to themselves. That is why it should be switched off after use."
+    },
+    {
+     "question": "Scenario: an engineer must manage groups in the directory and also restart VMs in rg-prod. What do you assign?",
+     "options": [
+      "Owner at the subscription",
+      "Contributor on rg-prod only",
+      "Global Administrator",
+      "Groups Administrator in Entra ID, and an Azure role for VMs on rg-prod"
+     ],
+     "correct": 3,
+     "why": "Two tasks in two systems need two small roles. One large role does not solve it: neither Owner nor Contributor manages groups."
+    }
+   ],
+   "recap": [
+    "Who are you: authentication. What may you do: authorisation.",
+    "Entra roles for the directory, Azure roles for resources.",
+    "Elevate access is the emergency entrance.",
+    "401 and 403 show you where to search."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Entra roles",
+     "Azure roles"
+    ],
+    [
+     "Manage",
+     "Users, groups, domains, licences",
+     "Resources"
+    ],
+    [
+     "Scope",
+     "Tenant, administrative unit, object",
+     "Management group, subscription, resource group, resource"
+    ],
+    [
+     "Where to see them",
+     "Entra ID, Roles and administrators",
+     "Access control (IAM)"
+    ],
+    [
+     "Strongest role",
+     "Global Administrator",
+     "Owner"
+    ],
+    [
+     "Own roles",
+     "Need P1",
+     "No extra licence"
+    ]
+   ],
+   "syllabus": "Authentication versus authorisation; Microsoft Entra roles versus Azure RBAC roles"
+  },
+  {
+   "id": "definition",
+   "title": "Inside a role: actions and data actions",
+   "minutes": 12,
+   "simple": "A role definition is a list of permissions with a name. It says what is allowed, what is taken out of it again, and where the role may be used.\n\nIt is like a job description: \"May manage all machines in the hall, except selling them.\"",
+   "why": "A backup team gets the role Contributor for storage and still cannot read files with their own account. Others want to forbid something with notActions, and the person can still do it. Both are surprised because they never looked into a role.",
+   "diagram": " Role definition\n +- Actions        control plane: manage the resource\n |    - NotActions      minus these\n +- DataActions    data plane: read or write the content\n |    - NotDataActions  minus these\n +- AssignableScopes    where it may be assigned\n\n allowed = Actions - NotActions",
+   "terms": [
+    {
+     "term": "Action",
+     "meaning": "provider, type and verb, for example Microsoft.Compute/virtualMachines/restart/action."
+    },
+    {
+     "term": "Wildcard *",
+     "meaning": "stands for everything, for example */read."
+    },
+    {
+     "term": "Control plane",
+     "meaning": "managing the resource through management.azure.com."
+    },
+    {
+     "term": "Data plane",
+     "meaning": "working with the content, for example a blob."
+    },
+    {
+     "term": "NotActions",
+     "meaning": "taken out of Actions. It is not a prohibition."
+    },
+    {
+     "term": "AssignableScopes",
+     "meaning": "where the role can be assigned. In built-in roles this is \"/\"."
+    }
+   ],
+   "how": [
+    "Azure adds up all Actions of a role and takes away its NotActions.",
+    "It does the same separately for DataActions and NotDataActions.",
+    "If you have several roles, all results are added together.",
+    "So a permission that is missing in role A because of NotActions can come from role B.",
+    "Only a deny assignment really forbids something."
+   ],
+   "security": "Look for */action and * in every role before you assign it. The action listKeys is the back door: a Contributor has no data actions, but can read the key of a storage account and get every file with it. If you want to prevent that, switch off key access on the account.",
+   "lab": {
+    "needs": "The role Reader on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Open any resource group, Access control (IAM), tab Roles.",
+     "Open the details of Reader with View. Look at the tab JSON. You find */read in actions.",
+     "Open Contributor, JSON. In notActions you see Microsoft.Authorization/*/Write and others. So a Contributor cannot give out access.",
+     "Search for Storage Blob Data Reader, JSON. Here dataActions is filled.",
+     "Compare Owner and Contributor. What is missing in notActions of Owner?"
+    ],
+    "result": "You can explain why Contributor cannot assign roles and why Owner can.",
+    "cleanup": "Nothing to delete."
+   },
+   "powershell": "# Show a role as JSON\nGet-AzRoleDefinition -Name \"Contributor\" | ConvertTo-Json\n\n# Only the parts that you need\n$r = Get-AzRoleDefinition -Name \"Storage Blob Data Reader\"\n$r.Actions\n$r.DataActions\n\n# Which permissions exist for VMs?\nGet-AzProviderOperation \"Microsoft.Compute/virtualMachines/*\" |\n  Select-Object Operation, OperationName, IsDataAction",
+   "cli": "# Show a role as JSON\naz role definition list --name \"Contributor\" \\\n  --query \"[0].permissions[0]\"\n\n# Data actions of a storage role\naz role definition list --name \"Storage Blob Data Reader\" \\\n  --query \"[0].permissions[0].dataActions\"\n\n# Which permissions exist for VMs?\naz provider operation show --namespace Microsoft.Compute \\\n  --query \"resourceTypes[?name=='virtualMachines'].operations[].name\" -o tsv",
+   "trouble": [
+    {
+     "symptom": "Contributor cannot open blobs with their own account",
+     "cause": "The role has no dataActions",
+     "check": "Role, JSON",
+     "fix": "Add Storage Blob Data Contributor"
+    },
+    {
+     "symptom": "Somebody can do something that is in notActions",
+     "cause": "Another role allows it",
+     "check": "IAM, Check access",
+     "fix": "Remove the other role"
+    },
+    {
+     "symptom": "\"does not have authorization to perform action ...\"",
+     "cause": "The named action is missing",
+     "check": "Search for the action in the roles",
+     "fix": "Assign the smallest role that contains it"
+    }
+   ],
+   "case": {
+    "need": "An auditor must see all settings of a subscription, but no content of files and no keys.",
+    "design": "The role Reader at the subscription.",
+    "reasoning": "Reader has */read and no data actions. Reading keys is listKeys/action, which is not in */read. So the auditor sees the storage account, but neither its keys nor its files."
+   },
+   "exam": [
+    "NotActions is not a deny. Another role can allow the same action.",
+    "DataActions are for content, Actions for management.",
+    "Contributor: everything except giving access (and some other points such as managing blueprint assignments).",
+    "listKeys is an action. Reader does not have it."
+   ],
+   "quiz": [
+    {
+     "question": "A role has Actions * and NotActions Microsoft.Authorization/*/Write. What can the person not do with this role?",
+     "options": [
+      "Read role assignments",
+      "Delete a storage account",
+      "Assign roles to others",
+      "Create a VM"
+     ],
+     "correct": 2,
+     "why": "Writing in Microsoft.Authorization includes role assignments. Reading stays allowed."
+    },
+    {
+     "question": "A user has role A with NotActions for deleting VMs, and role B with the action for deleting VMs. Can the user delete a VM?",
+     "options": [
+      "No, NotActions always wins",
+      "Yes, because roles are added together",
+      "Only after approval",
+      "Only in the same region"
+     ],
+     "correct": 1,
+     "why": "NotActions counts only inside its own role. Only a deny assignment would stop the user."
+    },
+    {
+     "question": "Where do you find the permission to read the content of a blob with your own account?",
+     "options": [
+      "In NotActions",
+      "In Actions",
+      "In AssignableScopes",
+      "In DataActions"
+     ],
+     "correct": 3,
+     "why": "The content belongs to the data plane. Actions are for managing the account."
+    },
+    {
+     "question": "A Reader of a resource group wants to see the access keys of a storage account. What happens?",
+     "options": [
+      "The keys are shown",
+      "The keys are shown, but masked",
+      "Only the second key is shown",
+      "It is refused, because listKeys is an action that Reader does not have"
+     ],
+     "correct": 3,
+     "why": "Reader contains */read only. Reading keys is a separate action, because it gives full access to the data."
+    },
+    {
+     "question": "Scenario: an application only has to read files from one container, with its managed identity. Which role fits?",
+     "options": [
+      "Owner on the container",
+      "Contributor on the storage account",
+      "Reader on the storage account",
+      "Storage Blob Data Reader on this container"
+     ],
+     "correct": 3,
+     "why": "The application needs a data action, and only at this place. Reader would show the account, but not the files."
+    }
+   ],
+   "recap": [
+    "Actions minus NotActions, DataActions minus NotDataActions.",
+    "Roles are added together.",
+    "Management and content are two planes.",
+    "The JSON of a role always tells the truth."
+   ],
+   "compare": [
+    [
+     "Operation",
+     "Plane",
+     "Example in a role"
+    ],
+    [
+     "Create a storage account",
+     "Control",
+     "Microsoft.Storage/storageAccounts/write"
+    ],
+    [
+     "Read the account keys",
+     "Control",
+     "Microsoft.Storage/storageAccounts/listKeys/action"
+    ],
+    [
+     "Read a blob",
+     "Data",
+     ".../containers/blobs/read in DataActions"
+    ],
+    [
+     "Restart a VM",
+     "Control",
+     "Microsoft.Compute/virtualMachines/restart/action"
+    ]
+   ],
+   "syllabus": "Role definition: actions, notActions, dataActions and notDataActions"
+  },
+  {
+   "id": "assignment",
+   "title": "Role assignment: who, what and where",
+   "minutes": 12,
+   "simple": "A role assignment joins three things: who (a person, a group or an identity), what (the role) and where (the scope). Only all three together give access.\n\nIt is like a sentence: \"The web team | may manage | the resource group rg-web.\"",
+   "why": "Most access problems are a mistake in one of the three parts: the wrong person, the wrong role or the wrong place. If you read each assignment as a sentence, you find the mistake quickly.",
+   "diagram": "   WHO             WHAT            WHERE\n sg-web-ops  +  Contributor  +  rg-web\n principal      definition      scope\n       \\            |           /\n        +---- role assignment -+",
+   "terms": [
+    {
+     "term": "Security principal",
+     "meaning": "user, group, service principal or managed identity."
+    },
+    {
+     "term": "Scope",
+     "meaning": "management group, subscription, resource group or resource."
+    },
+    {
+     "term": "Principal ID",
+     "meaning": "the object ID. Azure stores this, not the name."
+    },
+    {
+     "term": "Condition",
+     "meaning": "an extra rule in the assignment, for example \"may only assign the role Reader\"."
+    },
+    {
+     "term": "Eligible",
+     "meaning": "with PIM the role must be activated first. This needs Entra ID P2."
+    }
+   ],
+   "how": [
+    "You open the scope, Access control (IAM), Add role assignment.",
+    "You choose the role, then the members, then conditions if there are any.",
+    "Azure stores the assignment with its own ID.",
+    "It can take up to ten minutes until it works. Signing in again helps.",
+    "An assignment cannot be changed in who and where. You delete it and create a new one."
+   ],
+   "security": "To assign roles you need Owner, User Access Administrator or Role Based Access Control Administrator. The last one with a condition is the safest: for example, a team lead may only assign Reader, and only to groups. In the portal the strong roles are on their own tab: Privileged administrator roles. Write a description for each assignment. In a year you will be glad.",
+   "lab": {
+    "needs": "Owner or User Access Administrator on a subscription, and the group sg-lab-readers.",
+    "cost": "Free.",
+    "steps": [
+     "Create the resource group rg-lab-rbac.",
+     "Open it, Access control (IAM), Role assignments. Look at what is inherited already.",
+     "Add, Add role assignment. On the tab Job function roles choose Reader, Next.",
+     "Members: User, group, or service principal. Select sg-lab-readers. Description: lab, can be deleted.",
+     "Review + assign.",
+     "Try to change the scope of the assignment. You will not find a way."
+    ],
+    "result": "Under Role assignments stands sg-lab-readers, Reader, with the scope \"This resource\".",
+    "cleanup": "Delete the assignment, or the whole resource group."
+   },
+   "powershell": "$g = Get-AzADGroup -DisplayName \"sg-lab-readers\"\n\n# Who, what, where\nNew-AzRoleAssignment -ObjectId $g.Id `\n  -RoleDefinitionName \"Reader\" -ResourceGroupName \"rg-lab-rbac\"\n\n# Check\nGet-AzRoleAssignment -ResourceGroupName \"rg-lab-rbac\" |\n  Select-Object DisplayName, RoleDefinitionName, Scope\n\n# DESTRUCTIVE: take the access away\nRemove-AzRoleAssignment -ObjectId $g.Id `\n  -RoleDefinitionName \"Reader\" -ResourceGroupName \"rg-lab-rbac\"",
+   "cli": "GROUP=$(az ad group show --group sg-lab-readers --query id -o tsv)\nSCOPE=$(az group show --name rg-lab-rbac --query id -o tsv)\n\n# Who, what, where. The type avoids errors with new identities.\naz role assignment create --assignee-object-id $GROUP \\\n  --assignee-principal-type Group --role Reader --scope $SCOPE\n\n# Check\naz role assignment list --scope $SCOPE --include-inherited \\\n  --query \"[].{who:principalName, role:roleDefinitionName, where:scope}\" -o table\n\n# DESTRUCTIVE: take the access away\naz role assignment delete --assignee $GROUP --role Reader --scope $SCOPE",
+   "trouble": [
+    {
+     "symptom": "Add role assignment is grey",
+     "cause": "You may not write in Microsoft.Authorization",
+     "check": "IAM, View my access",
+     "fix": "Ask an Owner"
+    },
+    {
+     "symptom": "\"PrincipalNotFound\" directly after creating an identity",
+     "cause": "The directory has not copied it everywhere yet",
+     "check": "Try again after a minute",
+     "fix": "Give the principal type in the command"
+    },
+    {
+     "symptom": "\"Identity not found\" in the list",
+     "cause": "The user or group was deleted",
+     "check": "Object ID in Entra ID",
+     "fix": "Remove the assignment"
+    },
+    {
+     "symptom": "\"RoleAssignmentUpdateNotPermitted\" in a template",
+     "cause": "You tried to change who or where under the same ID",
+     "check": "Compare the old assignment",
+     "fix": "Delete it, or use a new ID with guid()"
+    }
+   ],
+   "case": {
+    "need": "A team lead should give new colleagues access to the project without asking IT, but must not make anybody Owner.",
+    "design": "Role Based Access Control Administrator on the resource group with a condition: only the roles Reader and Contributor, and only for groups.",
+    "reasoning": "User Access Administrator would let the team lead make themselves Owner. The condition takes this way out and keeps the freedom."
+   },
+   "exam": [
+    "Three parts: principal, role definition, scope.",
+    "Needed right: Microsoft.Authorization/roleAssignments/write.",
+    "Limit: 5,000 role assignments in a subscription, 500 in a management group.",
+    "Contributor cannot assign roles."
+   ],
+   "quiz": [
+    {
+     "question": "Which three parts make a role assignment?",
+     "options": [
+      "Security principal, role definition and scope",
+      "Tenant, region and subscription",
+      "User, password and role",
+      "Role, policy and lock"
+     ],
+     "correct": 0,
+     "why": "Who, what and where. If one is missing, there is no access."
+    },
+    {
+     "question": "Who of these can assign roles on a resource group?",
+     "options": [
+      "A person with User Access Administrator on the subscription",
+      "A Reader on the subscription",
+      "A Contributor on the resource group",
+      "A Virtual Machine Contributor"
+     ],
+     "correct": 0,
+     "why": "The right to write in Microsoft.Authorization comes with Owner, User Access Administrator and Role Based Access Control Administrator, and it is inherited from the subscription."
+    },
+    {
+     "question": "A list shows \"Identity not found\" with the role Contributor. What happened?",
+     "options": [
+      "The role was renamed",
+      "The user or group was deleted and the assignment stayed",
+      "The user is on holiday",
+      "The subscription is disabled"
+     ],
+     "correct": 1,
+     "why": "The assignment knows only the object ID. Remove such leftovers, because they also count towards the limit."
+    },
+    {
+     "question": "You want to move an assignment from rg-a to rg-b. How?",
+     "options": [
+      "Move the user",
+      "Create a new one on rg-b and delete the old one",
+      "Rename rg-a",
+      "Change the scope in the properties"
+     ],
+     "correct": 1,
+     "why": "Principal and scope of an assignment cannot be changed."
+    },
+    {
+     "question": "Scenario: a script creates a managed identity and assigns a role in the next line. Sometimes it fails with PrincipalNotFound. What is the clean repair?",
+     "options": [
+      "Ignore the error",
+      "Create a user instead",
+      "Give the principal type in the command, or try again after a short time",
+      "Assign the role Owner"
+     ],
+     "correct": 2,
+     "why": "The new identity needs a moment to appear everywhere. With the type, Azure does not have to look it up first."
+    }
+   ],
+   "recap": [
+    "Read each assignment as a sentence: who, what, where.",
+    "Wait up to ten minutes, and sign in again.",
+    "Who and where cannot be changed afterwards.",
+    "Assign to groups and write a description."
+   ],
+   "syllabus": "Role assignment: security principal, role definition and scope"
+  },
+  {
+   "id": "builtin",
+   "title": "The built-in roles you must know",
+   "minutes": 12,
+   "simple": "Azure comes with hundreds of ready-made roles. Four of them are the base: Owner (everything), Contributor (everything except giving access), Reader (only looking) and User Access Administrator (only giving access).\n\nThink of a house: the Owner has all keys and can copy them. The Contributor can change the furniture. The Reader looks through the window. The User Access Administrator only copies keys.",
+   "why": "In many companies half of the people are Owner, \"because it works then\". When one of these accounts is stolen, everything is open. There is nearly always a smaller role that is enough.",
+   "diagram": " power\n   ^   Owner = Contributor + giving access\n   |   Contributor    create, change, delete\n   |   VM Contributor only VMs\n   |   Reader         only look\n   +---------------------------------------->\n       User Access Administrator: only access",
+   "terms": [
+    {
+     "term": "Job function role",
+     "meaning": "a role for a task, for example Virtual Machine Contributor."
+    },
+    {
+     "term": "Privileged administrator role",
+     "meaning": "a role that can change access or everything."
+    },
+    {
+     "term": "Role Based Access Control Administrator",
+     "meaning": "can give roles, but cannot manage access in other ways, for example with policies."
+    },
+    {
+     "term": "Service-specific data role",
+     "meaning": "for content, for example Key Vault Secrets User."
+    }
+   ],
+   "how": [
+    "Write down what the person must do, as a verb and an object.",
+    "Look for a role with the name of the service.",
+    "Read its actions in the JSON.",
+    "Check whether the content (data plane) is needed too.",
+    "Assign it at the smallest place, and test with a real account."
+   ],
+   "security": "Microsoft recommends at most three Owners in a subscription. Virtual Machine Contributor manages VMs, but this role does not let you sign in to the operating system with Entra ID. For that there are Virtual Machine Administrator Login and Virtual Machine User Login. Still, somebody who manages a VM can run commands on it and so gets inside. Count such roles as strong.",
+   "lab": {
+    "needs": "Reader on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Open a resource group, Access control (IAM), Roles.",
+     "Set the filter Type to BuiltInRole and Category to Compute.",
+     "Open Virtual Machine Contributor. Look for the networks: it may join a subnet, but not change the network.",
+     "Set the category to Storage and compare Storage Account Contributor with Storage Blob Data Contributor.",
+     "Look for the smallest role for \"see costs, but nothing else\". Hint: filter on Cost."
+    ],
+    "result": "You found Cost Management Reader and can explain the two storage roles.",
+    "cleanup": "Nothing to delete."
+   },
+   "powershell": "# Count and search the built-in roles\n(Get-AzRoleDefinition | Where-Object { -not $_.IsCustom }).Count\nGet-AzRoleDefinition | Where-Object Name -like \"*Virtual Machine*\" |\n  Select-Object Name, Description\n\n# Who is Owner in this subscription?\n$sub = (Get-AzContext).Subscription.Id\nGet-AzRoleAssignment -Scope \"/subscriptions/$sub\" `\n  -RoleDefinitionName \"Owner\" | Select-Object DisplayName, ObjectType",
+   "cli": "# Search the built-in roles\naz role definition list \\\n  --query \"[?contains(roleName,'Virtual Machine')].{role:roleName, text:description}\" -o table\n\n# Who is Owner in this subscription?\nSUB=$(az account show --query id -o tsv)\naz role assignment list --scope /subscriptions/$SUB --role Owner \\\n  --query \"[].{who:principalName, type:principalType}\" -o table",
+   "trouble": [
+    {
+     "symptom": "A VM Contributor cannot create a VM",
+     "cause": "The VM needs a network in another resource group",
+     "check": "The message shows subnets/join/action",
+     "fix": "Assign a role on the subnet, for example Network Contributor"
+    },
+    {
+     "symptom": "A Contributor cannot give access",
+     "cause": "This is planned",
+     "check": "Role, notActions",
+     "fix": "An Owner does it, or a role with a condition"
+    },
+    {
+     "symptom": "A Key Vault Contributor cannot read secrets",
+     "cause": "It is a role for management only",
+     "check": "Role, dataActions",
+     "fix": "Assign Key Vault Secrets User"
+    }
+   ],
+   "case": {
+    "need": "A company has 14 Owners in production. Audit wants a change, but the work must go on.",
+    "design": "Ask the activity log what these people really did in 90 days. Then: two Owners through a group, Contributor or service roles for the teams, and the pipeline does the deployments.",
+    "reasoning": "Facts from the log end the discussion. Most of the 14 only looked at things or restarted VMs."
+   },
+   "exam": [
+    "Contributor cannot assign roles. This is the most common question about roles.",
+    "Storage Account Contributor can read the keys, and with them all data.",
+    "User Access Administrator alone cannot create a VM.",
+    "Choose the smallest role that does all of the tasks."
+   ],
+   "quiz": [
+    {
+     "question": "Somebody must manage all resources in a resource group, but must not give access to others. Which role?",
+     "options": [
+      "Contributor",
+      "User Access Administrator",
+      "Owner",
+      "Reader"
+     ],
+     "correct": 0,
+     "why": "Contributor has all rights except writing in Microsoft.Authorization."
+    },
+    {
+     "question": "Which role lets a person give access to resources without being able to change the resources?",
+     "options": [
+      "Security Reader",
+      "Contributor",
+      "Monitoring Contributor",
+      "User Access Administrator"
+     ],
+     "correct": 3,
+     "why": "It is made for separating access from operation. Still, treat it as a strong role: the person could give themselves another role."
+    },
+    {
+     "question": "A Virtual Machine Contributor wants to read blobs in a storage account. Is the role enough?",
+     "options": [
+      "Only if the VM is running",
+      "No, a data role such as Storage Blob Data Reader is needed",
+      "Yes, but only at night",
+      "Yes"
+     ],
+     "correct": 1,
+     "why": "The role is for VMs. Reading blobs is a data action of storage."
+    },
+    {
+     "question": "Who should see costs in a subscription, and nothing else?",
+     "options": [
+      "A person with Owner",
+      "A person with Contributor",
+      "A person with Cost Management Reader",
+      "A person with User Administrator"
+     ],
+     "correct": 2,
+     "why": "The role is made for cost data. Reader would show all resources as well."
+    },
+    {
+     "question": "Scenario: a developer must read secrets from one Key Vault that uses Azure RBAC. Which role and where?",
+     "options": [
+      "Key Vault Secrets User on this vault",
+      "Owner on the vault",
+      "Key Vault Contributor on the subscription",
+      "Reader on the vault"
+     ],
+     "correct": 0,
+     "why": "Secrets User contains the data action for reading. Contributor manages the vault, but does not see secrets when RBAC is used."
+    }
+   ],
+   "recap": [
+    "Owner, Contributor, Reader, User Access Administrator.",
+    "There is a smaller role for most tasks.",
+    "Managing a service and reading its content are two roles.",
+    "Few Owners, and through a group."
+   ],
+   "compare": [
+    [
+     "Role",
+     "Create and delete",
+     "Give access",
+     "See content of blobs (own account)"
+    ],
+    [
+     "Owner",
+     "Yes",
+     "Yes",
+     "No, but can give it to themselves"
+    ],
+    [
+     "Contributor",
+     "Yes",
+     "No",
+     "No"
+    ],
+    [
+     "Reader",
+     "No",
+     "No",
+     "No"
+    ],
+    [
+     "User Access Administrator",
+     "No",
+     "Yes",
+     "No"
+    ],
+    [
+     "Storage Blob Data Contributor",
+     "Blobs only",
+     "No",
+     "Yes"
+    ],
+    [
+     "Virtual Machine Contributor",
+     "VMs",
+     "No",
+     "No"
+    ]
+   ],
+   "syllabus": "Built-in roles: Owner, Contributor, Reader, User Access Administrator and common resource-specific roles"
+  },
+  {
+   "id": "scopes",
+   "title": "Scopes: where a role is valid",
+   "minutes": 10,
+   "simple": "The scope is the place where a role is valid. There are four levels: management group, subscription, resource group and resource. A role on a level is valid for everything below.\n\nIt is like keys in a hotel: one for the whole chain, one for a hotel, one for a floor, one for a room.",
+   "why": "A developer gets Contributor \"only for the test database\", but somebody assigns it at the subscription. Three weeks later production is changed by mistake. The role was right, and the place was wrong.",
+   "diagram": " /providers/Microsoft.Management/managementGroups/mg-prod\n   |\n   +- /subscriptions/<id>\n        |\n        +- .../resourceGroups/rg-web\n             |\n             +- .../providers/Microsoft.Compute/\n                    virtualMachines/vm-web-01\n wide  --------------------------------->  narrow",
+   "terms": [
+    {
+     "term": "Parent scope",
+     "meaning": "the level above. Its assignments are valid below."
+    },
+    {
+     "term": "Resource ID",
+     "meaning": "the full path of a resource. It is also the text of the scope."
+    },
+    {
+     "term": "Child resource scope",
+     "meaning": "some services have even smaller places, for example one container in a storage account."
+    },
+    {
+     "term": "Root scope \"/\"",
+     "meaning": "above all management groups. Only reached with Elevate access."
+    }
+   ],
+   "how": [
+    "Choose the smallest level at which the person can do their work.",
+    "If the same role is needed in five resource groups of a project, think about a shared subscription instead of five assignments.",
+    "Open the level in the portal. The IAM page always shows the level that you opened.",
+    "In CLI and PowerShell you give the path as the scope."
+   ],
+   "security": "Wide scopes are for reading, small scopes for writing. Single resources as a scope are very safe, but hundreds of such assignments are hard to manage. The resource group is the best middle for most teams. That is also why things with the same life belong into one group.",
+   "lab": {
+    "needs": "Owner or User Access Administrator on a subscription, and a test user.",
+    "cost": "Free. A network security group costs nothing.",
+    "steps": [
+     "Create rg-lab-scope-a and rg-lab-scope-b.",
+     "Create a network security group nsg-a in the first and nsg-b in the second one.",
+     "Give the test user Reader on rg-lab-scope-a only.",
+     "Sign in as the test user in a private window and open Resource groups.",
+     "Now give the same user Reader on nsg-b only, and look again after some minutes."
+    ],
+    "result": "First only group a is visible. Later the user also sees nsg-b, but nothing else in group b.",
+    "cleanup": "Delete both resource groups."
+   },
+   "powershell": "$sub = (Get-AzContext).Subscription.Id\n$who = (Get-AzADUser -UserPrincipalName \"lina.test@contoso.onmicrosoft.com\").Id\n\n# Resource group\nNew-AzRoleAssignment -ObjectId $who -RoleDefinitionName \"Reader\" `\n  -Scope \"/subscriptions/$sub/resourceGroups/rg-lab-scope-a\"\n\n# One resource\n$nsg = Get-AzNetworkSecurityGroup -Name \"nsg-b\" -ResourceGroupName \"rg-lab-scope-b\"\nNew-AzRoleAssignment -ObjectId $who -RoleDefinitionName \"Reader\" -Scope $nsg.Id",
+   "cli": "WHO=$(az ad user show --id lina.test@contoso.onmicrosoft.com --query id -o tsv)\n\n# Resource group\nRG=$(az group show -n rg-lab-scope-a --query id -o tsv)\naz role assignment create --assignee-object-id $WHO \\\n  --assignee-principal-type User --role Reader --scope $RG\n\n# One resource\nNSG=$(az network nsg show -g rg-lab-scope-b -n nsg-b --query id -o tsv)\naz role assignment create --assignee-object-id $WHO \\\n  --assignee-principal-type User --role Reader --scope $NSG\n\n# In Git Bash on Windows, /subscriptions/... can be changed\n# into a Windows path. This switches it off:\nexport MSYS_NO_PATHCONV=1",
+   "trouble": [
+    {
+     "symptom": "The user has too much access",
+     "cause": "The assignment is at a level above",
+     "check": "Role assignments, column Scope: \"(Inherited)\"",
+     "fix": "Delete it above and assign it below"
+    },
+    {
+     "symptom": "\"MissingSubscription\" in Git Bash",
+     "cause": "The path was changed into C:/Program Files/Git/...",
+     "check": "Look at the message",
+     "fix": "export MSYS_NO_PATHCONV=1, or use Cloud Shell"
+    },
+    {
+     "symptom": "The user does not see the group, only the resource",
+     "cause": "The role is on the resource",
+     "check": "Scope in the assignment",
+     "fix": "This is correct. For the whole group assign it there"
+    }
+   ],
+   "case": {
+    "need": "An external company operates one of 40 applications. It must not see the others.",
+    "design": "Put the application into its own resource group and assign Contributor to a guest group there. If it has its own network and costs, give it its own subscription.",
+    "reasoning": "The scope draws the border. With resources of several applications in one group you would need an assignment for each resource, and would forget one."
+   },
+   "exam": [
+    "Four levels: management group, subscription, resource group, resource.",
+    "Rights go down, never up or sideways.",
+    "\"Least privilege\" in a question means the smallest role and the smallest scope.",
+    "You find the scope of an assignment in the column Scope."
+   ],
+   "quiz": [
+    {
+     "question": "A user has Contributor on rg-a. What can the user do in rg-b of the same subscription?",
+     "options": [
+      "Read everything",
+      "The same as in rg-a",
+      "Create VMs, but not delete them",
+      "Nothing through this assignment"
+     ],
+     "correct": 3,
+     "why": "Rights go down from the scope. They do not go to neighbours."
+    },
+    {
+     "question": "Security must read all 30 subscriptions, also new ones. What needs the least work?",
+     "options": [
+      "Security Reader in each subscription",
+      "Owner in one subscription",
+      "Security Reader on a management group that contains all of them",
+      "Reader on each resource group"
+     ],
+     "correct": 2,
+     "why": "A new subscription under this management group is included automatically."
+    },
+    {
+     "question": "Which is a valid scope for a role assignment?",
+     "options": [
+      "An availability zone",
+      "A single storage account",
+      "A tag",
+      "An Azure region"
+     ],
+     "correct": 1,
+     "why": "Scopes are the levels of the hierarchy. Regions and tags are properties."
+    },
+    {
+     "question": "A user should read only one Key Vault. At which scope do you assign the role?",
+     "options": [
+      "On the subscription",
+      "On the management group",
+      "On the resource group with ten vaults",
+      "On this Key Vault"
+     ],
+     "correct": 3,
+     "why": "The smallest scope that works is right. At the resource group the user would read all ten."
+    },
+    {
+     "question": "Scenario: an engineer has Reader on the subscription and Contributor on rg-app. What can the engineer do in rg-app?",
+     "options": [
+      "Nothing, because the roles contradict each other",
+      "Only delete",
+      "Change resources, because the rights are added together",
+      "Only read, because the subscription is higher"
+     ],
+     "correct": 2,
+     "why": "Azure adds up all assignments on the way. There is no \"higher wins\" or \"stricter wins\" for roles."
+    }
+   ],
+   "recap": [
+    "Four levels, rights go down.",
+    "Smallest role at the smallest place.",
+    "The resource group is the best middle for teams.",
+    "The scope is the path of the resource."
+   ],
+   "compare": [
+    [
+     "Scope",
+     "Typical use"
+    ],
+    [
+     "Management group",
+     "Security team with Security Reader for everything"
+    ],
+    [
+     "Subscription",
+     "Platform team with Contributor in test"
+    ],
+    [
+     "Resource group",
+     "Application team with Contributor for its app"
+    ],
+    [
+     "Resource",
+     "One identity that may read one Key Vault"
+    ]
+   ],
+   "syllabus": "Management group, subscription, resource group and resource scopes"
+  },
+  {
+   "id": "effective",
+   "title": "Inheritance and effective permissions",
+   "minutes": 11,
+   "simple": "Effective permissions are what a person can really do at one place, after everything is added together: own assignments, assignments of their groups, and all levels above.\n\nIt is like your money: what counts is the sum of all accounts, not the one in front of you.",
+   "why": "\"I removed the role, and he can still delete the VM!\" This sentence comes up in each audit. There was a second assignment: through a group, or from the level above. Who looks at only one list sees only a part.",
+   "diagram": " mg-company    sg-security: Security Reader\n   |\n sub-prod      Lina: Reader\n   |\n rg-web        sg-web-ops (Lina is in it): Contributor\n   |\n vm-web-01     effective for Lina:\n               Reader + Contributor = Contributor",
+   "terms": [
+    {
+     "term": "Inherited",
+     "meaning": "the assignment comes from a level above."
+    },
+    {
+     "term": "Effective permissions",
+     "meaning": "the sum of all assignments minus deny assignments."
+    },
+    {
+     "term": "Transitive membership",
+     "meaning": "member of a group through another group."
+    },
+    {
+     "term": "Deny assignment",
+     "meaning": "really forbids, and is stronger than every role."
+    }
+   ],
+   "how": [
+    "Azure collects assignments for the person and for all their groups, also nested ones.",
+    "It takes those at the resource and at all levels above.",
+    "First it looks for a deny assignment. If one fits, the answer is no.",
+    "Then it looks whether one of the roles allows the action. One is enough.",
+    "If there is none, the answer is no."
+   ],
+   "security": "Inherited assignments cannot be removed or weakened at a lower level. You must change them where they were made. That is good for security teams and dangerous with generous roles at the top. Look at the assignments at management groups and subscriptions four times a year. They reach the furthest.",
+   "lab": {
+    "needs": "Owner or User Access Administrator, a test user, the group sg-lab-readers.",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-effective. Put the test user into sg-lab-readers.",
+     "Give sg-lab-readers the role Reader on the resource group, and the user directly Virtual Machine Contributor.",
+     "Access control (IAM), Check access, select the user. You see two assignments and where they come from.",
+     "Open the tab Role assignments and group by scope. Find the inherited ones.",
+     "Try to delete an inherited assignment here. The portal sends you to the parent level.",
+     "Remove the direct role and check again."
+    ],
+    "result": "Only Reader through the group is left.",
+    "cleanup": "Delete the resource group."
+   },
+   "powershell": "$id = \"lina.test@contoso.onmicrosoft.com\"\n$rg = Get-AzResourceGroup -Name \"rg-lab-effective\"\n\n# All assignments that count here: direct, through groups, inherited\nGet-AzRoleAssignment -SignInName $id -ExpandPrincipalGroups |\n  Where-Object { $rg.ResourceId -like \"$($_.Scope)*\" } |\n  Select-Object DisplayName, RoleDefinitionName, Scope\n\n# Deny assignments at this place\nGet-AzDenyAssignment -Scope $rg.ResourceId",
+   "cli": "SCOPE=$(az group show -n rg-lab-effective --query id -o tsv)\n\n# Direct, through groups and inherited\naz role assignment list --assignee lina.test@contoso.onmicrosoft.com \\\n  --scope $SCOPE --include-inherited --include-groups \\\n  --query \"[].{through:principalName, role:roleDefinitionName, scope:scope}\" -o table\n\n# My own permissions at a resource group\nSUB=$(az account show --query id -o tsv)\naz rest --method get --url \"https://management.azure.com/subscriptions/$SUB/resourceGroups/rg-lab-effective/providers/Microsoft.Authorization/permissions?api-version=2022-04-01\"",
+   "trouble": [
+    {
+     "symptom": "The role was removed, and the access stays",
+     "cause": "A second assignment through a group or from above",
+     "check": "Check access",
+     "fix": "Remove the right one"
+    },
+    {
+     "symptom": "Check access shows nothing, but the person has access",
+     "cause": "The person uses a storage key or a SAS",
+     "check": "Activity log and settings of the service",
+     "fix": "Rotate the key, forbid key access"
+    },
+    {
+     "symptom": "An inherited assignment cannot be deleted",
+     "cause": "It belongs to the parent",
+     "check": "Column Scope",
+     "fix": "Open the parent level"
+    },
+    {
+     "symptom": "Owner gets \"denied by deny assignment\"",
+     "cause": "A managed application or a deployment stack protects the resource",
+     "check": "IAM, Deny assignments",
+     "fix": "Change it through the stack or the application"
+    }
+   ],
+   "case": {
+    "need": "An auditor asks: \"Who can delete the production database?\" You have one hour.",
+    "design": "Look at the database: role assignments with inherited ones. List all roles that contain the delete action, open the groups with their members, and do not forget people who can give themselves a role.",
+    "reasoning": "The honest list has three parts: who can delete, who can get the right, and which locks stand in the way. Only the first one is a list of roles."
+   },
+   "exam": [
+    "Permissions are added. There is no \"most restrictive role wins\".",
+    "Only a deny assignment takes something away.",
+    "You cannot block inheritance of roles at a lower level.",
+    "Check access shows the result for one person."
+   ],
+   "quiz": [
+    {
+     "question": "Lina has Reader on the subscription and is in a group with Contributor on rg-web. What counts in rg-web?",
+     "options": [
+      "Contributor, because the permissions are added",
+      "Reader until the group is removed",
+      "Reader, because it is higher",
+      "Neither"
+     ],
+     "correct": 0,
+     "why": "The union counts, and Contributor contains more."
+    },
+    {
+     "question": "How do you stop an inherited role from being valid in one resource group?",
+     "options": [
+      "You move the user to another region",
+      "You change the assignment at the parent scope",
+      "You assign Reader in the group",
+      "You add NotActions to the group"
+     ],
+     "correct": 1,
+     "why": "Inheritance cannot be interrupted. A smaller role below changes nothing, because the rights are added."
+    },
+    {
+     "question": "Where do you quickly see all roles of one person at a resource?",
+     "options": [
+      "Access control (IAM), Check access",
+      "Activity log",
+      "Cost analysis",
+      "Advisor"
+     ],
+     "correct": 0,
+     "why": "Check access shows direct assignments, groups and inherited ones for this place."
+    },
+    {
+     "question": "What is stronger than a role that allows an action?",
+     "options": [
+      "A tag",
+      "A second Contributor role",
+      "Reader at a lower level",
+      "A deny assignment for the same action"
+     ],
+     "correct": 3,
+     "why": "Azure checks deny assignments first."
+    },
+    {
+     "question": "Scenario: a user can still read blobs after all role assignments were removed. What do you check?",
+     "options": [
+      "Whether the user has a licence",
+      "Whether the blob is in the Cool tier",
+      "Whether the VM is stopped",
+      "Whether the user knows an access key or a SAS"
+     ],
+     "correct": 3,
+     "why": "Keys and SAS work without a role. They end only through rotation, expiry, or when key access is switched off."
+    }
+   ],
+   "recap": [
+    "Effective = own + groups + everything above, minus deny.",
+    "Inherited roles are changed above.",
+    "Check access shows the sum.",
+    "Keys go past the roles."
+   ],
+   "syllabus": "Role inheritance and effective permissions"
+  },
+  {
+   "id": "leastpriv",
+   "title": "Least privilege and separation of duties",
+   "minutes": 11,
+   "simple": "Least privilege means: as little access as possible, for as short a time as possible, at as small a place as possible. Separation of duties means: one person alone cannot do something dangerous from start to end.\n\nIn a bank the cashier cannot open the vault alone. That protects the bank, and also the cashier.",
+   "why": "Most large incidents are not caused by a genius, but by a normal account with too many rights: an employee opens a bad attachment, or types a command in the wrong window. Small rights turn a disaster into an annoying morning.",
+   "diagram": " Too much:  person ---- Owner (always) ----> production\n\n Better:    person ---- Reader (always) ---> production\n               |\n               +-- asks with PIM --> Contributor, 2 hours\n                        ^\n                  approved by a colleague",
+   "terms": [
+    {
+     "term": "Least privilege",
+     "meaning": "only the rights that the task needs."
+    },
+    {
+     "term": "Separation of duties",
+     "meaning": "asking, approving and doing are different people."
+    },
+    {
+     "term": "Just in time",
+     "meaning": "rights only when they are needed."
+    },
+    {
+     "term": "PIM",
+     "meaning": "Privileged Identity Management. Makes roles eligible. Needs Entra ID P2."
+    },
+    {
+     "term": "Access review",
+     "meaning": "a regular question: does this person still need it?"
+    }
+   ],
+   "how": [
+    "Write down the tasks of a role, not the titles of people.",
+    "Find a built-in role and the smallest scope for it.",
+    "Make strong roles eligible instead of permanent, with a reason, MFA and a time limit.",
+    "Let pipelines do the changes, so that people only need to read.",
+    "Check every quarter what was used, and remove the rest."
+   ],
+   "security": "Separate especially these three: who gives out access, who changes production, and who can delete the logs and backups. If one stolen account can do all three, the attacker can do everything and also remove the traces. The backup vault should belong to another group than the servers.",
+   "lab": {
+    "needs": "Owner on a test subscription. Entra ID P2 (trial) for the second half.",
+    "cost": "Free with the trial.",
+    "steps": [
+     "Open your subscription, Access control (IAM), Role assignments. Filter on Owner and Contributor and write down who is there.",
+     "For each one write in a sentence what the person does. Mark those who only look.",
+     "Open Microsoft Entra Privileged Identity Management, Azure resources, and your subscription.",
+     "Roles, Contributor, Add assignments. Select a test user, and the type Eligible for one week.",
+     "In Settings of the role ask for a reason and MFA, with a maximum of two hours.",
+     "Sign in as the test user, open PIM, My roles, Azure resources, and activate the role."
+    ],
+    "result": "The user becomes Contributor for two hours, and the request is in the audit list.",
+    "cleanup": "Remove the eligible assignment."
+   },
+   "powershell": "# People with strong roles at the subscription\n$sub = (Get-AzContext).Subscription.Id\nGet-AzRoleAssignment -Scope \"/subscriptions/$sub\" |\n  Where-Object { $_.RoleDefinitionName -in \"Owner\",\"Contributor\",\n    \"User Access Administrator\" -and $_.ObjectType -eq \"User\" } |\n  Select-Object SignInName, RoleDefinitionName, Scope\n\n# What did a person really do in 30 days?\nGet-AzActivityLog -Caller \"lina.test@contoso.onmicrosoft.com\" `\n  -StartTime (Get-Date).AddDays(-30) |\n  Group-Object { $_.OperationName } | Sort-Object Count -Descending |\n  Select-Object Count, Name -First 15",
+   "cli": "SUB=$(az account show --query id -o tsv)\n\n# People (not groups) with strong roles\naz role assignment list --scope /subscriptions/$SUB \\\n  --query \"[?principalType=='User' && (roleDefinitionName=='Owner' || roleDefinitionName=='Contributor')].{who:principalName, role:roleDefinitionName}\" -o table\n\n# What did a person really do in 30 days?\naz monitor activity-log list --caller lina.test@contoso.onmicrosoft.com \\\n  --offset 30d --max-events 500 \\\n  --query \"[].operationName.localizedValue\" -o tsv | sort | uniq -c | sort -rn | head -15",
+   "trouble": [
+    {
+     "symptom": "Work stops after rights were reduced",
+     "cause": "One action is missing in the smaller role",
+     "check": "The error message names it",
+     "fix": "Add only this action, not Contributor"
+    },
+    {
+     "symptom": "People share the account of an administrator",
+     "cause": "Getting rights takes too long",
+     "check": "Sign-in logs: one account, many places",
+     "fix": "Make the official way faster"
+    },
+    {
+     "symptom": "Nobody activates roles, everybody is active permanently",
+     "cause": "PIM settings are too strict or nobody knows them",
+     "check": "PIM, audit",
+     "fix": "Short training, sensible times"
+    }
+   ],
+   "case": {
+    "need": "Two administrators manage everything: servers, access, backup and logs. An auditor calls it a high risk.",
+    "design": "Three groups: operations (Contributor through PIM), access (User Access Administrator through PIM, approved by the other one), and backup (own vault with multi-user authorisation). Logs go to a workspace which operations can only read.",
+    "reasoning": "With only two people, not everything can be separated. But no single stolen account can now delete servers, backups and logs together."
+   },
+   "exam": [
+    "\"Principle of least privilege\" in the question: choose the smallest role and scope that still does everything asked.",
+    "PIM needs Entra ID P2.",
+    "A group for the task, not a person.",
+    "Do not forget the tasks: an answer with too few rights is also wrong."
+   ],
+   "quiz": [
+    {
+     "question": "A colleague must look at the settings of production every day, and change something once a month. What is best?",
+     "options": [
+      "Reader permanently, and Contributor eligible through PIM",
+      "The password of an administrator",
+      "Contributor permanently",
+      "Owner, because changes are needed"
+     ],
+     "correct": 0,
+     "why": "Daily work needs only reading. The strong role exists only for the hour in which it is used."
+    },
+    {
+     "question": "Which licence does PIM for Azure roles need?",
+     "options": [
+      "A Premium support plan",
+      "Microsoft Entra ID Free",
+      "Microsoft Entra ID P2",
+      "Microsoft 365 Basic"
+     ],
+     "correct": 2,
+     "why": "PIM is part of P2 (and of Entra ID Governance). P1 is not enough."
+    },
+    {
+     "question": "What is an example of separation of duties?",
+     "options": [
+      "All employees have Reader",
+      "One person writes the change, and another one approves it",
+      "Two people share one administrator account",
+      "One person has all roles and is careful"
+     ],
+     "correct": 1,
+     "why": "Nobody can bring a dangerous change live alone."
+    },
+    {
+     "question": "A team says: \"With Contributor everything works, leave it.\" How do you find the smaller role?",
+     "options": [
+      "Ask Microsoft support for a list",
+      "Look in the activity log for the actions that were really used",
+      "Remove everything and wait for complaints",
+      "Assign Owner for a test"
+     ],
+     "correct": 1,
+     "why": "The log shows facts. From them you choose a built-in role or write a small custom one."
+    },
+    {
+     "question": "Scenario: an attacker has the account of a server administrator. Which design helps most to get the data back?",
+     "options": [
+      "A tag \"do not delete\"",
+      "A second administrator with the same rights",
+      "Backups in the same resource group with the same rights",
+      "Backups in a vault that this account cannot delete"
+     ],
+     "correct": 3,
+     "why": "Attackers delete backups first. Separate rights, soft delete and immutability keep the way back open."
+    }
+   ],
+   "recap": [
+    "Small role, small place, short time.",
+    "Facts from the log instead of opinions.",
+    "Separate access, production, and backup with logs.",
+    "PIM makes strong rights temporary."
+   ],
+   "compare": [
+    [
+     "Instead of",
+     "Better"
+    ],
+    [
+     "Owner for everybody",
+     "Contributor on the own resource group"
+    ],
+    [
+     "Contributor for restarting VMs",
+     "A custom role with four actions"
+    ],
+    [
+     "Permanent admin rights",
+     "Eligible with PIM for two hours"
+    ],
+    [
+     "Password in a script",
+     "Managed identity"
+    ],
+    [
+     "One person builds and approves",
+     "Pull request with a second person"
+    ]
+   ],
+   "syllabus": "Least privilege and separation of duties"
+  },
+  {
+   "id": "principals",
+   "title": "Users, groups, service principals and managed identities",
+   "minutes": 12,
+   "simple": "Not only people need access. Scripts, applications and VMs need it too. For them there are service principals and managed identities.\n\nA service principal is an employee card for a program, with a password or certificate that you must look after. A managed identity is the same, but Azure itself keeps the secret and changes it. You never see it.",
+   "why": "An application reads from a storage account. In the source code there is the key. The code goes to GitHub, and two hours later strangers have the data. With a managed identity there is nothing in the code that could be stolen.",
+   "diagram": " App on a VM                     Storage account\n     |  1. \"I need a token\"          ^\n     v                               |\n 169.254.169.254 (only inside)       | 3. call with token\n     |  2. token from Entra ID       |\n     +-------------------------------+\n   no password in the code",
+   "terms": [
+    {
+     "term": "App registration",
+     "meaning": "the description of an application in the tenant."
+    },
+    {
+     "term": "Service principal",
+     "meaning": "the identity of this application in a tenant. It gets the roles."
+    },
+    {
+     "term": "System-assigned managed identity",
+     "meaning": "belongs to one resource and dies with it."
+    },
+    {
+     "term": "User-assigned managed identity",
+     "meaning": "an own resource that several others can use."
+    },
+    {
+     "term": "Workload identity federation",
+     "meaning": "GitHub or others show their own token instead of a secret."
+    }
+   ],
+   "how": [
+    "You turn on the managed identity at the VM or web app.",
+    "Azure creates a service principal for it in the tenant.",
+    "You assign it a role, as you would for a person.",
+    "The code asks an address inside Azure for a token and uses it.",
+    "If the system-assigned resource is deleted, the identity disappears as well."
+   ],
+   "security": "Order of choice: managed identity, then federation, then certificate, and a secret only in the last place, with a short life and a reminder. Give an identity only the data role that it needs. Everybody who can run code on a VM can use its identity. So a strong identity makes the whole VM a strong target.",
+   "lab": {
+    "needs": "Owner on a subscription, and Azure Cloud Shell.",
+    "cost": "Free. No VM is needed.",
+    "steps": [
+     "Create the resource group rg-lab-identity.",
+     "Search for Managed Identities, Create. Name id-lab-reader, in this group.",
+     "Open the resource group, Access control (IAM), Add role assignment, Reader.",
+     "Under Members choose Managed identity, Select members, User-assigned managed identity, id-lab-reader.",
+     "Open the identity, Azure role assignments. The role is there.",
+     "Look for it in Microsoft Entra ID, Enterprise applications. Set the filter Application type to Managed Identities."
+    ],
+    "result": "You see that a managed identity is a special service principal without a secret.",
+    "cleanup": "Delete rg-lab-identity."
+   },
+   "powershell": "# User-assigned identity with a role\nNew-AzResourceGroup -Name \"rg-lab-identity\" -Location \"eastus\"\n$id = New-AzUserAssignedIdentity -Name \"id-lab-reader\" `\n  -ResourceGroupName \"rg-lab-identity\" -Location \"eastus\"\nNew-AzRoleAssignment -ObjectId $id.PrincipalId -ObjectType \"ServicePrincipal\" `\n  -RoleDefinitionName \"Reader\" -ResourceGroupName \"rg-lab-identity\"\n\n# System-assigned identity for an existing VM\n$vm = Get-AzVM -Name \"vm-web-01\" -ResourceGroupName \"rg-web\"\nUpdate-AzVM -VM $vm -ResourceGroupName \"rg-web\" -IdentityType SystemAssigned\n\n# In a script on this VM: sign in without a password\nConnect-AzAccount -Identity",
+   "cli": "# User-assigned identity with a role\naz group create -n rg-lab-identity -l eastus\naz identity create -g rg-lab-identity -n id-lab-reader\nPID=$(az identity show -g rg-lab-identity -n id-lab-reader --query principalId -o tsv)\nSCOPE=$(az group show -n rg-lab-identity --query id -o tsv)\naz role assignment create --assignee-object-id $PID \\\n  --assignee-principal-type ServicePrincipal --role Reader --scope $SCOPE\n\n# System-assigned identity for an existing VM\naz vm identity assign -g rg-web -n vm-web-01\n\n# In a script on this VM: sign in without a password\naz login --identity",
+   "trouble": [
+    {
+     "symptom": "The code gets 403",
+     "cause": "The identity has no role, or only a management role",
+     "check": "IAM, Check access, choose Managed identity",
+     "fix": "Assign the data role"
+    },
+    {
+     "symptom": "A new role does not work for the identity",
+     "cause": "Tokens of managed identities are kept for up to about 24 hours when group membership changes",
+     "check": "Time of the change",
+     "fix": "Assign roles directly to the identity, and wait"
+    },
+    {
+     "symptom": "\"Identity not found\" on the VM",
+     "cause": "The identity is not switched on",
+     "check": "VM, Identity, Status",
+     "fix": "Switch it on"
+    },
+    {
+     "symptom": "The login of a pipeline fails after a year",
+     "cause": "The secret has expired",
+     "check": "App registration, Certificates & secrets",
+     "fix": "Change to federation"
+    }
+   ],
+   "case": {
+    "need": "Twelve VMs in a scale set must read from Key Vault. VMs come and go all the time.",
+    "design": "One user-assigned managed identity with the role Key Vault Secrets User, attached to the scale set.",
+    "reasoning": "With system-assigned identities, each new VM of its own would need a new role assignment. The user-assigned one exists before the VMs and keeps its rights."
+   },
+   "exam": [
+    "System-assigned: one resource, same life. User-assigned: own resource, for many.",
+    "A managed identity is for access from an Azure resource to others. You cannot sign in with it on your laptop.",
+    "\"Without storing credentials\" in the question points to a managed identity.",
+    "Roles are assigned to the service principal, not to the app registration."
+   ],
+   "quiz": [
+    {
+     "question": "An application on an Azure VM must read blobs. No secret may be stored. What do you use?",
+     "options": [
+      "A managed identity with a data role",
+      "A service principal with its secret in a file",
+      "The access key in an environment variable",
+      "A user account without MFA"
+     ],
+     "correct": 0,
+     "why": "Azure gives the token inside the VM. There is no secret that somebody could find."
+    },
+    {
+     "question": "What happens to a system-assigned managed identity when the VM is deleted?",
+     "options": [
+      "It stays and can be attached to another VM",
+      "It becomes a user-assigned identity",
+      "It becomes a user",
+      "It is deleted too"
+     ],
+     "correct": 3,
+     "why": "It shares the life of its resource. If you need it longer, use a user-assigned one."
+    },
+    {
+     "question": "Five web apps need exactly the same rights. What is the simplest way?",
+     "options": [
+      "Five service principals with secrets",
+      "Five access keys",
+      "One user account for all",
+      "One user-assigned managed identity for all five"
+     ],
+     "correct": 3,
+     "why": "The role is assigned once. Keep in mind that all five then share the same power."
+    },
+    {
+     "question": "A GitHub pipeline must deploy to Azure. Which solution needs no stored secret?",
+     "options": [
+      "The password of an administrator",
+      "A storage key",
+      "A client secret that is valid for two years",
+      "A federated credential for the repository (OIDC)"
+     ],
+     "correct": 3,
+     "why": "GitHub shows a short-lived token, and Entra ID trusts it for this repository."
+    },
+    {
+     "question": "Scenario: an app has Reader on a storage account through its managed identity, but gets 403 when it reads a blob. Why?",
+     "options": [
+      "The app needs a licence",
+      "The blob is too large",
+      "Managed identities cannot read blobs",
+      "Reader has no data actions, so Storage Blob Data Reader is needed"
+     ],
+     "correct": 3,
+     "why": "Reader shows the account. The content belongs to the data plane."
+    }
+   ],
+   "recap": [
+    "People, groups, service principals, managed identities.",
+    "Managed identity first, secrets last.",
+    "System-assigned for one, user-assigned for many.",
+    "An identity needs a role like everybody else."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Service principal",
+     "System-assigned",
+     "User-assigned"
+    ],
+    [
+     "Who looks after the secret",
+     "You",
+     "Azure",
+     "Azure"
+    ],
+    [
+     "Lives as long as",
+     "You want",
+     "The resource",
+     "You want"
+    ],
+    [
+     "For several resources",
+     "Yes",
+     "No",
+     "Yes"
+    ],
+    [
+     "Works outside Azure",
+     "Yes",
+     "No (only through Azure Arc)",
+     "No (mostly)"
+    ],
+    [
+     "Good for",
+     "Pipelines, other clouds",
+     "One app, one job",
+     "Many equal VMs, prepared rights"
+    ]
+   ],
+   "syllabus": "Assigning roles to users, groups, service principals and managed identities"
+  },
+  {
+   "id": "customroles",
+   "title": "Custom roles",
+   "minutes": 12,
+   "simple": "If no built-in role fits, you write your own. A custom role is a small JSON file with a name, the allowed actions and the places where it may be used.\n\nIt is like a key cut to order. It is exact, but you have to look after it yourself.",
+   "why": "The night shift must restart VMs, but not delete them and not change the network. Virtual Machine Contributor allows too much, and Reader too little. A role with four actions is exactly right.",
+   "diagram": " {\n   \"Name\": \"VM Restart Operator\",\n   \"Actions\": [\n     \".../virtualMachines/read\",\n     \".../virtualMachines/start/action\",\n     \".../virtualMachines/restart/action\",\n     \".../virtualMachines/deallocate/action\"\n   ],\n   \"AssignableScopes\": [ \"/subscriptions/<id>\" ]\n }",
+   "terms": [
+    {
+     "term": "Custom role",
+     "meaning": "a role that you define. It is stored in the tenant and can be used in several subscriptions."
+    },
+    {
+     "term": "AssignableScopes",
+     "meaning": "where the role appears and can be assigned."
+    },
+    {
+     "term": "Clone",
+     "meaning": "take a built-in role as the start and remove things."
+    },
+    {
+     "term": "powerOff and deallocate",
+     "meaning": "powerOff stops the VM, but you go on paying for it. deallocate releases it."
+    }
+   ],
+   "how": [
+    "Write down the tasks and find the actions, for example with the list of operations.",
+    "Start from the smallest built-in role that is close.",
+    "Write the JSON with Actions and AssignableScopes.",
+    "Create the role. You need the right roleDefinitions/write in each of the assignable scopes, for example as Owner.",
+    "Assign it to a group, and test both: what must work, and what must fail."
+   ],
+   "security": "Avoid * in your own roles. New actions of Azure would slip in by themselves. Do not copy Contributor and take out three things with NotActions: you will forget the fourth. Keep the JSON in Git with a review. A tenant can have 5,000 custom roles, but 20 good ones are better.",
+   "lab": {
+    "needs": "Owner on a subscription, a test user, and Azure Cloud Shell (Bash).",
+    "cost": "Free without a VM. If you test with a VM, use the smallest size and delete it afterwards.",
+    "steps": [
+     "Open the subscription, Access control (IAM), Add, Add custom role.",
+     "Name: Lab VM Restart Operator. Baseline: Start from scratch.",
+     "Permissions, Add permissions. Search for Microsoft Compute, and choose Read, Start, Restart and Deallocate for Virtual Machines.",
+     "Also add Microsoft.Resources/subscriptions/resourceGroups/read, so that the user can see the group in the portal.",
+     "Assignable scopes: your subscription. Look at the tab JSON, then create the role.",
+     "Assign it to the test user on a resource group, and wait some minutes.",
+     "Sign in as the test user. Restart a VM if you have one, and try to delete it."
+    ],
+    "result": "Restart works, Delete is refused with AuthorizationFailed.",
+    "cleanup": "Delete the assignment first, then the custom role, then the VM."
+   },
+   "powershell": "# Take a built-in role as a pattern and empty it\n$role = Get-AzRoleDefinition -Name \"Virtual Machine Contributor\"\n$role.Id = $null\n$role.Name = \"Lab VM Restart Operator\"\n$role.Description = \"Can see, start, restart and deallocate VMs\"\n$role.Actions.Clear()\n\"Microsoft.Compute/virtualMachines/read\",\n\"Microsoft.Compute/virtualMachines/instanceView/read\",\n\"Microsoft.Compute/virtualMachines/start/action\",\n\"Microsoft.Compute/virtualMachines/restart/action\",\n\"Microsoft.Compute/virtualMachines/deallocate/action\",\n\"Microsoft.Resources/subscriptions/resourceGroups/read\" |\n  ForEach-Object { $role.Actions.Add($_) }\n$role.AssignableScopes.Clear()\n$role.AssignableScopes.Add(\"/subscriptions/$((Get-AzContext).Subscription.Id)\")\nNew-AzRoleDefinition -Role $role\n\n# DESTRUCTIVE: works only when nobody has the role any more\nRemove-AzRoleDefinition -Name \"Lab VM Restart Operator\"",
+   "cli": "SUB=$(az account show --query id -o tsv)\ncat > role.json <<JSON\n{\n  \"Name\": \"Lab VM Restart Operator\",\n  \"Description\": \"Can see, start, restart and deallocate VMs\",\n  \"Actions\": [\n    \"Microsoft.Compute/virtualMachines/read\",\n    \"Microsoft.Compute/virtualMachines/instanceView/read\",\n    \"Microsoft.Compute/virtualMachines/start/action\",\n    \"Microsoft.Compute/virtualMachines/restart/action\",\n    \"Microsoft.Compute/virtualMachines/deallocate/action\",\n    \"Microsoft.Resources/subscriptions/resourceGroups/read\"\n  ],\n  \"NotActions\": [],\n  \"AssignableScopes\": [ \"/subscriptions/$SUB\" ]\n}\nJSON\naz role definition create --role-definition role.json\naz role definition list --custom-role-only true \\\n  --query \"[].roleName\" -o tsv\n\n# DESTRUCTIVE: works only when nobody has the role any more\naz role definition delete --name \"Lab VM Restart Operator\"",
+   "trouble": [
+    {
+     "symptom": "The role does not appear in the list",
+     "cause": "The subscription is not in AssignableScopes, or it is too new",
+     "check": "az role definition list --custom-role-only true",
+     "fix": "Add the scope, wait some minutes"
+    },
+    {
+     "symptom": "The role cannot be deleted",
+     "cause": "It is still assigned somewhere",
+     "check": "Role, tab Assignments",
+     "fix": "Delete the assignments first"
+    },
+    {
+     "symptom": "The user cannot see the VM in the portal",
+     "cause": "Read rights are missing",
+     "check": "The error message",
+     "fix": "Add the read actions for VM and resource group"
+    },
+    {
+     "symptom": "\"does not have authorization ... roleDefinitions/write\"",
+     "cause": "You are not Owner in all assignable scopes",
+     "check": "IAM, View my access",
+     "fix": "Reduce the scopes or ask an Owner"
+    }
+   ],
+   "case": {
+    "need": "Operations may restart VMs in 12 subscriptions, but not delete them and not touch the network.",
+    "design": "One custom role with read, start, restart and deallocate, with the management group of these subscriptions in AssignableScopes, assigned to the group sg-operations.",
+    "reasoning": "A role can have one management group in AssignableScopes. That is easier than twelve subscriptions. Data actions would not be possible in a role that is assigned at a management group."
+   },
+   "exam": [
+    "First look for a built-in role. Custom roles only if none fits.",
+    "Order for deletion: assignments, then the role.",
+    "A custom role needs at least one assignable scope, and \"/\" is not allowed.",
+    "Azure custom roles need no extra licence. Custom Entra roles need P1."
+   ],
+   "quiz": [
+    {
+     "question": "A group must restart VMs, but not delete them. Which role is right?",
+     "options": [
+      "Reader",
+      "Contributor",
+      "Virtual Machine Contributor",
+      "A custom role with read and restart actions"
+     ],
+     "correct": 3,
+     "why": "Both Contributor roles can delete VMs. Reader cannot restart them."
+    },
+    {
+     "question": "What does AssignableScopes decide?",
+     "options": [
+      "Where the role can be assigned",
+      "In which region the role is stored",
+      "How long the role is valid",
+      "Who may use the role"
+     ],
+     "correct": 0,
+     "why": "A subscription that is not in the list does not offer the role."
+    },
+    {
+     "question": "You cannot delete a custom role. What is the usual reason?",
+     "options": [
+      "Custom roles can never be deleted",
+      "You need a licence",
+      "It is older than 30 days",
+      "It is still assigned to somebody"
+     ],
+     "correct": 3,
+     "why": "Remove all assignments first. The tab Assignments of the role shows them."
+    },
+    {
+     "question": "Which action stops a VM so that you no longer pay for its processor?",
+     "options": [
+      "virtualMachines/powerOff/action",
+      "virtualMachines/read",
+      "virtualMachines/deallocate/action",
+      "virtualMachines/restart/action"
+     ],
+     "correct": 2,
+     "why": "powerOff only stops the system. The hardware stays reserved and is billed."
+    },
+    {
+     "question": "Scenario: a custom role was made by copying Contributor, with NotActions for deleting VMs. Months later somebody deletes a disk. What was the mistake in the design?",
+     "options": [
+      "Using JSON",
+      "Assigning it to a group",
+      "Storing it in Git",
+      "Starting with everything and taking single things out"
+     ],
+     "correct": 3,
+     "why": "With Actions * everything that you forget is allowed. Write down what is allowed, not what is forbidden."
+    }
+   ],
+   "recap": [
+    "Only if no built-in role fits.",
+    "List the allowed actions, without *.",
+    "Test what must fail as well.",
+    "Delete assignments before the role."
+   ],
+   "syllabus": "Custom roles: when to use them and how to define and assign them"
+  },
+  {
+   "id": "rbactrouble",
+   "title": "Troubleshoot access",
+   "minutes": 12,
+   "simple": "If somebody gets \"access denied\", you check the same four things each time: the right person, the right role, the right place, and enough time since the change.\n\nLike a doctor, you first ask the same short questions and only then look for rare illnesses.",
+   "why": "Access problems cost many hours, because people try things: a second role, Contributor for a moment, in the end Owner. The problem is gone, and a security hole stays. With a fixed order you find the cause in a few minutes.",
+   "diagram": " \"AuthorizationFailed\"\n      |\n 1. Who? right account, right tenant?\n      |\n 2. What? action in the message -> in the role?\n      |\n 3. Where? scope in the message -> assignment above it?\n      |\n 4. When? changed less than 10 minutes ago?\n      |\n 5. Something else? deny, policy, lock, firewall",
+   "terms": [
+    {
+     "term": "AuthorizationFailed",
+     "meaning": "no role allows the action."
+    },
+    {
+     "term": "RequestDisallowedByPolicy",
+     "meaning": "Azure Policy refused it, not RBAC."
+    },
+    {
+     "term": "ScopeLocked",
+     "meaning": "a lock stands in the way."
+    },
+    {
+     "term": "Deny assignment",
+     "meaning": "made by Azure, for example through deployment stacks or managed applications. You cannot create one directly."
+    },
+    {
+     "term": "Propagation",
+     "meaning": "the time until a change is known everywhere."
+    }
+   ],
+   "how": [
+    "Read the complete message. It contains the object ID, the action and the scope.",
+    "Compare the object ID with the person. Many people have two accounts.",
+    "Use Check access at the scope in the message.",
+    "Look for the action in the JSON of the role.",
+    "After a change wait up to ten minutes and sign in again. For managed identities and groups it can take hours."
+   ],
+   "security": "Never solve a problem with \"Owner for a moment\". If it must be quick, give the smallest role with an end date through PIM and write it down. The failed attempts are in the activity log. Many of them from one account can also be an attack.",
+   "lab": {
+    "needs": "Owner on a subscription and a test user.",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-denied, and give the test user Reader.",
+     "Sign in as the test user and try to create a network security group in it. Copy the complete message.",
+     "Mark three things in the text: the object ID, the action and the scope.",
+     "As the Owner open Check access for the user and compare.",
+     "Assign Network Contributor on the resource group. Try again at once and after some minutes.",
+     "Add a lock of the type Delete to the group. Let the user create an NSG and then delete it."
+    ],
+    "result": "You have seen AuthorizationFailed first and ScopeLocked later. Both look like \"denied\", but have different causes.",
+    "cleanup": "Delete the lock first, then the resource group."
+   },
+   "powershell": "# What is valid for this person here?\n$rg = Get-AzResourceGroup -Name \"rg-lab-denied\"\nGet-AzRoleAssignment -SignInName \"lina.test@contoso.onmicrosoft.com\" `\n  -ExpandPrincipalGroups | Select-Object RoleDefinitionName, Scope\n\n# Who is behind an object ID in the message?\nGet-AzADUser -ObjectId \"<object-id>\"\n\n# Which roles contain the missing action?\n$action = \"Microsoft.Network/networkSecurityGroups/write\"\nGet-AzRoleDefinition | Where-Object {\n  $r = $_; $r.Actions | Where-Object { $action -like $_ }\n} | Select-Object Name\n\n# Locks and deny assignments\nGet-AzResourceLock -ResourceGroupName \"rg-lab-denied\"\nGet-AzDenyAssignment -Scope $rg.ResourceId",
+   "cli": "SCOPE=$(az group show -n rg-lab-denied --query id -o tsv)\n\n# What is valid for this person here?\naz role assignment list --assignee lina.test@contoso.onmicrosoft.com \\\n  --scope $SCOPE --include-inherited --include-groups \\\n  --query \"[].{role:roleDefinitionName, scope:scope}\" -o table\n\n# Failed operations of the last two hours\naz monitor activity-log list -g rg-lab-denied --offset 2h --status Failed \\\n  --query \"[].{who:caller, what:operationName.value, why:subStatus.value}\" -o table\n\n# Locks\naz lock list -g rg-lab-denied -o table\n\n# After a change get a new token\naz account clear && az login",
+   "trouble": [
+    {
+     "symptom": "A new role does not work",
+     "cause": "It takes up to ten minutes, and the token is old",
+     "check": "Time of the assignment",
+     "fix": "Wait, sign in again"
+    },
+    {
+     "symptom": "The role is right, and it is still refused",
+     "cause": "Deny assignment, lock or policy",
+     "check": "Code in the message",
+     "fix": "See the table above"
+    },
+    {
+     "symptom": "Roles are gone after moving a resource",
+     "cause": "Direct assignments do not move with it",
+     "check": "IAM at the new place",
+     "fix": "Assign again, delete the old ones"
+    },
+    {
+     "symptom": "All roles are gone after a subscription changed the tenant",
+     "cause": "They are deleted permanently at this change",
+     "check": "-",
+     "fix": "Create them again from your notes or code"
+    },
+    {
+     "symptom": "Blob access is denied although the data role is there",
+     "cause": "The firewall of the storage account",
+     "check": "Storage account, Networking",
+     "fix": "Allow the network, or use a private endpoint"
+    }
+   ],
+   "case": {
+    "need": "On Monday 40 people lose access to production. On Saturday the subscription was moved to the tenant of the new parent company.",
+    "design": "The role assignments were deleted permanently by the change. Create them again from code or from the list which was exported before, and also repair managed identities and the access policies of Key Vault.",
+    "reasoning": "Before such a change you must export everything: role assignments, custom roles and identities. Without this list the restoration is guessing."
+   },
+   "exam": [
+    "Changes of roles can take up to ten minutes.",
+    "You cannot create deny assignments yourself in the portal.",
+    "Moving a resource loses roles that were assigned directly to it.",
+    "Read the error code: RBAC, policy and lock have different ones."
+   ],
+   "quiz": [
+    {
+     "question": "You assigned a role a minute ago, and the user still gets AuthorizationFailed. What do you do first?",
+     "options": [
+      "Assign Owner",
+      "Open a support ticket",
+      "Wait some minutes and let the user sign in again",
+      "Create the user again"
+     ],
+     "correct": 2,
+     "why": "Changes need up to ten minutes, and the old token does not know new groups."
+    },
+    {
+     "question": "An Owner cannot delete a VM. The message says ScopeLocked. What is the cause?",
+     "options": [
+      "A lock on the VM or a level above",
+      "A missing role",
+      "A missing licence",
+      "The VM is running"
+     ],
+     "correct": 0,
+     "why": "Locks are valid for everybody, also for Owners. An Owner can remove the lock."
+    },
+    {
+     "question": "An Owner cannot create a storage account in westus. The code is RequestDisallowedByPolicy. Who can help?",
+     "options": [
+      "Nobody",
+      "The person who manages the policy assignment",
+      "The user with a second Owner role",
+      "The help desk with a new password"
+     ],
+     "correct": 1,
+     "why": "Policy is checked separately from roles. More rights do not help."
+    },
+    {
+     "question": "You move a VM to another resource group. A user had a role directly on the VM. What happens to it?",
+     "options": [
+      "It is valid for the whole new group",
+      "It moves with the VM",
+      "It changes to Reader",
+      "It is lost and must be assigned again"
+     ],
+     "correct": 3,
+     "why": "Direct assignments do not move. Roles at the new resource group are valid as usual."
+    },
+    {
+     "question": "Scenario: a user has Storage Blob Data Reader and gets 403 from home, but not in the office. What is the likely cause?",
+     "options": [
+      "The role works only during the day",
+      "The firewall of the storage account allows only the office network",
+      "The user has no usage location",
+      "The blob is in the Archive tier"
+     ],
+     "correct": 1,
+     "why": "The identity is the same in both places, so it is not the role. The network is the difference."
+    }
+   ],
+   "recap": [
+    "Who, what, where, when, then the rest.",
+    "The message contains the answer.",
+    "Wait ten minutes, sign in again.",
+    "Policy, locks and firewalls also say no."
+   ],
+   "compare": [
+    [
+     "Message",
+     "Cause",
+     "Who can solve it"
+    ],
+    [
+     "AuthorizationFailed",
+     "No role",
+     "Owner or access administrator"
+    ],
+    [
+     "DenyAssignmentAuthorizationFailed",
+     "Deny assignment",
+     "Owner of the stack or managed application"
+    ],
+    [
+     "RequestDisallowedByPolicy",
+     "Policy with deny",
+     "Policy team, exemption"
+    ],
+    [
+     "ScopeLocked",
+     "Lock",
+     "Owner or User Access Administrator"
+    ],
+    [
+     "AuthorizationFailure from storage",
+     "Firewall of the storage account",
+     "Storage or network team"
+    ]
+   ],
+   "syllabus": "Troubleshoot missing access, deny assignments, propagation delays and scope mistakes"
+  }
+ ],
+ "case": {
+  "title": "Operations may restart VMs, and nothing more",
+  "situation": "The night shift (group sg-night-operations, 9 people) must start, restart and stop VMs in the resource groups rg-prod-web and rg-prod-app. Nobody of them may delete VMs or change network rules. Managers want proof.",
+  "tasks": [
+   "Write the list of needed actions. Which ones are only for seeing things in the portal?",
+   "Decide: built-in role or custom role, and at which scope?",
+   "Plan three tests that must work and three that must fail.",
+   "What do you do when one person leaves the shift?"
+  ],
+  "solution": [
+   "A custom role with read and instanceView/read for VMs, start, restart and deallocate, and read for resource groups. No *, no NotActions.",
+   "Assigned to the group at the two resource groups, not at the subscription.",
+   "Must work: see, start, restart. Must fail: delete a VM, change a rule in the NSG, assign a role. Save the error messages with AuthorizationFailed as proof.",
+   "Who leaves the shift is removed from the group. The assignment stays as it is.",
+   "Who can stop a VM can also cause an outage. So create an alert in the activity log for deallocate, and ask for a reason in the shift log."
+  ]
+ }
+}

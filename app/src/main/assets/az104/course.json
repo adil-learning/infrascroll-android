@@ -1,0 +1,528 @@
+{
+ "title": "AZ-104 knowledge base",
+ "skills": "17 April 2026",
+ "checked": "2 January 2027",
+ "modules": [
+  {
+   "number": 1,
+   "title": "Manage Azure identities and governance",
+   "weight": "20–25%",
+   "goal": "Learn how Azure tenants, identities, subscriptions and resource scopes are organised, and how access and governance are controlled.",
+   "checklist": [
+    "I can explain the purpose and architecture without reading notes.",
+    "I can configure the feature in the Azure portal.",
+    "I can identify the required permissions, dependencies and scope.",
+    "I can perform the task using Azure PowerShell or Azure CLI where applicable.",
+    "I can troubleshoot a realistic failure and explain the resolution.",
+    "I can answer scenario-based AZ-104 questions about this topic."
+   ],
+   "topics": [
+    {
+     "title": "Microsoft Entra ID and identity administration",
+     "angle": "Onboard and offboard staff, organise access by department, and delegate routine administration safely.",
+     "bullets": [
+      "Microsoft Entra tenant: purpose, relationship to Azure subscriptions and Microsoft 365",
+      "Users: create, update, delete, block sign-in, properties and user types",
+      "Member users versus guest users; external collaboration and B2B fundamentals",
+      "Groups: security groups and Microsoft 365 groups",
+      "Assigned membership versus dynamic membership; group ownership and membership management",
+      "Administrative units and delegated administration concepts",
+      "Bulk user and group operations",
+      "Licensing: direct and group-based assignment; prerequisites and common failures",
+      "Self-Service Password Reset (SSPR): configuration, registration and writeback concepts",
+      "Authentication methods and identity lifecycle basics relevant to administration"
+     ],
+     "id": "entra"
+    },
+    {
+     "title": "Azure role-based access control (Azure RBAC)",
+     "angle": "Allow an operations group to restart VMs without granting permission to delete VMs or change network security.",
+     "bullets": [
+      "Authentication versus authorisation; Microsoft Entra roles versus Azure RBAC roles",
+      "Role definition: actions, notActions, dataActions and notDataActions",
+      "Role assignment: security principal, role definition and scope",
+      "Built-in roles: Owner, Contributor, Reader, User Access Administrator and common resource-specific roles",
+      "Management group, subscription, resource group and resource scopes",
+      "Role inheritance and effective permissions",
+      "Least privilege and separation of duties",
+      "Assigning roles to users, groups, service principals and managed identities",
+      "Custom roles: when to use them and how to define and assign them",
+      "Troubleshoot missing access, deny assignments, propagation delays and scope mistakes"
+     ],
+     "id": "rbac"
+    },
+    {
+     "title": "Subscriptions, resource groups and management groups",
+     "angle": "Organise development, test and production subscriptions and apply common governance at the right scope.",
+     "bullets": [
+      "Azure hierarchy: tenant, management group, subscription, resource group and resource",
+      "Subscription purpose, limits, billing relationship and subscription transfer considerations",
+      "Create and manage resource groups; resource placement and lifecycle",
+      "Move resources between resource groups or subscriptions: constraints and dependencies",
+      "Management group hierarchy and subscription organisation",
+      "Resource providers and registration",
+      "Azure Resource Manager (ARM) deployment model and resource IDs",
+      "Resource deployment scopes and deployment history"
+     ],
+     "id": "hierarchy"
+    },
+    {
+     "title": "Azure Policy and governance",
+     "angle": "Require approved regions and mandatory owner/cost-centre tags while preventing accidental deletion of critical resources.",
+     "bullets": [
+      "Azure Policy purpose and difference from Azure RBAC",
+      "Policy definitions, parameters, effects and assignments",
+      "Common effects: Audit, Deny, Append, Modify, DeployIfNotExists and Disabled",
+      "Initiatives (policy sets), initiative definitions and assignments",
+      "Exemptions, exclusions and remediation tasks",
+      "Compliance states, evaluation and remediation",
+      "Built-in versus custom policy definitions",
+      "Policy scope and inheritance",
+      "Resource locks: CanNotDelete and ReadOnly; lock inheritance and operational impact",
+      "Tags: apply, inherit, enforce and use for cost or ownership reporting",
+      "Azure Blueprints as a legacy concept: understand current governance alternatives rather than treating it as the default approach"
+     ],
+     "id": "policy"
+    },
+    {
+     "title": "Cost management and resource organisation",
+     "angle": "Create a monthly cost budget and identify resources that are running but no longer required.",
+     "bullets": [
+      "Cost Management + Billing fundamentals",
+      "Budgets, cost alerts and forecast alerts",
+      "Cost analysis: grouping, filtering, scopes and exports",
+      "Azure Advisor cost recommendations",
+      "Tagging strategy and resource ownership",
+      "Resource naming conventions and environment separation",
+      "Understand cost drivers: compute runtime, storage capacity/transactions, network egress and managed services"
+     ],
+     "id": "cost"
+    }
+   ]
+  },
+  {
+   "number": 2,
+   "title": "Implement and manage storage",
+   "weight": "15–20%",
+   "goal": "Learn to select, secure, configure, monitor and protect Azure storage services for common enterprise data workloads.",
+   "checklist": [
+    "I can explain the purpose and architecture without reading notes.",
+    "I can configure the feature in the Azure portal.",
+    "I can identify the required permissions, dependencies and scope.",
+    "I can perform the task using Azure PowerShell or Azure CLI where applicable.",
+    "I can troubleshoot a realistic failure and explain the resolution.",
+    "I can answer scenario-based AZ-104 questions about this topic."
+   ],
+   "topics": [
+    {
+     "title": "Storage account fundamentals",
+     "angle": "Choose storage redundancy for backup data based on availability, recovery and cost requirements.",
+     "bullets": [
+      "Azure Storage services: Blob, Files, Queue and Table overview",
+      "Storage account types and supported services",
+      "Performance tiers and account configuration options",
+      "Redundancy: LRS, ZRS, GRS, RA-GRS, GZRS and RA-GZRS",
+      "Primary and secondary endpoints; read access to the secondary region",
+      "Durability, availability and recovery trade-offs",
+      "Encryption at rest, Microsoft-managed keys and customer-managed key concepts",
+      "Secure transfer required, minimum TLS and infrastructure encryption concepts",
+      "Storage account networking: public network access, firewall and virtual network rules",
+      "Storage account creation, configuration, keys and endpoints"
+     ]
+    },
+    {
+     "title": "Blob Storage and data lifecycle",
+     "angle": "Keep frequently accessed files in Hot tier and transition older data to lower-cost tiers according to policy.",
+     "bullets": [
+      "Storage accounts, containers and blobs; hierarchy and naming",
+      "Block blobs, append blobs and page blobs: intended use cases",
+      "Hot, Cool, Cold and Archive access tiers; retrieval and rehydration considerations",
+      "Lifecycle management policies and rule conditions",
+      "Blob versioning, snapshots and change feed concepts",
+      "Soft delete for blobs and containers",
+      "Object replication prerequisites and use cases",
+      "Blob metadata, index tags and organisation",
+      "Static website hosting concepts and limitations",
+      "Upload, download, list and manage blobs"
+     ]
+    },
+    {
+     "title": "Azure Files and file synchronisation",
+     "angle": "Extend an on-premises Windows file server with Azure File Sync and retain frequently used files locally.",
+     "bullets": [
+      "Azure file shares and share-level configuration",
+      "SMB and NFS protocol fundamentals and applicable limitations",
+      "Identity-based access and authentication options",
+      "Share-level RBAC versus directory/file permissions",
+      "Mount Azure Files from Windows and Linux",
+      "Azure File Sync: cloud endpoint, server endpoint and sync groups",
+      "Cloud tiering and local cache concepts",
+      "Snapshots, soft delete and restore considerations",
+      "Troubleshoot access, connectivity, identity and sync conflicts"
+     ]
+    },
+    {
+     "title": "Storage security and access control",
+     "angle": "Provide a time-limited upload permission without sharing the storage account key.",
+     "bullets": [
+      "Storage account access keys and key rotation",
+      "Shared Access Signatures (SAS): account, service and user delegation SAS",
+      "SAS permissions, start/expiry time, protocol and IP restrictions",
+      "Stored access policies where supported",
+      "Microsoft Entra authentication and Azure RBAC for storage data",
+      "Management plane versus data plane permissions",
+      "Managed identities and secure application access",
+      "Private endpoints, private DNS and service endpoints",
+      "Defence in depth: disable anonymous access where not required, restrict network paths and monitor access"
+     ]
+    },
+    {
+     "title": "Storage tools and operations",
+     "angle": "Move a large dataset securely and verify that the copy completed successfully.",
+     "bullets": [
+      "Azure portal storage browser",
+      "Azure Storage Explorer",
+      "AzCopy: copy, sync, authentication and job management",
+      "Azure PowerShell storage cmdlets",
+      "Azure CLI storage commands",
+      "Storage metrics, diagnostic settings and logging",
+      "Common upload/download, authorisation, firewall and DNS failures"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 3,
+   "title": "Deploy and manage Azure compute resources",
+   "weight": "20–25%",
+   "goal": "Learn to deploy and operate virtual machines, platform services and container workloads, including availability and scaling.",
+   "checklist": [
+    "I can explain the purpose and architecture without reading notes.",
+    "I can configure the feature in the Azure portal.",
+    "I can identify the required permissions, dependencies and scope.",
+    "I can perform the task using Azure PowerShell or Azure CLI where applicable.",
+    "I can troubleshoot a realistic failure and explain the resolution.",
+    "I can answer scenario-based AZ-104 questions about this topic."
+   ],
+   "topics": [
+    {
+     "title": "Virtual machine fundamentals and deployment",
+     "angle": "Deploy a secure Windows Server VM in a private subnet and administer it without exposing RDP publicly.",
+     "bullets": [
+      "Azure VM components: VM resource, disks, NIC, public IP, NSG and VNet",
+      "VM sizing, families, vCPU, memory, temporary disk and workload fit",
+      "Marketplace images, custom images and Azure Compute Gallery concepts",
+      "Windows and Linux VM deployment options",
+      "Availability Zones and regional availability considerations",
+      "VM size selection, quotas and capacity considerations",
+      "Boot diagnostics, serial console and VM agent",
+      "VM extensions and configuration tasks",
+      "Redeploy, restart, stop/deallocate and resize operations",
+      "Azure Spot VMs and eviction concepts",
+      "VM status, provisioning state and common deployment failures"
+     ]
+    },
+    {
+     "title": "VM disks and storage performance",
+     "angle": "Add a data disk to a VM, format it, configure a mount point and validate disk performance.",
+     "bullets": [
+      "OS disk, temporary disk and data disks",
+      "Managed disks and disk resource lifecycle",
+      "Standard HDD, Standard SSD, Premium SSD and Ultra Disk concepts",
+      "Disk size, IOPS, throughput and performance limits",
+      "Disk caching options and workload impact",
+      "Disk encryption and encryption at host concepts",
+      "Attach, initialise, format, mount and detach data disks",
+      "Snapshots and disk restore workflows",
+      "Shared disks and applicable workload constraints",
+      "Troubleshoot disk performance and capacity"
+     ]
+    },
+    {
+     "title": "Availability, resilience and scale",
+     "angle": "Design a multi-instance application tier that remains available during an infrastructure failure.",
+     "bullets": [
+      "Availability Sets, fault domains and update domains",
+      "Availability Zones and zone-resilient architecture",
+      "Availability Sets versus Availability Zones",
+      "Vertical scaling versus horizontal scaling",
+      "Virtual Machine Scale Sets and instance management",
+      "Uniform and flexible orchestration concepts",
+      "Autoscale rules, metrics, schedules and capacity limits",
+      "Maintenance, planned events and availability considerations",
+      "Design for failure and avoid single points of failure"
+     ]
+    },
+    {
+     "title": "Azure App Service",
+     "angle": "Deploy a web application to a staging slot, validate it, then swap it into production.",
+     "bullets": [
+      "App Service overview and supported application types",
+      "App Service Plans: pricing tier, OS, region, scale and capacity",
+      "Web App creation and deployment options",
+      "Application settings, connection strings and environment configuration",
+      "Deployment slots, slot settings and swap operations",
+      "Custom domains, managed certificates and TLS bindings",
+      "Scale up versus scale out; autoscale concepts",
+      "Networking: access restrictions, VNet integration and private endpoint concepts",
+      "Backup and restore capabilities and limitations",
+      "Monitoring, logs and troubleshooting common deployment issues"
+     ]
+    },
+    {
+     "title": "Containers and container services",
+     "angle": "Publish an image to ACR and deploy it to a suitable Azure container service.",
+     "bullets": [
+      "Container fundamentals: image, container, registry, runtime and port",
+      "Azure Container Registry (ACR): registry, repositories, images and access",
+      "Azure Container Instances (ACI): container groups, networking and restart policies",
+      "Azure Container Apps: environment, revisions, ingress and scaling fundamentals",
+      "Image pull authentication and managed identity concepts",
+      "Container logs, health and troubleshooting",
+      "When to use VMs, ACI, Container Apps or AKS at a high level",
+      "AKS is an adjacent learning area; distinguish its broader scope from AZ-104 core administration"
+     ]
+    },
+    {
+     "title": "Infrastructure as Code and resource deployment",
+     "angle": "Deploy the same VNet and VM pattern consistently into development and test environments.",
+     "bullets": [
+      "Declarative versus imperative infrastructure management",
+      "ARM templates: JSON structure, parameters, variables, resources and outputs",
+      "Bicep: resource declarations, parameters, variables, modules and outputs",
+      "Deployment scopes and incremental versus complete deployment considerations",
+      "Template validation, what-if and deployment history",
+      "Parameter files and environment-specific configuration",
+      "Idempotency, repeatability and version control",
+      "Use managed identities and secure parameter handling where appropriate"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 4,
+   "title": "Implement and manage virtual networking",
+   "weight": "15–20%",
+   "goal": "Learn how Azure networks are addressed, segmented, secured, connected, routed and troubleshot.",
+   "checklist": [
+    "I can explain the purpose and architecture without reading notes.",
+    "I can configure the feature in the Azure portal.",
+    "I can identify the required permissions, dependencies and scope.",
+    "I can perform the task using Azure PowerShell or Azure CLI where applicable.",
+    "I can troubleshoot a realistic failure and explain the resolution.",
+    "I can answer scenario-based AZ-104 questions about this topic."
+   ],
+   "topics": [
+    {
+     "title": "Virtual network and IP addressing",
+     "angle": "Plan separate application, database and management subnets without overlapping address ranges.",
+     "bullets": [
+      "VNet purpose, address spaces and subnet design",
+      "IPv4, CIDR notation, subnet masks and usable address planning",
+      "Private and public IP addressing",
+      "Static and dynamic private IP allocation concepts",
+      "NIC configuration and IP configurations",
+      "Subnet delegation and service-specific subnet requirements",
+      "Reserved Azure subnet addresses and address planning",
+      "VNet and subnet creation, modification and validation",
+      "Overlapping address spaces and why they prevent some connectivity designs"
+     ]
+    },
+    {
+     "title": "VNet peering and network connectivity",
+     "angle": "Connect a workload VNet to a shared services VNet and troubleshoot a failed connection.",
+     "bullets": [
+      "VNet peering architecture and prerequisites",
+      "Regional and global VNet peering",
+      "Peering status and connected state",
+      "Allow virtual network access, forwarded traffic and gateway transit options",
+      "Use remote gateways and gateway transit concepts",
+      "Peering is not transitive: implications and alternatives",
+      "Connectivity testing between peered VNets",
+      "Hub-and-spoke network topology fundamentals",
+      "Common peering failures: address overlap, permissions and configuration mismatch"
+     ]
+    },
+    {
+     "title": "Network Security Groups and application security groups",
+     "angle": "Allow HTTPS from approved sources while denying unnecessary inbound access to a VM subnet.",
+     "bullets": [
+      "NSG purpose and association with subnet or NIC",
+      "Inbound and outbound security rules",
+      "Source, destination, protocol, port, action and priority",
+      "Default NSG rules and rule evaluation",
+      "Service tags and application security groups",
+      "Effective security rules and rule troubleshooting",
+      "NSG flow logs: current supported approach and transition considerations",
+      "ASG use cases and constraints",
+      "Security layering and least-exposure design"
+     ]
+    },
+    {
+     "title": "Routing and network appliances",
+     "angle": "Force outbound traffic through a central inspection point and verify the effective route.",
+     "bullets": [
+      "System routes and route selection",
+      "User Defined Routes (UDRs) and route tables",
+      "Next-hop types and next-hop troubleshooting",
+      "Longest-prefix match and route priority concepts",
+      "Forced tunnelling and default route design",
+      "Azure Firewall fundamentals and network/application rules",
+      "Network Virtual Appliances (NVAs) and forwarding concepts",
+      "IP forwarding on NICs and appliances",
+      "Effective routes and route diagnostics"
+     ]
+    },
+    {
+     "title": "DNS and private connectivity",
+     "angle": "Access a storage account privately from a VM and ensure its DNS name resolves to the private endpoint.",
+     "bullets": [
+      "DNS resolution fundamentals and Azure-provided DNS",
+      "Custom DNS server configuration for VNets",
+      "Private DNS zones, records and VNet links",
+      "Private DNS resolution and common failure modes",
+      "Azure Private Link and private endpoints",
+      "Private endpoint network interface and private IP",
+      "Private endpoint DNS zone integration",
+      "Service endpoints versus private endpoints",
+      "Public network access restrictions for PaaS services",
+      "Troubleshoot name resolution, routing and endpoint connectivity"
+     ]
+    },
+    {
+     "title": "Load balancing and application delivery",
+     "angle": "Distribute application traffic across healthy VM instances and investigate an unhealthy backend.",
+     "bullets": [
+      "Azure Load Balancer: Layer 4 concepts and use cases",
+      "Public versus internal Load Balancer",
+      "Frontend IP, backend pool, health probe and load-balancing rule",
+      "Inbound NAT rules and outbound connectivity concepts",
+      "Health probe behaviour and backend health troubleshooting",
+      "Application Gateway: Layer 7 overview, listeners, routing and WAF concepts",
+      "Load Balancer versus Application Gateway: selection criteria",
+      "Traffic distribution and availability design"
+     ]
+    },
+    {
+     "title": "Secure administration and hybrid connectivity",
+     "angle": "Troubleshoot a VM that cannot reach an on-premises service across a hybrid connection.",
+     "bullets": [
+      "Azure Bastion purpose and browser-based VM access",
+      "Bastion deployment prerequisites and subnet requirements",
+      "VPN Gateway overview and gateway subnet",
+      "Site-to-Site and Point-to-Site VPN concepts",
+      "ExpressRoute overview and private connectivity concepts",
+      "Hybrid DNS and routing considerations",
+      "Network Watcher tools: IP Flow Verify, Next Hop, Connection Troubleshoot and Connection Monitor",
+      "Packet capture and diagnostic workflow",
+      "Connectivity troubleshooting sequence: DNS, routes, NSG/firewall, listener and application"
+     ]
+    }
+   ]
+  },
+  {
+   "number": 5,
+   "title": "Monitor and maintain Azure resources",
+   "weight": "10–15%",
+   "goal": "Learn to observe resource health, investigate logs and metrics, configure alerts, and protect workloads with backup and recovery.",
+   "checklist": [
+    "I can explain the purpose and architecture without reading notes.",
+    "I can configure the feature in the Azure portal.",
+    "I can identify the required permissions, dependencies and scope.",
+    "I can perform the task using Azure PowerShell or Azure CLI where applicable.",
+    "I can troubleshoot a realistic failure and explain the resolution.",
+    "I can answer scenario-based AZ-104 questions about this topic."
+   ],
+   "topics": [
+    {
+     "title": "Azure Monitor fundamentals",
+     "angle": "Collect VM performance data and platform diagnostics in a central Log Analytics workspace.",
+     "bullets": [
+      "Azure Monitor architecture and data sources",
+      "Metrics versus logs versus traces and activity records",
+      "Platform metrics, guest OS metrics and resource logs",
+      "Diagnostic settings and destination options",
+      "Azure Monitor Agent (AMA) and Data Collection Rules (DCRs)",
+      "Log Analytics workspaces and data retention concepts",
+      "Azure Activity Log and subscription-level events",
+      "Resource-specific tables versus Azure Diagnostics mode",
+      "Workbooks, dashboards and insights",
+      "Understand monitoring cost and data ingestion considerations"
+     ]
+    },
+    {
+     "title": "Log Analytics and Kusto Query Language (KQL)",
+     "angle": "Query failed administrative activities and identify which resources were affected.",
+     "bullets": [
+      "Workspace, table, schema, time range and query scope",
+      "KQL pipeline and basic operators",
+      "where, project, extend, summarize, count and sort",
+      "Time filtering and binning",
+      "Join and lookup fundamentals",
+      "Query VM, activity and resource diagnostic data",
+      "Use query results for investigation and alerting",
+      "Troubleshoot missing data: agent, DCR, permissions, destination and ingestion delay"
+     ]
+    },
+    {
+     "title": "Alerts and response actions",
+     "angle": "Alert the operations team when VM availability or CPU utilisation breaches a defined threshold.",
+     "bullets": [
+      "Metric alerts, log search alerts and Activity Log alerts",
+      "Alert rule scope, condition, evaluation and severity",
+      "Static and dynamic thresholds",
+      "Action Groups: email, SMS, webhook and supported action types",
+      "Alert processing rules and suppression/routing concepts",
+      "Stateful and stateless alert behaviour where applicable",
+      "Alert testing, firing history and troubleshooting",
+      "Avoid noisy alerts through meaningful thresholds and dimensions"
+     ]
+    },
+    {
+     "title": "Resource health and service health",
+     "angle": "Determine whether an outage is caused by an Azure platform incident or an individual VM issue.",
+     "bullets": [
+      "Azure Service Health: service issues, planned maintenance and health advisories",
+      "Resource Health: individual resource availability status",
+      "Azure Status versus tenant/subscription-specific health views",
+      "Activity Log correlation with service and resource events",
+      "Azure Advisor recommendations",
+      "Build an incident triage sequence using platform, resource and guest-level evidence"
+     ]
+    },
+    {
+     "title": "Azure Backup and data recovery",
+     "angle": "Protect production VMs, investigate a failed backup job and perform a controlled restore test.",
+     "bullets": [
+      "Backup purpose, recovery objectives and shared responsibility",
+      "Recovery Services vault versus Backup vault: service support and use cases",
+      "Vault configuration, redundancy and security settings",
+      "Backup policies, schedules, retention and backup frequency",
+      "Azure VM backup and application-consistent versus crash-consistent concepts",
+      "Backup jobs, alerts, reports and monitoring",
+      "Restore VM, disks and files; recovery point selection",
+      "Soft delete, immutability and multi-user authorisation concepts where supported",
+      "Backup exclusions, limitations and common failure causes",
+      "Test restores and recovery validation"
+     ]
+    },
+    {
+     "title": "Azure Site Recovery and disaster recovery",
+     "angle": "Design a recovery approach for a critical workload and demonstrate a non-disruptive test failover.",
+     "bullets": [
+      "Disaster Recovery (DR) architecture and use cases",
+      "Replication policy and recovery points",
+      "RPO and RTO: definitions and business meaning",
+      "Recovery plans, grouping and runbook concepts",
+      "Test failover, planned failover and unplanned failover",
+      "Failback and reprotection concepts",
+      "Target region, networking and capacity considerations",
+      "Replication health, alerts and troubleshooting",
+      "Difference between backup and disaster recovery",
+      "Document recovery validation and operational runbooks"
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -17,6 +17,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -60,14 +61,24 @@ fun ProgressScreen(state: InfraUiState) {
         Text("Finished in each topic", style = MaterialTheme.typography.titleMedium)
         state.topics.forEach { topic ->
             val done = LearningRules.completion(topic, state.completed)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(topic.title)
-                    Text("${(done * 100).roundToInt()}%")
-                }
-                GradientBar(done, topicStyle(topic.id).brush)
-            }
+            Finished(topic.title, done, topicStyle(topic.id).brush)
         }
+        Finished(
+            state.course.title,
+            LearningRules.completion(state.course.concepts, state.completed),
+            topicStyle("azure").brush
+        )
+    }
+}
+
+@Composable
+private fun Finished(title: String, done: Float, brush: Brush) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(title)
+            Text("${(done * 100).roundToInt()}%")
+        }
+        GradientBar(done, brush)
     }
 }
 
