@@ -1,6 +1,8 @@
 package com.infrascroll.app.data
 
 import android.content.Context
+import com.infrascroll.app.model.COURSE_ID
+import com.infrascroll.app.model.Course
 import com.infrascroll.app.model.Curriculum
 import com.infrascroll.app.model.LearningPath
 import com.infrascroll.app.model.Topic
@@ -17,9 +19,9 @@ object CurriculumSource {
         loaded ?: read(context).also { loaded = it }
     }
 
-    fun build(topics: List<Topic>, paths: List<LearningPath>): Curriculum {
+    fun build(topics: List<Topic>, paths: List<LearningPath>, course: Course): Curriculum {
         val sorted = topics.sortedBy { it.order }
-        return Curriculum(sorted, SeedCurriculum.getInitialCards() + sorted.flatMap { it.quiz }, paths)
+        return Curriculum(sorted, SeedCurriculum.getInitialCards() + sorted.flatMap { it.quiz }, paths, course)
     }
 
     private fun read(context: Context): Curriculum {
@@ -28,7 +30,8 @@ object CurriculumSource {
         return build(
             topics = assets.list(FOLDER).orEmpty().filter { it.endsWith(".json") }
                 .map { CurriculumJson.parseTopic(text("$FOLDER/$it")) },
-            paths = CurriculumJson.parsePaths(text("roadmaps.json"))
+            paths = CurriculumJson.parsePaths(text("roadmaps.json")),
+            course = CourseJson.parse(text("$COURSE_ID/course.json")) { text("$COURSE_ID/$it.json") }
         )
     }
 }

@@ -1,0 +1,1843 @@
+{
+ "concepts": [
+  {
+   "id": "tenant",
+   "title": "The Microsoft Entra tenant",
+   "minutes": 12,
+   "simple": "A tenant is your organisation's own, separate directory in Microsoft Entra ID. It holds the people, groups, devices and applications that can sign in. When somebody signs in, the tenant answers one question: who is this?\n\nThink of an office building with a reception. The reception (tenant) knows every employee and hands out badges. The rooms (subscriptions) hold the equipment. A badge proves who you are. It does not open every room by itself.",
+   "why": "A company with 4,000 employees uses Microsoft 365, Azure and 60 cloud applications. With one tenant, each person has one account for all of them, and one place where a leaver is blocked. Without it, every system has its own user list, and somebody always forgets to close one of the accounts.",
+   "diagram": "        contoso.onmicrosoft.com\n      +------------------------+\n      |  Microsoft Entra tenant|\n      |  users  groups  apps   |\n      +-----------+------------+\n                  | is trusted by\n      +-----------+------------+\n      |           |            |\n Microsoft 365  Azure sub   Azure sub\n (mail, Teams)  Production  Test",
+   "terms": [
+    {
+     "term": "Microsoft Entra ID",
+     "meaning": "the cloud identity service. Until 2023 it was called Azure Active Directory, and old texts still use that name."
+    },
+    {
+     "term": "Tenant",
+     "meaning": "one separate instance of Microsoft Entra ID."
+    },
+    {
+     "term": "Tenant ID",
+     "meaning": "the GUID that identifies the tenant."
+    },
+    {
+     "term": "Primary domain",
+     "meaning": "the domain of new user names. Every tenant starts with name.onmicrosoft.com, and you can add your own, such as contoso.com."
+    },
+    {
+     "term": "Global Administrator",
+     "meaning": "the most powerful role in the tenant. Keep it to fewer than five people."
+    }
+   ],
+   "how": [
+    "Somebody creates the tenant, often by buying Microsoft 365 or signing up for Azure. It gets a name that ends in onmicrosoft.com.",
+    "You add your own domain and prove that you own it, with a TXT or MX record in DNS.",
+    "Each Azure subscription trusts exactly one tenant. One tenant can be trusted by many subscriptions.",
+    "A user signs in. The tenant checks the password and the second factor, and gives the browser a token.",
+    "Azure reads the token, and then checks separately what this person may do with resources."
+   ],
+   "security": "Have two emergency accounts that are Global Administrator and are not tied to one person. Protect them with a passkey (FIDO2) or a certificate, because Microsoft now asks every user account for MFA when it changes something in Azure, also these accounts. Use your own accounts with smaller roles for daily work.",
+   "lab": {
+    "needs": "Any account in a tenant. Reading needs no special role.",
+    "cost": "Free.",
+    "steps": [
+     "Open portal.azure.com and search for Microsoft Entra ID.",
+     "On the Overview page, note the name, the tenant ID, the primary domain and the licence.",
+     "Open Custom domain names. You see the onmicrosoft.com domain and your own ones, with their status.",
+     "Search for Subscriptions and open one. Find the directory that it belongs to.",
+     "Select the gear icon at the top (Settings), then Directories + subscriptions. This is where you switch if you have access to several tenants."
+    ],
+    "result": "You can say which tenant each of your subscriptions trusts.",
+    "cleanup": "Nothing to delete."
+   },
+   "powershell": "# Sign in, and show which tenant and subscription you work in\nConnect-AzAccount\nGet-AzContext | Select-Object Account, Tenant, Subscription\n\n# All tenants that you can reach\nGet-AzTenant\n\n# Sign in to one tenant on purpose\nConnect-AzAccount -Tenant \"<tenant-id>\"",
+   "cli": "# Sign in, and show tenant and subscription\naz login\naz account show --query \"{tenant:tenantId, sub:name}\" -o table\n\n# Subscriptions with the tenant they trust\naz account list --query \"[].{name:name, tenant:tenantId}\" -o table\n\n# Sign in to one tenant on purpose\naz login --tenant \"<tenant-id>\"",
+   "trouble": [
+    {
+     "symptom": "A subscription is missing in the portal",
+     "cause": "You are in another directory, or a filter hides it",
+     "check": "Settings, Directories + subscriptions",
+     "fix": "Switch the directory or clear the filter"
+    },
+    {
+     "symptom": "\"No subscriptions found\" after az login",
+     "cause": "The account has no role on any subscription, or it is in another tenant",
+     "check": "az account tenant list",
+     "fix": "az login --tenant with the right ID, or ask for a role"
+    },
+    {
+     "symptom": "A custom domain stays unverified",
+     "cause": "The DNS record is wrong or not visible yet",
+     "check": "nslookup -type=TXT contoso.com",
+     "fix": "Correct the record, wait for the TTL, select Verify again"
+    },
+    {
+     "symptom": "A custom domain is already in use",
+     "cause": "It was verified in another tenant before",
+     "check": "Ask who used it, for example for a trial",
+     "fix": "Remove it there first"
+    }
+   ],
+   "case": {
+    "need": "Contoso buys the company Fabrikam, which has its own tenant and ten subscriptions. Employees of both must work together from Monday.",
+    "design": "Keep both tenants at first. Invite the needed people as guests, or set up a multitenant organisation. Plan later whether to join the tenants.",
+    "reasoning": "Moving a subscription to another tenant deletes all its role assignments permanently. That is a project with a list of steps, not a job for a weekend. Guest access works the same day."
+   },
+   "exam": [
+    "One subscription trusts one tenant. One tenant can have many subscriptions.",
+    "Entra ID is not a domain controller in the cloud. It has no Group Policy and no OUs.",
+    "Microsoft Entra Domain Services is another service. It offers Kerberos and LDAP for old applications.",
+    "A tenant has nothing to do with a region where your VMs run."
+   ],
+   "quiz": [
+    {
+     "question": "How many Microsoft Entra tenants can one Azure subscription trust at the same time?",
+     "options": [
+      "As many as you like",
+      "Up to five",
+      "Exactly one",
+      "One for each region"
+     ],
+     "correct": 2,
+     "why": "The subscription has a trust relationship with one directory. The opposite direction is one to many."
+    },
+    {
+     "question": "A colleague signs in to the portal and does not see the production subscription, but you do. The colleague has the Reader role there. What do you check first?",
+     "options": [
+      "Whether the subscription is deleted",
+      "Whether the portal is set to the right directory and no subscription filter hides it",
+      "Whether the VMs are running",
+      "Whether the colleague has a Microsoft 365 licence"
+     ],
+     "correct": 1,
+     "why": "The access exists, so the view is probably wrong. People with accounts in several tenants often look at the wrong one."
+    },
+    {
+     "question": "Which service gives an old application in Azure Kerberos and LDAP without your own domain controllers?",
+     "options": [
+      "Microsoft Entra Domain Services",
+      "Microsoft Entra ID alone",
+      "Azure Policy",
+      "Microsoft Entra administrative units"
+     ],
+     "correct": 0,
+     "why": "Entra ID itself speaks modern web protocols. Entra Domain Services adds a managed domain with the classic ones."
+    },
+    {
+     "question": "You add the domain contoso.com to a tenant. How do you prove that you own it?",
+     "options": [
+      "With a private DNS zone",
+      "With a TXT or MX record in the public DNS of the domain",
+      "With the tenant ID in the email signature",
+      "With a certificate in Key Vault"
+     ],
+     "correct": 1,
+     "why": "Only the owner can change the public DNS. That is why Microsoft checks a record there."
+    },
+    {
+     "question": "Scenario: a company uses Microsoft 365 and now wants Azure. Employees must use the same accounts. What do you do?",
+     "options": [
+      "Create a second tenant for Azure and copy the users",
+      "Create a local account on each VM",
+      "Invite all employees as guests into a new tenant",
+      "Create the Azure subscription in the tenant that Microsoft 365 already uses"
+     ],
+     "correct": 3,
+     "why": "Microsoft 365 already has an Entra tenant behind it. Using it means one account, one password and one place to block a leaver."
+    }
+   ],
+   "recap": [
+    "The tenant answers who you are. Azure RBAC answers what you may do with resources.",
+    "Each subscription trusts one tenant.",
+    "Every tenant begins with an onmicrosoft.com domain, and your own domain is proven through DNS.",
+    "When something is missing, first check the directory that you are in."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Entra ID",
+     "Active Directory (on-premises)"
+    ],
+    [
+     "Where",
+     "Microsoft's cloud",
+     "Your own domain controllers"
+    ],
+    [
+     "Protocols",
+     "OAuth 2.0, OpenID Connect, SAML",
+     "Kerberos, NTLM, LDAP"
+    ],
+    [
+     "Structure",
+     "Flat, with administrative units",
+     "Forests, domains and OUs"
+    ],
+    [
+     "Group Policy",
+     "No, Intune does this",
+     "Yes"
+    ],
+    [
+     "Connected by",
+     "Entra Connect or Cloud Sync",
+     "Entra Connect or Cloud Sync"
+    ]
+   ],
+   "syllabus": "Microsoft Entra tenant: purpose, relationship to Azure subscriptions and Microsoft 365"
+  },
+  {
+   "id": "users",
+   "title": "Create, change, block and delete users",
+   "minutes": 13,
+   "simple": "A user object is the digital file card of one person: name, sign-in name, department, manager, and whether the account may sign in. You create it on the first day and delete it some time after the last one.\n\nIt is like a staff badge. You can change the photo, switch the badge off for a while, or destroy it. Switching it off is fast and can be undone. That is why it comes first when somebody leaves.",
+   "why": "On Friday at 16:00 HR tells you that an administrator was dismissed. Within minutes the account must not work any more, but the files and the mailbox must stay for the successor. If you delete at once, you lose things. If you wait until Monday, you take a risk. You need a fixed order.",
+   "diagram": " Create --> Active --> Blocked --> Deleted\n                ^          |     (30 days in the bin)\n                |          |          |\n                +----------+          v\n                 can be undone   gone for ever",
+   "terms": [
+    {
+     "term": "User principal name (UPN)",
+     "meaning": "the sign-in name, for example lina@contoso.com. It looks like an email address but does not have to be one."
+    },
+    {
+     "term": "Object ID",
+     "meaning": "the GUID of the user. It never changes, even if the name does."
+    },
+    {
+     "term": "Usage location",
+     "meaning": "the country of the user. It is needed before you can assign a licence."
+    },
+    {
+     "term": "Account enabled",
+     "meaning": "the switch that allows or blocks sign-in."
+    },
+    {
+     "term": "Cloud-only user",
+     "meaning": "created in Entra ID. A synchronised user comes from Active Directory on-premises."
+    },
+    {
+     "term": "User type",
+     "meaning": "Member or Guest. The next lesson explains the difference."
+    }
+   ],
+   "how": [
+    "You create the user with a name, a UPN and a first password that must be changed.",
+    "You fill in properties such as department and usage location. Dynamic groups and licences depend on them.",
+    "Access comes through groups, not to the person directly.",
+    "To block somebody, you switch off the account and revoke the sessions. Tokens that already exist can work for up to about an hour.",
+    "Deleting moves the user to Deleted users for 30 days. Until then you can restore the account with its memberships."
+   ],
+   "security": "Creating and deleting normal users needs the role User Administrator. Do not use Global Administrator for it. A User Administrator cannot reset the password of a Global Administrator, and that is on purpose. Never send the first password in the same message as the user name.",
+   "lab": {
+    "needs": "The role User Administrator, in a test tenant.",
+    "cost": "Free.",
+    "steps": [
+     "In the Azure portal open Microsoft Entra ID, then Users. In the Entra admin center the path is Entra ID, Users.",
+     "Select New user, Create new user. User principal name: lina.test. Display name: Lina Test. Let the portal generate the password.",
+     "On the tab Properties set the department to Sales and choose a usage location. Then select Review + create, and Create.",
+     "Open the user, select Edit properties, and change the department to Marketing.",
+     "In the same place, under Settings, switch off Account enabled. Then select Revoke sessions on the overview page of the user.",
+     "Delete the user. Open Deleted users, select Lina Test and restore her."
+    ],
+    "result": "Lina is in the list again, still with the department Marketing.",
+    "cleanup": "Delete Lina Test. If you like, also remove her permanently under Deleted users."
+   },
+   "powershell": "# Microsoft Graph PowerShell manages users. The old modules\n# AzureAD and MSOnline are retired.\nConnect-MgGraph -Scopes \"User.ReadWrite.All\"\n\n$pw = @{ Password = (New-Guid).Guid + \"aA!\"\n         ForceChangePasswordNextSignIn = $true }\nNew-MgUser -DisplayName \"Lina Test\" -MailNickname \"lina.test\" `\n  -UserPrincipalName \"lina.test@contoso.onmicrosoft.com\" `\n  -PasswordProfile $pw -AccountEnabled -Department \"Sales\" `\n  -UsageLocation \"AE\"\n\n# Block, and end all sessions\nUpdate-MgUser -UserId \"lina.test@contoso.onmicrosoft.com\" -AccountEnabled:$false\nRevoke-MgUserSignInSession -UserId \"lina.test@contoso.onmicrosoft.com\"\n\n# DESTRUCTIVE: delete (30 days in the bin)\nRemove-MgUser -UserId \"lina.test@contoso.onmicrosoft.com\"",
+   "cli": "UPN=lina.test@contoso.onmicrosoft.com\n\n# Create. The password is random and must be changed.\naz ad user create --display-name \"Lina Test\" \\\n  --user-principal-name $UPN \\\n  --password \"$(openssl rand -base64 18)aA1!\" \\\n  --force-change-password-next-sign-in true\n\n# Check\naz ad user show --id $UPN --query \"{name:displayName, id:id}\"\n\n# Block sign-in\naz ad user update --id $UPN --account-enabled false\n\n# DESTRUCTIVE: delete (30 days in the bin)\naz ad user delete --id $UPN",
+   "trouble": [
+    {
+     "symptom": "The department cannot be changed in the portal",
+     "cause": "The user is synchronised from Active Directory",
+     "check": "Property \"On-premises sync enabled\" is Yes",
+     "fix": "Change it in Active Directory and wait for the sync"
+    },
+    {
+     "symptom": "A blocked user still works for some minutes",
+     "cause": "An access token is still valid",
+     "check": "Sign-in logs of the user",
+     "fix": "Revoke the sessions, and use Conditional Access with continuous access evaluation where possible"
+    },
+    {
+     "symptom": "\"Another object with the same value exists\"",
+     "cause": "The UPN or a mail address is used, perhaps by a deleted user",
+     "check": "Search in Users and in Deleted users",
+     "fix": "Choose another name or remove the old object permanently"
+    },
+    {
+     "symptom": "Create is grey",
+     "cause": "You lack the role",
+     "check": "Your own profile, Assigned roles",
+     "fix": "Ask for User Administrator"
+    }
+   ],
+   "case": {
+    "need": "An administrator leaves today, and not in peace. The mailbox and the files must be kept for the successor.",
+    "design": "Block the sign-in, revoke the sessions, remove the administrator roles, and change shared passwords and keys that the person knew. Keep the account for the agreed time, move mailbox and files, then delete it.",
+    "reasoning": "Blocking works in seconds and loses nothing. Shared secrets are often forgotten: a blocked account does not help if the person knows a storage key."
+   },
+   "exam": [
+    "Deleted users can be restored for 30 days.",
+    "A usage location is needed before a licence can be assigned.",
+    "Change synchronised users in Active Directory, not in the cloud.",
+    "User Administrator is enough to create users. Look for the smallest role in the answers."
+   ],
+   "quiz": [
+    {
+     "question": "How long can you restore a deleted user?",
+     "options": [
+      "7 days",
+      "90 days",
+      "Not at all",
+      "30 days"
+     ],
+     "correct": 3,
+     "why": "The user waits in Deleted users for 30 days and is then removed for ever."
+    },
+    {
+     "question": "An employee is away for three months without pay. Nobody may use the account, and everything must be as before on return. What do you do?",
+     "options": [
+      "Block the sign-in",
+      "Delete the user and restore it later",
+      "Remove the user from the tenant and create a new one",
+      "Change the user type to Guest"
+     ],
+     "correct": 0,
+     "why": "Blocking keeps everything and can be undone at any time. After 30 days a deleted user would be gone."
+    },
+    {
+     "question": "You cannot edit the job title of a user in the portal. Other users can be edited. What is the likely reason?",
+     "options": [
+      "The user is synchronised from Active Directory on-premises",
+      "The tenant has no custom domain",
+      "The user has no licence",
+      "The user is blocked"
+     ],
+     "correct": 0,
+     "why": "For synchronised users the source is Active Directory. You change the value there."
+    },
+    {
+     "question": "Which role is the smallest one that can create and delete normal users?",
+     "options": [
+      "User Administrator",
+      "Security Reader",
+      "Owner of the subscription",
+      "Global Administrator"
+     ],
+     "correct": 0,
+     "why": "Owner is an Azure RBAC role for resources and does not manage users. Global Administrator works but is far too powerful."
+    },
+    {
+     "question": "Scenario: a user was deleted 12 days ago by mistake. The user needs the same access as before. What is the best way?",
+     "options": [
+      "Create a new user with the same name",
+      "Restore a backup of the tenant",
+      "Invite the user as a guest",
+      "Restore the user from Deleted users"
+     ],
+     "correct": 3,
+     "why": "Restoring brings back the same object ID, so memberships and role assignments fit again. A new user with the same name has another ID and no access."
+    }
+   ],
+   "recap": [
+    "Order for leavers: block, revoke sessions, keep what is needed, delete.",
+    "Access hangs on the object ID, not on the name.",
+    "Deleted users wait 30 days.",
+    "The usage location comes before the licence."
+   ],
+   "compare": [
+    [
+     "Action",
+     "Can sign in",
+     "Licence",
+     "Can be undone"
+    ],
+    [
+     "Block sign-in",
+     "No",
+     "Stays used",
+     "Yes, at once"
+    ],
+    [
+     "Delete",
+     "No",
+     "Is freed",
+     "For 30 days"
+    ],
+    [
+     "Delete permanently",
+     "No",
+     "Is freed",
+     "No"
+    ]
+   ],
+   "syllabus": "Users: create, update, delete, block sign-in, properties and user types"
+  },
+  {
+   "id": "guests",
+   "title": "Members, guests and B2B collaboration",
+   "minutes": 12,
+   "simple": "Members belong to your organisation. Guests come from outside: partners, suppliers, consultants. A guest signs in with the account of their own company, so you never handle their password.\n\nIt is like a visitor badge. The visitor shows their own passport at the reception. You decide which rooms the badge opens, and for how long.",
+   "why": "An agency works on your website for six months. Without guests, you would create normal accounts for them, with passwords that they share and that nobody deletes. With B2B, the agency blocks its own leavers, and that also closes the door to your tenant.",
+   "diagram": " Agency tenant              Your tenant\n+--------------+          +------------------+\n| anna@agency  |--signs-->| anna_agency#EXT# |\n| password     |   in at  | type: Guest      |\n| MFA          |   home   | no password here |\n+--------------+          +--------+---------+\n                                   | group\n                                   v\n                          Reader on rg-web-test",
+   "terms": [
+    {
+     "term": "B2B collaboration",
+     "meaning": "working with external people who keep their own account."
+    },
+    {
+     "term": "Guest",
+     "meaning": "the user type for most external people. Guests see less of your directory than members."
+    },
+    {
+     "term": "#EXT#",
+     "meaning": "this part in the user name shows that the account lives somewhere else."
+    },
+    {
+     "term": "Redemption",
+     "meaning": "the guest accepts the invitation, or signs in for the first time."
+    },
+    {
+     "term": "Cross-tenant access settings",
+     "meaning": "rules for which organisations may collaborate, in and out."
+    },
+    {
+     "term": "External ID for customers",
+     "meaning": "a different solution, for customers of your app. It is outside the AZ-104 scope."
+    }
+   ],
+   "how": [
+    "You invite an email address. A guest object is created at once, with the state \"Pending acceptance\".",
+    "The person opens the link and agrees. The state changes, and the identity shows where they sign in.",
+    "At each sign-in, the home organisation checks the password. Your tenant can ask for MFA as well.",
+    "Access comes from groups and roles, as with members. An invitation alone gives access to nothing in Azure."
+   ],
+   "security": "Decide who may invite: in External collaboration settings you can limit it to people with the role Guest Inviter. Ask guests for MFA with Conditional Access. Put an end date on the access, and look through the list of guests every quarter. Access reviews do this for you, but need an extra licence.",
+   "lab": {
+    "needs": "The role Guest Inviter or User Administrator, and a second email address of your own.",
+    "cost": "Free.",
+    "steps": [
+     "Microsoft Entra ID, Users, New user, Invite external user.",
+     "Enter your second address and a display name, for example Agency Anna. Add a short message. Select Review + invite, and Invite.",
+     "Open the new user. Note the user type Guest, #EXT# in the name, and the invitation state.",
+     "Open the mail in a private browser window and accept.",
+     "Look at the user again. The state is now Accepted.",
+     "Open External Identities, External collaboration settings, and read who may invite at the moment. Change nothing."
+    ],
+    "result": "The guest can sign in, but sees no subscription, because no role was assigned.",
+    "cleanup": "Delete the guest under Users."
+   },
+   "powershell": "Connect-MgGraph -Scopes \"User.Invite.All\",\"User.Read.All\"\n\n# Invite, and send the mail\nNew-MgInvitation -InvitedUserEmailAddress \"anna@agency.example\" `\n  -InvitedUserDisplayName \"Agency Anna\" `\n  -InviteRedirectUrl \"https://portal.azure.com\" `\n  -SendInvitationMessage\n\n# All guests, with the state of the invitation\nGet-MgUser -All -Filter \"userType eq 'Guest'\" `\n  -Property DisplayName,Mail,ExternalUserState |\n  Select-Object DisplayName, Mail, ExternalUserState",
+   "cli": "# The CLI has no own command for invitations. Use the portal\n# or PowerShell to invite, and the CLI to check.\naz ad user list --filter \"userType eq 'Guest'\" \\\n  --query \"[].{name:displayName, upn:userPrincipalName}\" -o table\n\n# Which Azure roles does one guest have?\naz role assignment list --all --assignee \"<object-id>\" \\\n  --query \"[].{role:roleDefinitionName, scope:scope}\" -o table",
+   "trouble": [
+    {
+     "symptom": "The guest gets no mail",
+     "cause": "Spam filter, or a wrong address",
+     "check": "User, Invitation state",
+     "fix": "Send the invitation again, or give the person the link directly"
+    },
+    {
+     "symptom": "The guest signs in but sees no subscription",
+     "cause": "No role was assigned, or the wrong directory is open",
+     "check": "IAM, Check access",
+     "fix": "Assign a role to a group with the guest, and let them switch the directory"
+    },
+    {
+     "symptom": "\"Invitations are blocked\"",
+     "cause": "The domain is not allowed, or you may not invite",
+     "check": "External collaboration settings, Cross-tenant access settings",
+     "fix": "Allow the domain after a check"
+    },
+    {
+     "symptom": "The guest cannot reset the password in your tenant",
+     "cause": "The password is at the home organisation",
+     "check": "Identity of the user",
+     "fix": "Send them to their own help desk"
+    }
+   ],
+   "case": {
+    "need": "Twenty consultants need to read the test subscription for three months. Security wants MFA and no forgotten accounts.",
+    "design": "Invite them, put them in one group with the role Reader on the test subscription, ask guests for MFA with Conditional Access, and set a date for the removal in the calendar or an access review.",
+    "reasoning": "One group makes the end simple: delete the group assignment and all access is gone. The consultants keep their own password, so you have nothing to reset."
+   },
+   "exam": [
+    "An invitation creates a user, but gives no access to resources.",
+    "A guest can have Azure roles, even Owner.",
+    "#EXT# in the user name means external.",
+    "The user type can be changed from Guest to Member. It changes the default rights, not the place of sign-in."
+   ],
+   "quiz": [
+    {
+     "question": "Where is the password of a typical B2B guest checked?",
+     "options": [
+      "In the home organisation of the guest",
+      "On the domain controller of your company",
+      "In your tenant",
+      "In Azure Key Vault"
+     ],
+     "correct": 0,
+     "why": "The guest brings their own identity. Your tenant trusts the answer of the home organisation."
+    },
+    {
+     "question": "A guest accepted the invitation but sees no resources in the Azure portal. What is missing?",
+     "options": [
+      "A role assignment at a scope such as a resource group",
+      "A custom domain",
+      "A usage location",
+      "A Microsoft 365 licence"
+     ],
+     "correct": 0,
+     "why": "Identity and permission are separate. Without an Azure role the guest is known, but may do nothing."
+    },
+    {
+     "question": "Which role is the smallest one that lets somebody invite guests, if normal members may not?",
+     "options": [
+      "Contributor",
+      "Groups Administrator",
+      "Guest Inviter",
+      "Global Administrator"
+     ],
+     "correct": 2,
+     "why": "Guest Inviter exists for exactly this task. Contributor is an Azure role and cannot manage users."
+    },
+    {
+     "question": "What does #EXT# in a user principal name tell you?",
+     "options": [
+      "The account is an emergency account",
+      "The user is synchronised from Active Directory",
+      "The account is blocked",
+      "The account comes from outside your tenant"
+     ],
+     "correct": 3,
+     "why": "Entra ID builds the name from the external address, #EXT# and your onmicrosoft.com domain."
+    },
+    {
+     "question": "Scenario: a partner company has frequent staff changes. Your project folder must close for people who leave the partner. What is best?",
+     "options": [
+      "One shared account for the partner",
+      "Send the storage account key by email",
+      "Create member accounts and ask the partner for a monthly list",
+      "B2B guests, so that the block of the partner also works for you"
+     ],
+     "correct": 3,
+     "why": "When the partner blocks an account, its owner cannot sign in anywhere with it. Shared accounts and keys keep working after somebody left."
+    }
+   ],
+   "recap": [
+    "Guests keep their own account and password.",
+    "Inviting and giving access are two steps.",
+    "Limit who may invite, ask for MFA, and plan the end."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Member",
+     "Guest"
+    ],
+    [
+     "Typical person",
+     "Employee",
+     "Partner, supplier"
+    ],
+    [
+     "Password is kept",
+     "In your organisation",
+     "At home"
+    ],
+    [
+     "Can read the directory",
+     "Most of it",
+     "Very little by default"
+    ],
+    [
+     "Azure roles possible",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Licence for SharePoint, Teams",
+     "Needed",
+     "Often not needed"
+    ]
+   ],
+   "syllabus": "Member users versus guest users; external collaboration and B2B fundamentals"
+  },
+  {
+   "id": "groups",
+   "title": "Security groups and Microsoft 365 groups",
+   "minutes": 10,
+   "simple": "A group is a list of people that you can treat as one. You give access to the list, and then you only change who is on it.\n\nA security group is like a key ring: everybody on the list gets these keys. A Microsoft 365 group is like a team room: it comes with a shared mailbox, a calendar and a place for files.",
+   "why": "Thirty people operate the web servers. With single assignments you have thirty entries for each resource group, and each new colleague needs a ticket. With a group you have one entry. Azure also has a limit of 5,000 role assignments in a subscription, and large companies really reach it without groups.",
+   "diagram": " Lina --+\n Omar --+--> sg-web-operators --> Contributor\n Sara --+      (one group)        on rg-web\n                                (one assignment)",
+   "terms": [
+    {
+     "term": "Security group",
+     "meaning": "gives access to resources, applications and licences. Members can be users, devices, service principals and other groups."
+    },
+    {
+     "term": "Microsoft 365 group",
+     "meaning": "for working together in Teams, Outlook and SharePoint. Members are users only."
+    },
+    {
+     "term": "Mail-enabled security group and distribution list",
+     "meaning": "made in Exchange. You only see them in Entra ID."
+    },
+    {
+     "term": "Nested group",
+     "meaning": "a group inside a group."
+    },
+    {
+     "term": "Role-assignable group",
+     "meaning": "a group that may receive Entra roles. This must be chosen at creation and cannot be changed later."
+    }
+   ],
+   "how": [
+    "You create the group with a type and a name that explains its purpose.",
+    "You assign a role or a licence to the group.",
+    "Members get it when they sign in the next time, because the list of groups is written into the token.",
+    "If somebody leaves the group, the access ends after the token is renewed."
+   ],
+   "security": "Names such as sg-prod-web-contributor tell everybody what the group does. Whoever can change the members of a group can give away its rights, so choose owners carefully. For groups with powerful rights use role-assignable groups: only a few roles can change them. Nested groups work for Azure RBAC, but not for licences, and they make it hard to see who has access.",
+   "lab": {
+    "needs": "The role Groups Administrator or User Administrator, and one test user.",
+    "cost": "Free.",
+    "steps": [
+     "Microsoft Entra ID, Groups, New group.",
+     "Group type: Security. Name: sg-lab-readers. Description: read access for the lab. Membership type: Assigned.",
+     "Add yourself as owner and the test user as member. Select Create.",
+     "Start again with the type Microsoft 365, and compare the fields: now there is an email address. Close it without saving.",
+     "Create a resource group rg-lab-groups. Open Access control (IAM), and give sg-lab-readers the role Reader.",
+     "On the tab Check access, search for the test user."
+    ],
+    "result": "The test user has Reader, and the portal says that it comes from the group.",
+    "cleanup": "Delete rg-lab-groups and sg-lab-readers."
+   },
+   "powershell": "Connect-MgGraph -Scopes \"Group.ReadWrite.All\",\"User.Read.All\"\n\n# Create a security group\n$g = New-MgGroup -DisplayName \"sg-lab-readers\" -MailNickname \"sg-lab-readers\" `\n  -SecurityEnabled -MailEnabled:$false\n\n# Add a member\n$u = Get-MgUser -UserId \"lina.test@contoso.onmicrosoft.com\"\nNew-MgGroupMember -GroupId $g.Id -DirectoryObjectId $u.Id\n\n# Check\nGet-MgGroupMember -GroupId $g.Id\n\n# DESTRUCTIVE: everybody loses the access at once\nRemove-MgGroup -GroupId $g.Id",
+   "cli": "# Create a security group\naz ad group create --display-name sg-lab-readers \\\n  --mail-nickname sg-lab-readers\n\n# Add a member, and check\nUSERID=$(az ad user show --id lina.test@contoso.onmicrosoft.com --query id -o tsv)\naz ad group member add --group sg-lab-readers --member-id $USERID\naz ad group member check --group sg-lab-readers --member-id $USERID\n\n# DESTRUCTIVE: everybody loses the access at once\naz ad group delete --group sg-lab-readers",
+   "trouble": [
+    {
+     "symptom": "A new member still has no access",
+     "cause": "The token is old",
+     "check": "Ask the person to sign out and in again",
+     "fix": "New sign-in, then wait up to ten minutes"
+    },
+    {
+     "symptom": "A group cannot get an Entra role",
+     "cause": "It was not created as role-assignable",
+     "check": "Group, Properties",
+     "fix": "Create a new group with that option"
+    },
+    {
+     "symptom": "Licences do not reach some members",
+     "cause": "They are in a nested group",
+     "check": "Members of the group, Direct members",
+     "fix": "Add them directly"
+    },
+    {
+     "symptom": "Somebody has access and nobody knows why",
+     "cause": "Nested groups",
+     "check": "Group, and the list of all members",
+     "fix": "Make the structure flat and write a description"
+    }
+   ],
+   "case": {
+    "need": "The operations team has 30 people. They need Contributor on five resource groups and a place for shared documents.",
+    "design": "A security group for the role assignments, and a Microsoft 365 group or team for documents and mail. Two groups with two clear purposes.",
+    "reasoning": "One group for both would work for Azure roles. But owners of a team invite people quickly, and every one of them would become Contributor."
+   },
+   "exam": [
+    "Microsoft 365 groups contain users only. Security groups can contain devices and other groups.",
+    "Licences do not go down into nested groups. Azure roles do.",
+    "\"Microsoft Entra roles can be assigned to the group\" must be set at creation.",
+    "If an answer assigns roles to single users and another one uses a group, the group is usually better."
+   ],
+   "quiz": [
+    {
+     "question": "Which group type can contain devices?",
+     "options": [
+      "Microsoft 365 group",
+      "Security group",
+      "Both",
+      "Neither"
+     ],
+     "correct": 1,
+     "why": "Microsoft 365 groups are made for people who work together and contain only users."
+    },
+    {
+     "question": "Group A contains group B. Group A gets a licence. What do the members of B get?",
+     "options": [
+      "Nothing, unless they are also direct members of A",
+      "The licence after 24 hours",
+      "The same licence",
+      "A trial licence"
+     ],
+     "correct": 0,
+     "why": "Group-based licensing does not support nested groups. Only direct members receive the licence."
+    },
+    {
+     "question": "Group A contains group B. Group A gets Reader on a resource group. What can the members of B do?",
+     "options": [
+      "Only list the resource group, not its resources",
+      "Read the resource group",
+      "Read it only after they get a licence",
+      "Nothing"
+     ],
+     "correct": 1,
+     "why": "For Azure RBAC, membership through nested security groups counts."
+    },
+    {
+     "question": "You want to assign the Entra role Helpdesk Administrator to an existing security group. The option is not available. Why?",
+     "options": [
+      "Entra roles can be assigned only to guests",
+      "The group was not created as role-assignable",
+      "The group has no owner",
+      "The group has too few members"
+     ],
+     "correct": 1,
+     "why": "The setting is fixed at creation, so that nobody can turn an open group into a powerful one."
+    },
+    {
+     "question": "Scenario: a team needs a shared mailbox, a calendar and files. Which group do you create?",
+     "options": [
+      "Security group with assigned membership",
+      "Microsoft 365 group",
+      "Dynamic device group",
+      "Administrative unit"
+     ],
+     "correct": 1,
+     "why": "Mailbox, calendar and files come with a Microsoft 365 group. A security group only gives access."
+    }
+   ],
+   "recap": [
+    "Access goes to groups, people go into groups.",
+    "Security group for access, Microsoft 365 group for teamwork.",
+    "Nesting works for Azure roles, not for licences.",
+    "After a change, sign in again."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Security group",
+     "Microsoft 365 group"
+    ],
+    [
+     "Purpose",
+     "Access",
+     "Working together"
+    ],
+    [
+     "Members",
+     "Users, devices, groups, service principals",
+     "Users"
+    ],
+    [
+     "Mailbox and files",
+     "No",
+     "Yes"
+    ],
+    [
+     "Azure roles",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Groups inside",
+     "Yes",
+     "No"
+    ],
+    [
+     "Restore after deletion",
+     "Do not count on it",
+     "30 days"
+    ]
+   ],
+   "syllabus": "Groups: security groups and Microsoft 365 groups"
+  },
+  {
+   "id": "membership",
+   "title": "Assigned and dynamic membership, and owners",
+   "minutes": 12,
+   "simple": "With assigned membership, somebody puts people on the list by hand. With dynamic membership, a rule decides: \"everybody whose department is Sales\". When the department changes, the membership changes too.\n\nAssigned is like a guest list for a party. Dynamic is like a rule at the door: everybody with a blue badge may come in.",
+   "why": "Every month 50 people change their department. With assigned groups they collect rights for years, because nobody removes the old ones. A dynamic group gives the new rights and also takes away the old ones. The condition is that HR keeps the data correct.",
+   "diagram": " HR changes department: Sales -> Finance\n                |\n                v\n rule: user.department -eq \"Finance\"\n       /                         \\\n added to dyn-finance     removed from dyn-sales",
+   "terms": [
+    {
+     "term": "Assigned",
+     "meaning": "owners or administrators add members one by one."
+    },
+    {
+     "term": "Dynamic user, dynamic device",
+     "meaning": "a rule chooses the members. One group has users or devices, never both."
+    },
+    {
+     "term": "Rule",
+     "meaning": "property, operator and value, for example user.department -eq \"Sales\"."
+    },
+    {
+     "term": "Group owner",
+     "meaning": "a person who manages the members and properties of one group, without an administrator role."
+    },
+    {
+     "term": "Processing status",
+     "meaning": "tells you whether the rule was worked through."
+    }
+   ],
+   "how": [
+    "You write a rule with the rule builder (up to five expressions) or as text (up to 3,072 characters).",
+    "Entra ID checks all users, which can take a while in a large tenant.",
+    "When a property changes, the rule is checked again for this user.",
+    "Nobody can add or remove a member by hand in a dynamic group.",
+    "If you change an assigned group to dynamic, the rule replaces the old members."
+   ],
+   "security": "Whoever can change the property that a rule uses can give themselves access. If users may edit their own city, do not build access on the city. Each group should have two owners, so that it is not left alone when one leaves. Owners can add anybody, also to a group with strong rights.",
+   "lab": {
+    "needs": "User Administrator or Groups Administrator, and a tenant with Entra ID P1. A trial is enough.",
+    "cost": "Free with the trial.",
+    "steps": [
+     "Create two users, Dyna One and Dyna Two. Set the department of the first one to Sales.",
+     "Groups, New group. Type Security, name dyn-sales, Membership type Dynamic User.",
+     "Select Add dynamic query. Choose department, Equals, Sales. Look at the rule syntax that the portal writes.",
+     "Use Validate Rules, add both users and check the result before you save. Then create the group.",
+     "Wait some minutes, and open Members.",
+     "Change the department of Dyna Two to Sales and look again later."
+    ],
+    "result": "First one member, later two. The button for adding members is not available.",
+    "cleanup": "Delete the group and both users."
+   },
+   "powershell": "Connect-MgGraph -Scopes \"Group.ReadWrite.All\"\n\n# A dynamic group with a rule\nNew-MgGroup -DisplayName \"dyn-sales\" -MailNickname \"dyn-sales\" `\n  -SecurityEnabled -MailEnabled:$false `\n  -GroupTypes \"DynamicMembership\" `\n  -MembershipRule 'user.department -eq \"Sales\"' `\n  -MembershipRuleProcessingState \"On\"\n\n# Read the rules of all dynamic groups\nGet-MgGroup -All -Filter \"groupTypes/any(c:c eq 'DynamicMembership')\" |\n  Select-Object DisplayName, MembershipRule",
+   "cli": "# The CLI creates assigned groups. For dynamic ones use the\n# portal or PowerShell. The CLI can show the rules:\naz ad group list \\\n  --query \"[?membershipRule!=null].{name:displayName, rule:membershipRule}\" -o table\n\n# Owners of an assigned group\naz ad group owner add --group sg-lab-readers --owner-object-id \"<object-id>\"\naz ad group owner list --group sg-lab-readers --query \"[].displayName\"",
+   "trouble": [
+    {
+     "symptom": "The dynamic group is empty",
+     "cause": "The value is written in another way, for example \"Sales Dept\"",
+     "check": "Validate Rules with one user",
+     "fix": "Correct the property or the rule"
+    },
+    {
+     "symptom": "A user is missing",
+     "cause": "The property is empty",
+     "check": "User, Properties, Department",
+     "fix": "Fill it in at the source"
+    },
+    {
+     "symptom": "The option Dynamic User is missing",
+     "cause": "No P1 licence, or no right",
+     "check": "Microsoft Entra ID, Licenses",
+     "fix": "Get a licence or a trial"
+    },
+    {
+     "symptom": "Members changed after a switch to dynamic",
+     "cause": "The rule replaces the assigned list",
+     "check": "Audit logs of the group",
+     "fix": "Switch back and add the members again, next time test first"
+    }
+   ],
+   "case": {
+    "need": "All employees in Germany must get a German application. External people must not get it, even if they sit in Germany.",
+    "design": "A dynamic group with the rule (user.country -eq \"Germany\") -and (user.userType -eq \"Member\"), and the application assigned to this group.",
+    "reasoning": "Without the second part, guests with the country Germany would get the application too. Before going live, test the rule with one employee, one guest and one person from another country."
+   },
+   "exam": [
+    "Dynamic groups need Entra ID P1.",
+    "You cannot add anybody by hand to a dynamic group.",
+    "One dynamic group contains users or devices, not both.",
+    "The Azure role Owner has nothing to do with the owner of a group."
+   ],
+   "quiz": [
+    {
+     "question": "Which licence is needed for dynamic membership groups?",
+     "options": [
+      "An Azure support plan",
+      "Microsoft Entra ID P1",
+      "Microsoft Entra ID P2 only",
+      "Microsoft Entra ID Free"
+     ],
+     "correct": 1,
+     "why": "P1 is enough, for each unique user in one or more dynamic groups. P2 contains P1, but is not necessary."
+    },
+    {
+     "question": "A user must be in the group dyn-hr at once, but the department is wrong. What do you do?",
+     "options": [
+      "Add the user by hand",
+      "Make the user an owner of the group",
+      "Correct the department of the user",
+      "Restart the directory"
+     ],
+     "correct": 2,
+     "why": "In a dynamic group only the rule decides. Correct data repair the membership."
+    },
+    {
+     "question": "Which rule finds all people in Sales or Marketing?",
+     "options": [
+      "(user.department -eq \"Sales\") -and (user.department -eq \"Marketing\")",
+      "(user.department -eq \"Sales\") -or (user.department -eq \"Marketing\")",
+      "user.department = \"Sales, Marketing\"",
+      "user.department -eq \"Sales\" -and \"Marketing\""
+     ],
+     "correct": 1,
+     "why": "With -and a person would need both departments at once, so the group would be empty."
+    },
+    {
+     "question": "What happens to existing members if you change a group from assigned to dynamic?",
+     "options": [
+      "They all stay, and the rule only adds new ones",
+      "Members who do not match the rule are removed",
+      "They become guests",
+      "The group is deleted"
+     ],
+     "correct": 1,
+     "why": "The rule becomes the only source for the members. Test it with Validate Rules before you change the type."
+    },
+    {
+     "question": "Scenario: 400 employees change departments each year and keep their old access. HR keeps the departments correct. What solves the cause?",
+     "options": [
+      "More people in the help desk",
+      "Microsoft 365 groups with assigned members",
+      "Dynamic groups based on the department, with access given to these groups",
+      "A yearly email to all managers"
+     ],
+     "correct": 2,
+     "why": "The rule also removes people. Manual processes fail mostly at the removal."
+    }
+   ],
+   "recap": [
+    "Dynamic groups add and remove by a rule.",
+    "They are only as good as the data behind them.",
+    "P1 is needed, and no manual additions are possible.",
+    "Two owners for each group."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Assigned",
+     "Dynamic"
+    ],
+    [
+     "Who decides",
+     "A person",
+     "A rule"
+    ],
+    [
+     "Good for",
+     "Small, special groups",
+     "Departments, countries, all members"
+    ],
+    [
+     "Licence",
+     "Free",
+     "Entra ID P1 for each user in such a group"
+    ],
+    [
+     "Exceptions",
+     "Simple",
+     "Only through the rule"
+    ],
+    [
+     "Danger",
+     "Old members stay",
+     "Wrong data gives wrong access"
+    ]
+   ],
+   "syllabus": "Assigned membership versus dynamic membership; group ownership and membership management"
+  },
+  {
+   "id": "adminunits",
+   "title": "Administrative units and delegated administration",
+   "minutes": 11,
+   "simple": "An administrative unit (AU) is a box inside the tenant that you fill with users, groups or devices. Then you give somebody an administrator role that is valid only for this box.\n\nThink of a school with one headteacher and many class teachers. Each teacher may change things in their own class only.",
+   "why": "A company has offices in Dubai, Berlin and Madrid. The local help desk should reset passwords, but Madrid must not reset the password of the board in Berlin. Without AUs the role Helpdesk Administrator is valid for the whole tenant. With AUs every location looks after its own people.",
+   "diagram": " Tenant\n +-- AU Madrid  <-- Pablo: Password Administrator\n |     users of Madrid     (only here)\n +-- AU Berlin  <-- Jana: Password Administrator\n |     users of Berlin     (only here)\n +-- everybody else <-- central IT",
+   "terms": [
+    {
+     "term": "Administrative unit",
+     "meaning": "a container for users, groups and devices that limits the reach of an Entra role."
+    },
+    {
+     "term": "Scope",
+     "meaning": "where a role is valid. In Entra ID this is the whole tenant, an AU or a single object."
+    },
+    {
+     "term": "Delegated administration",
+     "meaning": "giving a small part of the work to other people."
+    },
+    {
+     "term": "Restricted management AU",
+     "meaning": "protects its members from administrators of the whole tenant, for example for the accounts of the board."
+    },
+    {
+     "term": "Dynamic AU",
+     "meaning": "a rule chooses the members, as with dynamic groups."
+    }
+   ],
+   "how": [
+    "You create an AU and add users, groups or devices by hand or with a rule.",
+    "You assign an Entra role with the AU as the scope.",
+    "The local administrator sees the tenant, but may only change what is in the AU.",
+    "AUs cannot be nested. One user can be in several of them.",
+    "A group in an AU brings only itself: the administrator can manage the group, but not the accounts of its members. For that, the users must be in the AU too."
+   ],
+   "security": "Use a small role for the local team, for example Helpdesk Administrator or Password Administrator. Every administrator with a role in an AU needs Entra ID P1. Members do not. AUs are for administration, they do not hide people: most users can still see each other in the directory.",
+   "lab": {
+    "needs": "The role Privileged Role Administrator, Entra ID P1 and two test users.",
+    "cost": "Free with a trial.",
+    "steps": [
+     "Microsoft Entra ID, Administrative units, Add. Name: AU-Madrid.",
+     "On the tab Assign roles choose Password Administrator, and select the first test user. Create the AU.",
+     "Open AU-Madrid, Users, and add the second test user.",
+     "Sign in as the first test user in a private window. Open the second user and look for Reset password.",
+     "Open a user who is not in the AU, and look for the same button."
+    ],
+    "result": "The reset is possible for the user in the AU and not possible for the other one.",
+    "cleanup": "Delete the AU and the test users."
+   },
+   "powershell": "Connect-MgGraph -Scopes \"AdministrativeUnit.ReadWrite.All\",\n  \"RoleManagement.ReadWrite.Directory\",\"User.Read.All\"\n\n# Create the unit\n$au = New-MgDirectoryAdministrativeUnit -DisplayName \"AU-Madrid\"\n\n# Add a user\n$user = Get-MgUser -UserId \"lina.test@contoso.onmicrosoft.com\"\nNew-MgDirectoryAdministrativeUnitMemberByRef -AdministrativeUnitId $au.Id `\n  -BodyParameter @{ \"@odata.id\" =\n    \"https://graph.microsoft.com/v1.0/users/$($user.Id)\" }\n\n# Give Pablo a role that is valid only in this unit\n$role  = Get-MgRoleManagementDirectoryRoleDefinition `\n  -Filter \"displayName eq 'Password Administrator'\"\n$pablo = Get-MgUser -UserId \"pablo@contoso.onmicrosoft.com\"\nNew-MgRoleManagementDirectoryRoleAssignment -PrincipalId $pablo.Id `\n  -RoleDefinitionId $role.Id -DirectoryScopeId \"/administrativeUnits/$($au.Id)\"",
+   "cli": "# The Azure CLI has no own commands for administrative units.\n# Use the portal or Microsoft Graph PowerShell.\n# The CLI helps you to find the object IDs that you need:\naz ad user show --id pablo@contoso.onmicrosoft.com --query id -o tsv",
+   "trouble": [
+    {
+     "symptom": "The local administrator cannot reset passwords of a department",
+     "cause": "Only the group is in the AU, not its users",
+     "check": "AU, Users",
+     "fix": "Add the users, or use a dynamic AU"
+    },
+    {
+     "symptom": "The local administrator can change everybody",
+     "cause": "The role was given for the whole tenant",
+     "check": "User, Assigned roles, Scope",
+     "fix": "Remove it and assign it with the AU as the scope"
+    },
+    {
+     "symptom": "A user with an administrator role cannot be reset",
+     "cause": "Small roles may not reset stronger administrators",
+     "check": "Assigned roles of the user",
+     "fix": "A stronger role has to do it"
+    },
+    {
+     "symptom": "An AU inside an AU is not possible",
+     "cause": "AUs cannot be nested",
+     "check": "-",
+     "fix": "Put the user into two AUs"
+    }
+   ],
+   "case": {
+    "need": "A university has 12 faculties. Each one wants to manage its own users. The central IT stays responsible for the rest.",
+    "design": "One dynamic AU for each faculty with a rule on the department, and the role User Administrator for the faculty team with this AU as the scope.",
+    "reasoning": "Twelve tenants would mean twelve directories, guests everywhere and no shared applications. AUs keep one directory and divide only the work."
+   },
+   "exam": [
+    "AUs limit Entra roles. They have no effect on Azure resources.",
+    "No nesting.",
+    "A group in an AU does not bring its members into the scope.",
+    "Not in the official AZ-104 list as its own point, but useful to understand delegated administration."
+   ],
+   "quiz": [
+    {
+     "question": "What can you put into an administrative unit?",
+     "options": [
+      "Other administrative units",
+      "Subscriptions and resource groups",
+      "Virtual machines",
+      "Users, groups and devices"
+     ],
+     "correct": 3,
+     "why": "An AU divides the directory. Azure resources are divided by management groups, subscriptions and resource groups."
+    },
+    {
+     "question": "An AU contains the group Sales. A helpdesk administrator of this AU tries to reset the password of a member of Sales. What happens?",
+     "options": [
+      "It does not work, because the user is not in the AU",
+      "It works after one hour",
+      "It works only for guests",
+      "It works, because the group is in the AU"
+     ],
+     "correct": 0,
+     "why": "Adding a group brings only the group object into the scope. Its members must be added too."
+    },
+    {
+     "question": "You want to let the office in Berlin manage its own users, and nothing else. What do you use?",
+     "options": [
+      "An administrative unit with a role at its scope",
+      "A management group for Berlin",
+      "A resource group for Berlin",
+      "The role Global Administrator for one person in Berlin"
+     ],
+     "correct": 0,
+     "why": "Only an AU limits an Entra role to a part of the users."
+    },
+    {
+     "question": "Who needs an Entra ID P1 licence for administrative units?",
+     "options": [
+      "Only guests",
+      "Nobody",
+      "Every member of the AU",
+      "Each administrator who has a role in an AU"
+     ],
+     "correct": 3,
+     "why": "Members need no P1 licence. It is different if a dynamic rule chooses them."
+    },
+    {
+     "question": "Scenario: the local administrator of Madrid can also change users in Berlin. What is the most likely mistake?",
+     "options": [
+      "The role was assigned for the whole directory",
+      "The users in Berlin have no licence",
+      "The AU has too many members",
+      "Madrid and Berlin use the same domain"
+     ],
+     "correct": 0,
+     "why": "Without a scope a role is valid everywhere. Look at the column Scope in the assigned roles."
+    }
+   ],
+   "recap": [
+    "An AU is a box that limits an administrator role.",
+    "Users must be in the AU themselves.",
+    "No nesting, no effect on Azure resources.",
+    "P1 for the administrators."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Administrative unit",
+     "Management group"
+    ],
+    [
+     "Contains",
+     "Users, groups, devices",
+     "Subscriptions"
+    ],
+    [
+     "Roles",
+     "Microsoft Entra roles",
+     "Azure RBAC roles"
+    ],
+    [
+     "Can be nested",
+     "No",
+     "Yes, six levels"
+    ],
+    [
+     "Policies",
+     "No",
+     "Azure Policy"
+    ]
+   ],
+   "syllabus": "Administrative units and delegated administration concepts"
+  },
+  {
+   "id": "bulk",
+   "title": "Bulk operations for users and groups",
+   "minutes": 9,
+   "simple": "Bulk operations do one thing for many people at once. You download a table as a CSV file, fill in one row for each person and upload it. Entra ID works through the rows.\n\nIt is like handing the reception one list with 200 new badges, instead of standing at the desk 200 times.",
+   "why": "In September 200 trainees start. By hand you need about three minutes for each: ten hours, with typing mistakes. With a CSV file from HR it is done in minutes, and the results file shows you which rows failed.",
+   "diagram": " Download template -> fill in rows -> upload\n                                        |\n                        +---------------+\n                        v\n              check of the file\n                        v\n              job in the background\n                        v\n       Bulk operation results (what failed?)",
+   "terms": [
+    {
+     "term": "CSV",
+     "meaning": "a text file with one line for each record and commas between the values."
+    },
+    {
+     "term": "Template",
+     "meaning": "the file from the portal, with the exact column names."
+    },
+    {
+     "term": "Bulk operation results",
+     "meaning": "the page with the state of each job and a file with the errors."
+    },
+    {
+     "term": "Idempotent",
+     "meaning": "a script that you can run twice without doing harm."
+    }
+   ],
+   "how": [
+    "Choose the operation: create, invite, delete or download users, or import, remove or download members of a group.",
+    "Download the template. Do not change the column names and do not add columns.",
+    "Name, user name, first password (and, if the template shows it, whether sign-in is blocked) must be filled in.",
+    "After the upload the portal checks the file, and you submit the job.",
+    "Rows with mistakes fail, the others go through. Repair only the failed rows and upload them again.",
+    "If a job needs more than about an hour it can fail. Divide large files."
+   ],
+   "security": "The file contains first passwords. Do not send it by mail, and delete it after the work. For many people it is better to use a Temporary Access Pass or self-service, so that no passwords are sent at all. Test a bulk deletion with two accounts first. Deleted users can be restored for 30 days, but 500 of them make a bad morning.",
+   "lab": {
+    "needs": "The role User Administrator.",
+    "cost": "Free.",
+    "steps": [
+     "Microsoft Entra ID, Users, Bulk operations, Bulk create. Download the template.",
+     "Open it with a text editor or Excel. Fill in two rows: Bulk One and Bulk Two, with your own onmicrosoft.com domain. Make a mistake in the domain of the second one on purpose.",
+     "Save it as CSV and upload it. Look at the message, and submit if possible.",
+     "Open Bulk operation results and look for the failed row.",
+     "Repair the row and upload the file with this row only."
+    ],
+    "result": "Two new users, and you have seen where errors are shown.",
+    "cleanup": "Use Bulk delete for both, or delete them by hand. Delete the CSV file."
+   },
+   "powershell": "# users.csv:  Name,Upn,Department\n#             Bulk One,bulk1@contoso.onmicrosoft.com,Sales\nConnect-MgGraph -Scopes \"User.ReadWrite.All\"\n\nImport-Csv .\\users.csv | ForEach-Object {\n  $upn = $_.Upn\n  if (Get-MgUser -Filter \"userPrincipalName eq '$upn'\") {\n    Write-Host \"exists:  $upn\"          # can be run twice\n  } else {\n    New-MgUser -DisplayName $_.Name -UserPrincipalName $upn `\n      -MailNickname $upn.Split(\"@\")[0] -Department $_.Department `\n      -AccountEnabled -PasswordProfile @{\n        Password = (New-Guid).Guid + \"aA!\"\n        ForceChangePasswordNextSignIn = $true } | Out-Null\n    Write-Host \"created: $upn\"\n  }\n}",
+   "cli": "# users.csv without a header line:  Bulk One,bulk1@contoso.onmicrosoft.com\nwhile IFS=, read -r NAME UPN; do\n  if az ad user show --id \"$UPN\" >/dev/null 2>&1; then\n    echo \"exists:  $UPN\"\n  else\n    az ad user create --display-name \"$NAME\" --user-principal-name \"$UPN\" \\\n      --password \"$(openssl rand -base64 18)aA1!\" \\\n      --force-change-password-next-sign-in true --query id -o tsv\n  fi\ndone < users.csv\n\n# Put all of them into a group\naz ad user list --filter \"startswith(displayName,'Bulk')\" --query \"[].id\" -o tsv |\nwhile read -r ID; do az ad group member add --group sg-trainees --member-id \"$ID\"; done",
+   "trouble": [
+    {
+     "symptom": "The upload is refused",
+     "cause": "A column name was changed, or Excel used semicolons",
+     "check": "Open the file in a text editor",
+     "fix": "Download a new template and save with commas"
+    },
+    {
+     "symptom": "Some rows fail",
+     "cause": "The user exists already, or the domain is not verified",
+     "check": "Bulk operation results, download the file",
+     "fix": "Repair only these rows"
+    },
+    {
+     "symptom": "Names have strange letters",
+     "cause": "The file is not saved as UTF-8",
+     "check": "Open it in a text editor",
+     "fix": "Save it as CSV UTF-8"
+    },
+    {
+     "symptom": "The job does not finish",
+     "cause": "The file is too large",
+     "check": "Bulk operation results",
+     "fix": "Use several smaller files or a script"
+    }
+   ],
+   "case": {
+    "need": "HR sends a list of 1,200 new employees each quarter. They need accounts, groups by department and a licence.",
+    "design": "A script that reads the list and can be run again. Dynamic groups by department, and the licence assigned to these groups.",
+    "reasoning": "The script only creates people with correct properties. Everything else follows from the department. So there is one place for mistakes instead of three."
+   },
+   "exam": [
+    "Use the template without changes to the header.",
+    "Invite external users with Bulk invite, not with Bulk create.",
+    "Look for errors under Bulk operation results.",
+    "New-MgUser in a loop with Import-Csv is the PowerShell way."
+   ],
+   "quiz": [
+    {
+     "question": "You must create 300 internal users from a list once. Which way in the portal is right?",
+     "options": [
+      "Users, New user, 300 times",
+      "Resource groups, Export template",
+      "Users, Bulk operations, Bulk create with the filled-in template",
+      "Bulk invite"
+     ],
+     "correct": 2,
+     "why": "Bulk create makes internal members. Bulk invite is for people from outside."
+    },
+    {
+     "question": "After a bulk creation 12 of 300 users are missing. Where do you find the reason?",
+     "options": [
+      "Bulk operation results",
+      "The network security group",
+      "Azure Monitor metrics",
+      "The cost analysis"
+     ],
+     "correct": 0,
+     "why": "The job has a results file with a message for each failed row."
+    },
+    {
+     "question": "Which cmdlet reads the rows of a CSV file so that a loop can create users?",
+     "options": [
+      "Get-Content -Raw",
+      "Export-Csv",
+      "Import-Csv",
+      "ConvertTo-Json"
+     ],
+     "correct": 2,
+     "why": "Import-Csv makes one object of each row, with the column names as properties."
+    },
+    {
+     "question": "Which change to the template breaks the upload?",
+     "options": [
+      "Renaming a column",
+      "Filling in an optional column",
+      "Adding ten rows",
+      "Using capital letters in the names"
+     ],
+     "correct": 0,
+     "why": "The portal looks for the exact column names."
+    },
+    {
+     "question": "Scenario: a script for 1,000 users stopped after 600. What property of a good script saves you now?",
+     "options": [
+      "It writes the passwords to the screen",
+      "It shows a progress bar",
+      "It deletes all users at the start",
+      "It checks whether a user exists, so you can run it again"
+     ],
+     "correct": 3,
+     "why": "A script that can be repeated creates only the missing 400. That is called idempotent."
+    }
+   ],
+   "recap": [
+    "Template, rows, upload, results file.",
+    "Repair and repeat only the failed rows.",
+    "Scripts must survive a second run.",
+    "CSV files with passwords are deleted after the work."
+   ],
+   "syllabus": "Bulk user and group operations"
+  },
+  {
+   "id": "licensing",
+   "title": "Licences: direct and through groups",
+   "minutes": 11,
+   "simple": "Many features only work if the user has a licence, for example for Microsoft 365 or Entra ID P1. You can give it to a person directly, or to a group so that every member gets it.\n\nIt is like a canteen card. You can hand out cards one by one, or say: everybody in the production team has one.",
+   "why": "A company pays for 2,000 licences, but 180 of them belong to people who left. With direct assignment nobody notices. If the licence hangs on a group, it becomes free as soon as somebody leaves the group.",
+   "diagram": " dyn-employees ---- licence M365 E3\n      |                  |\n  Lina, Omar, ...   each member gets it\n      |\n  Lina leaves the group -> licence is free",
+   "terms": [
+    {
+     "term": "SKU or product",
+     "meaning": "what you buy, for example Entra ID P1 or Microsoft 365 E3."
+    },
+    {
+     "term": "Service plan",
+     "meaning": "one part of a product, for example Exchange Online. You can switch off single parts."
+    },
+    {
+     "term": "Usage location",
+     "meaning": "the country of the user. Some services are not allowed in all countries."
+    },
+    {
+     "term": "Group-based licensing",
+     "meaning": "the licence goes to the group, and the members inherit it."
+    },
+    {
+     "term": "Reprocess",
+     "meaning": "try the assignment again after you solved the problem."
+    }
+   ],
+   "how": [
+    "Somebody buys a number of licences. You see how many are used and how many are free.",
+    "Every user needs a usage location.",
+    "You assign the licence to a user or a group, mostly in the Microsoft 365 admin center. Microsoft moved this work there from the Entra portal.",
+    "The service checks each member: enough licences? country allowed? no conflict with another plan?",
+    "If it fails, the error stands at the group and the user gets nothing."
+   ],
+   "security": "The role License Administrator is enough to assign licences. It cannot create users. Before you remove a licence, think about the data: after removing an Exchange licence, the mailbox is kept only for 30 days. Azure subscriptions are not licensed by user. They bill what you use.",
+   "lab": {
+    "needs": "License Administrator or User Administrator, and a trial of Entra ID P1 or P2.",
+    "cost": "Free with the trial. Switch off the automatic renewal if you gave a payment method.",
+    "steps": [
+     "Create a test user without a usage location and a group sg-lic-test with this user.",
+     "Open admin.microsoft.com, then Billing, Licenses, and the product.",
+     "Choose Groups, Assign licenses, and select sg-lic-test.",
+     "Look at the tab Errors & issues after a few minutes.",
+     "If the user has an error, set the usage location in the properties of the user. Then select Reprocess."
+    ],
+    "result": "The user has the licence, and it says that it is inherited from the group.",
+    "cleanup": "Remove the licence from the group, and then delete the group and the user."
+   },
+   "powershell": "Connect-MgGraph -Scopes \"User.ReadWrite.All\",\"Group.ReadWrite.All\",\n  \"Organization.Read.All\"\n\n# Which products, how many, and how many are used?\nGet-MgSubscribedSku | Select-Object SkuPartNumber, ConsumedUnits,\n  @{ n = \"Bought\"; e = { $_.PrepaidUnits.Enabled } }\n\n# The usage location comes first\nUpdate-MgUser -UserId \"lina.test@contoso.onmicrosoft.com\" -UsageLocation \"AE\"\n\n# Assign to a group\n$sku = Get-MgSubscribedSku -All | Where-Object SkuPartNumber -eq \"AAD_PREMIUM\"\n$g   = Get-MgGroup -Filter \"displayName eq 'sg-lic-test'\"\nSet-MgGroupLicense -GroupId $g.Id -AddLicenses @{ SkuId = $sku.SkuId } `\n  -RemoveLicenses @()",
+   "cli": "# The Azure CLI has no own licence commands.\n# With az rest you can read the numbers from Microsoft Graph:\naz rest --method get \\\n  --url \"https://graph.microsoft.com/v1.0/subscribedSkus\" \\\n  --query \"value[].{product:skuPartNumber, used:consumedUnits, bought:prepaidUnits.enabled}\" \\\n  -o table",
+   "trouble": [
+    {
+     "symptom": "\"Usage location isn't allowed\" or missing",
+     "cause": "No country, or the service is not offered there",
+     "check": "User, Properties, Usage location",
+     "fix": "Set the location, then Reprocess"
+    },
+    {
+     "symptom": "Not enough licences",
+     "cause": "More members than licences",
+     "check": "Billing, Licenses",
+     "fix": "Buy more, or remove the licence from people who left"
+    },
+    {
+     "symptom": "Conflicting service plans",
+     "cause": "Two products contain plans that exclude each other",
+     "check": "Errors & issues",
+     "fix": "Switch off one of the plans"
+    },
+    {
+     "symptom": "Nothing arrives although the group has a licence",
+     "cause": "The user is in a nested group",
+     "check": "Members, Direct members",
+     "fix": "Add the user directly"
+    }
+   ],
+   "case": {
+    "need": "A company has 2,000 employees in four countries. Everybody gets a base licence, and only the 90 administrators get Entra ID P2.",
+    "design": "A dynamic group for all members with the base licence, and a small group for administrators with P2. The usage location comes from HR through the sync.",
+    "reasoning": "A leaver falls out of the dynamic group when the account is removed or blocked by the rule, and the licence is free again. P2 for everybody would be a waste."
+   },
+   "exam": [
+    "No usage location, no licence.",
+    "Group-based licensing ignores nested groups.",
+    "License Administrator is the smallest role.",
+    "If a user has the same licence directly and through a group, it counts only once."
+   ],
+   "quiz": [
+    {
+     "question": "You assign a licence to a new user and get an error about the location. What do you do?",
+     "options": [
+      "Create the user again",
+      "Move the user to another resource group",
+      "Change the region of the subscription",
+      "Set the usage location of the user"
+     ],
+     "correct": 3,
+     "why": "Some services are not allowed in every country, so the country must be known first."
+    },
+    {
+     "question": "A group has 50 licences for 60 members. What happens?",
+     "options": [
+      "The ten oldest accounts are deleted",
+      "Nobody gets it",
+      "All 60 get it, and you pay later",
+      "Ten members stay without a licence, and the group shows an error"
+     ],
+     "correct": 3,
+     "why": "The service assigns what is there and reports the rest. After you add licences, process the group again."
+    },
+    {
+     "question": "Which role is the smallest one for assigning licences?",
+     "options": [
+      "Billing Reader",
+      "Global Administrator",
+      "Contributor",
+      "License Administrator"
+     ],
+     "correct": 3,
+     "why": "Billing Reader can only look. Contributor is for Azure resources."
+    },
+    {
+     "question": "A user has Entra ID P1 directly and again through a group. How many licences are used?",
+     "options": [
+      "One for each group",
+      "None",
+      "One",
+      "Two"
+     ],
+     "correct": 2,
+     "why": "The same product counts once for each user. Remove the direct one, so that leaving the group also removes the licence."
+    },
+    {
+     "question": "Scenario: auditors find 180 licences of people who changed the company. What is the best long-term solution?",
+     "options": [
+      "Buy 180 more licences",
+      "Give all licences directly",
+      "Assign licences to groups whose members are kept current by a rule",
+      "Check the list by hand every year"
+     ],
+     "correct": 2,
+     "why": "The cause is the missing removal. With group-based licensing the licence follows the membership."
+    }
+   ],
+   "recap": [
+    "First the usage location, then the licence.",
+    "Licences belong to groups, not to single people.",
+    "Errors are shown at the product or the group. Solve them and process again.",
+    "Nested groups do not work here."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Direct",
+     "Through a group"
+    ],
+    [
+     "Effort with 500 people",
+     "High",
+     "Low"
+    ],
+    [
+     "Removed when somebody leaves the team",
+     "Only by hand",
+     "Automatically"
+    ],
+    [
+     "Nested groups",
+     "-",
+     "Not supported"
+    ],
+    [
+     "Needs",
+     "-",
+     "Entra ID P1 or certain Microsoft 365 plans"
+    ]
+   ],
+   "syllabus": "Licensing: direct and group-based assignment; prerequisites and common failures"
+  },
+  {
+   "id": "sspr",
+   "title": "Self-service password reset (SSPR)",
+   "minutes": 13,
+   "simple": "With SSPR people reset their own forgotten password. They prove who they are in another way, for example with a code on the phone, and then choose a new password.\n\nIt is like a key safe beside your door. If you forget the key, you do not wake up the caretaker. But you must have set up the code before.",
+   "why": "In many companies, every third call to the help desk is about a password. On Sunday evening nobody answers, and a shift cannot start. SSPR solves this in two minutes. It is also safer, because nobody can talk the help desk into a reset on the phone.",
+   "diagram": " \"Forgot my password\"\n        |\n        v\n 1 or 2 methods (app, phone, mail)\n        |\n        v\n new password in Entra ID\n        |\n        | writeback (only in hybrid companies)\n        v\n Active Directory on-premises",
+   "terms": [
+    {
+     "term": "SSPR",
+     "meaning": "self-service password reset."
+    },
+    {
+     "term": "Registration",
+     "meaning": "the user gives their phone or app before they need it."
+    },
+    {
+     "term": "Combined registration",
+     "meaning": "one page for MFA and SSPR together, aka.ms/mysecurityinfo."
+    },
+    {
+     "term": "Password writeback",
+     "meaning": "a reset in the cloud is also written to Active Directory."
+    },
+    {
+     "term": "Change and reset",
+     "meaning": "a change needs the old password, a reset does not."
+    }
+   ],
+   "how": [
+    "You switch on SSPR for None, Selected (one group) or All.",
+    "You decide whether one or two methods are needed.",
+    "The allowed methods come from the Authentication methods policy. The old settings of SSPR and MFA can no longer be used for this since 30 September 2025.",
+    "Users register. You can ask them at the next sign-in, and again after some days (0 to 730).",
+    "The user opens aka.ms/sspr, proves who they are, and sets a new password.",
+    "With writeback the new password goes through an outgoing connection on port 443 to Active Directory. You open no incoming port."
+   ],
+   "security": "Ask for two methods if you can. Turn on the notification, so that users learn about a reset they did not make, and administrators about a reset by another administrator. Email to a private address is the weakest method. For a reset of normal users you need Entra ID P1 or a suitable Microsoft 365 plan, and for writeback too.",
+   "lab": {
+    "needs": "Authentication Policy Administrator, Entra ID P1 (trial), a test user who is not an administrator.",
+    "cost": "Free with the trial.",
+    "steps": [
+     "Create the group sg-sspr-pilot with the test user.",
+     "Microsoft Entra ID, Password reset, Properties. Choose Selected, select the group and save.",
+     "Under Authentication methods set the number of methods to 1 for the lab.",
+     "Under Registration choose Yes, so that users must register at sign-in.",
+     "Under Notifications switch on both options.",
+     "In a private window sign in as the test user and register a method. Sign out.",
+     "Open aka.ms/sspr, enter the user name and set a new password."
+    ],
+    "result": "You sign in with the new password, and the audit logs show the self-service reset.",
+    "cleanup": "Set Password reset back to None, and delete the group and the user."
+   },
+   "powershell": "# The main switch of SSPR is set in the portal.\n# PowerShell is useful to see who is ready:\nConnect-MgGraph -Scopes \"AuditLog.Read.All\"\n\nGet-MgReportAuthenticationMethodUserRegistrationDetail -All |\n  Select-Object UserPrincipalName, IsSsprEnabled, IsSsprRegistered,\n    IsSsprCapable |\n  Where-Object { $_.IsSsprEnabled -and -not $_.IsSsprRegistered }",
+   "cli": "# SSPR has no own commands in the Azure CLI.\n# An administrator can set a new password for a user\n# (this is not self-service):\naz ad user update --id lina.test@contoso.onmicrosoft.com \\\n  --password \"$(openssl rand -base64 18)aA1!\" \\\n  --force-change-password-next-sign-in true",
+   "trouble": [
+    {
+     "symptom": "\"Your administrator has not enabled this\"",
+     "cause": "The user is not in the chosen group",
+     "check": "Password reset, Properties",
+     "fix": "Add the user to the group"
+    },
+    {
+     "symptom": "\"You are not registered\"",
+     "cause": "No method was given before",
+     "check": "User, Authentication methods",
+     "fix": "The help desk resets once, then registration"
+    },
+    {
+     "symptom": "Cloud sign-in works, but not the PC in the office",
+     "cause": "Writeback is off or broken",
+     "check": "Password reset, On-premises integration",
+     "fix": "Switch on writeback and check the sync server"
+    },
+    {
+     "symptom": "The new password is refused",
+     "cause": "The rules of Active Directory also count, such as age and history",
+     "check": "Event log on the sync server",
+     "fix": "Choose another password, or adapt the rule"
+    }
+   ],
+   "case": {
+    "need": "A hospital has 3,000 synchronised users in three shifts. They must be able to help themselves at night. The help desk should not see any password.",
+    "design": "SSPR for a pilot group and then for All, two methods, combined registration, password writeback with Entra Connect, and a message on the sign-in page of the PCs.",
+    "reasoning": "Without writeback the new password would work only in the cloud, and the PC in the ward would still ask for the old one. The pilot shows problems with registration before 3,000 people have them."
+   },
+   "exam": [
+    "SSPR can be given to None, one Selected group, or All.",
+    "Hybrid users need password writeback.",
+    "Administrators always have stronger rules, also if you choose one method.",
+    "Guests reset their password in their own organisation."
+   ],
+   "quiz": [
+    {
+     "question": "You want to test SSPR with 20 people first. What do you choose under Properties?",
+     "options": [
+      "A rule for each user",
+      "All, and ask the others not to use it",
+      "Selected, with a group of these 20 people",
+      "None"
+     ],
+     "correct": 2,
+     "why": "Selected works with one group. Later you change to All."
+    },
+    {
+     "question": "A synchronised user resets the password at aka.ms/sspr. It works in Microsoft 365, but not on the office PC. What is missing?",
+     "options": [
+      "Password writeback",
+      "A dynamic group",
+      "A second domain",
+      "A usage location"
+     ],
+     "correct": 0,
+     "why": "The reset stayed in the cloud. Writeback brings it to Active Directory, where the PC asks."
+    },
+    {
+     "question": "Which port must be open from the internet to your network for password writeback?",
+     "options": [
+      "Port 3389",
+      "Port 389",
+      "Port 636",
+      "None, the connection goes out on port 443"
+     ],
+     "correct": 3,
+     "why": "The sync server keeps an outgoing connection. This is a typical wrong answer trap."
+    },
+    {
+     "question": "SSPR is set to one method. An administrator tries it and is asked for two. Why?",
+     "options": [
+      "The licence is missing",
+      "Administrators always have a stronger policy",
+      "The browser is old",
+      "The administrator is a guest"
+     ],
+     "correct": 1,
+     "why": "Accounts with administrator roles always need two methods, whatever you choose for normal users."
+    },
+    {
+     "question": "Scenario: after you switched on SSPR for All, many people call because it says that they are not registered. What should have come first?",
+     "options": [
+      "Deleting all passwords",
+      "Registration, by asking the users at sign-in some weeks before",
+      "A larger subscription",
+      "Blocking guests"
+     ],
+     "correct": 1,
+     "why": "Somebody who forgot the password cannot sign in to register any more. Registration must happen before the problem."
+    }
+   ],
+   "recap": [
+    "None, Selected or All.",
+    "Registration first, then the reset.",
+    "Hybrid needs writeback, and no open incoming port.",
+    "Two methods and notifications make it safe."
+   ],
+   "compare": [
+    [
+     "Case",
+     "Works with SSPR"
+    ],
+    [
+     "Cloud-only user",
+     "Yes"
+    ],
+    [
+     "Synchronised user",
+     "Yes, with password writeback"
+    ],
+    [
+     "Guest",
+     "No, at home in their own organisation"
+    ],
+    [
+     "Administrator",
+     "Yes, but always with stronger rules (two methods)"
+    ]
+   ],
+   "syllabus": "Self-Service Password Reset (SSPR): configuration, registration and writeback concepts"
+  },
+  {
+   "id": "authmethods",
+   "title": "Authentication methods and the identity lifecycle",
+   "minutes": 12,
+   "simple": "An authentication method is a way to prove that you are you: a password, a code, a fingerprint, a security key. The identity lifecycle is the story of an account from the first to the last day: join, move, leave.\n\nBoth belong together. On the first day you hand over a safe method, when somebody moves you adapt the access, and on the last day you take back everything.",
+   "why": "Most break-ins begin with a stolen password. MFA stops almost all of these attacks. And most old access rights come from people who changed the department or left. So strong methods and a clean lifecycle are the two cheapest security measures there are.",
+   "diagram": " JOIN            MOVE             LEAVE\n account         new department   block\n first method -> groups change -> revoke sessions\n groups          old rights go    remove access\n licence                          delete later",
+   "terms": [
+    {
+     "term": "MFA",
+     "meaning": "multifactor authentication. Two of: something you know, have or are."
+    },
+    {
+     "term": "Passkey (FIDO2)",
+     "meaning": "a key on a device or in the phone. It cannot be stolen with a false web page."
+    },
+    {
+     "term": "Temporary Access Pass (TAP)",
+     "meaning": "a code that works for a short time, for the first registration or after a lost phone."
+    },
+    {
+     "term": "Conditional Access",
+     "meaning": "rules such as \"administrators need MFA\". Needs P1."
+    },
+    {
+     "term": "Security defaults",
+     "meaning": "a free basic protection with MFA for everybody."
+    },
+    {
+     "term": "Break-glass account",
+     "meaning": "an account for emergencies."
+    }
+   ],
+   "how": [
+    "Under Authentication methods, Policies, you decide which methods exist and for which groups.",
+    "Security defaults (free) or Conditional Access (P1) decide when a second factor is needed. Use one of them, not both.",
+    "Microsoft itself asks for MFA at the Azure portal, and since October 2025 in steps also in CLI, PowerShell and API when something is created, changed or deleted. You cannot opt out.",
+    "Scripts must therefore use a managed identity or a service principal, not a normal user.",
+    "For join, move and leave you need a source, mostly HR, and groups that react to it."
+   ],
+   "security": "Administrators should have a method that cannot be phished, for example a passkey. Keep two break-glass accounts out of Conditional Access, give them FIDO2 keys, and create an alert for every sign-in. Test them twice a year. Protect also the registration itself: otherwise somebody with a stolen password registers their own phone.",
+   "lab": {
+    "needs": "Reading needs Global Reader. For changes: Authentication Policy Administrator.",
+    "cost": "Free.",
+    "steps": [
+     "Microsoft Entra ID, Security, Authentication methods, Policies. Write down which methods are on and for whom.",
+     "Open Temporary Access Pass and read the settings for the lifetime. Turn it on for a test group if it is your own tenant.",
+     "Open a test user, Authentication methods, Add authentication method, and choose Temporary Access Pass.",
+     "In a private window open aka.ms/mysecurityinfo, sign in with the pass and register the Authenticator app.",
+     "Microsoft Entra ID, Overview, Properties, Manage security defaults. Look whether they are on. Change nothing.",
+     "Open the Sign-in logs, choose a sign-in, and read the tab Authentication Details."
+    ],
+    "result": "You see which method was used, and whether MFA was fulfilled.",
+    "cleanup": "Remove the pass and delete the test user."
+   },
+   "powershell": "Connect-MgGraph -Scopes \"UserAuthenticationMethod.ReadWrite.All\",\"User.ReadWrite.All\"\n$u = \"lina.test@contoso.onmicrosoft.com\"\n\n# Which methods does a user have?\nGet-MgUserAuthenticationMethod -UserId $u\n\n# JOIN: a pass for 60 minutes that works once\nNew-MgUserAuthenticationTemporaryAccessPassMethod -UserId $u `\n  -BodyParameter @{ lifetimeInMinutes = 60; isUsableOnce = $true }\n\n# LEAVE: block, end the sessions, list the groups\nUpdate-MgUser -UserId $u -AccountEnabled:$false\nRevoke-MgUserSignInSession -UserId $u\nGet-MgUserMemberOf -UserId $u",
+   "cli": "U=lina.test@contoso.onmicrosoft.com\n\n# LEAVE: block the account\naz ad user update --id $U --account-enabled false\n\n# What access did the person have?\naz ad user get-member-groups --id $U -o table\naz role assignment list --all --assignee $U \\\n  --query \"[].{role:roleDefinitionName, scope:scope}\" -o table\n\n# For automation sign in without a person\naz login --identity",
+   "trouble": [
+    {
+     "symptom": "A script fails since MFA is required",
+     "cause": "It signs in as a normal user",
+     "check": "Sign-in logs, filter on the user",
+     "fix": "Use a managed identity, a service principal or federation"
+    },
+    {
+     "symptom": "The user has a new phone",
+     "cause": "The app is registered on the old one",
+     "check": "Authentication methods of the user",
+     "fix": "Temporary Access Pass, then register again"
+    },
+    {
+     "symptom": "Nobody can sign in any more",
+     "cause": "A Conditional Access rule blocks everybody",
+     "check": "Sign-in logs with the break-glass account",
+     "fix": "Correct the rule, and use report-only mode next time"
+    },
+    {
+     "symptom": "A leaver still has access to a storage account",
+     "cause": "The person knows the access key",
+     "check": "Activity log, key usage",
+     "fix": "Rotate the keys, and use Entra sign-in instead"
+    }
+   ],
+   "case": {
+    "need": "A company with 300 employees has only passwords. It has no P1 licences and wants to be safer this week.",
+    "design": "Turn on security defaults after a message to all users, give the two emergency accounts a FIDO2 key, and move scripts to managed identities first.",
+    "reasoning": "Security defaults cost nothing and ask everybody for MFA. They know no exceptions. If the company needs exceptions later, it buys P1 and uses Conditional Access."
+   },
+   "exam": [
+    "Security defaults are free, and Conditional Access needs P1.",
+    "A Temporary Access Pass helps on the first day and after a lost phone.",
+    "Managed identities and service principals are not asked for MFA.",
+    "Conditional Access is not a focus of AZ-104, but you must know what it is for."
+   ],
+   "quiz": [
+    {
+     "question": "Which method protects best against a false sign-in page?",
+     "options": [
+      "A security question",
+      "SMS code",
+      "A passkey (FIDO2)",
+      "A long password"
+     ],
+     "correct": 2,
+     "why": "The key is tied to the real web address, so it does not answer a false page. A code can be typed into any page."
+    },
+    {
+     "question": "A new employee has no password yet and must register the Authenticator app. What do you give them?",
+     "options": [
+      "The role Global Reader",
+      "A storage key",
+      "The password of a colleague",
+      "A Temporary Access Pass"
+     ],
+     "correct": 3,
+     "why": "The pass works for a short time and counts as strong authentication for the registration."
+    },
+    {
+     "question": "A nightly script with az login as a normal user fails when it creates resources. What is the right repair?",
+     "options": [
+      "Run it during the day",
+      "Let the script use a managed identity or a service principal",
+      "Write the code of the phone into the script",
+      "Switch off MFA in the tenant"
+     ],
+     "correct": 1,
+     "why": "Microsoft requires MFA for user accounts that change Azure resources. Workload identities are made for automation and are not affected."
+    },
+    {
+     "question": "What does \"two factors\" mean?",
+     "options": [
+      "Two different kinds, for example something you know and something you have",
+      "Two passwords",
+      "Two administrators",
+      "A password that is entered twice"
+     ],
+     "correct": 0,
+     "why": "Two things of the same kind are stolen together. That is why a password and a PIN are not real MFA."
+    },
+    {
+     "question": "Scenario: an employee moves from Finance to Sales. Which part is most often forgotten?",
+     "options": [
+      "Removing the old access",
+      "Buying a new domain",
+      "Creating a new user",
+      "Changing the tenant ID"
+     ],
+     "correct": 0,
+     "why": "New access is missed at once and asked for. Nobody complains about too much access, so it stays. Dynamic groups and regular reviews solve this."
+    }
+   ],
+   "recap": [
+    "Passwords alone are not enough.",
+    "Security defaults or Conditional Access, not both.",
+    "Scripts use managed identities.",
+    "Join, move, leave: the removal is the hard part."
+   ],
+   "compare": [
+    [
+     "Method",
+     "Strength",
+     "Remark"
+    ],
+    [
+     "Passkey, FIDO2 key, Windows Hello",
+     "Very high",
+     "Protects against false pages"
+    ],
+    [
+     "Authenticator with number",
+     "High",
+     "Good for everybody"
+    ],
+    [
+     "Code from an app (TOTP)",
+     "Medium",
+     "Works without network"
+    ],
+    [
+     "SMS, call",
+     "Low",
+     "Better than nothing"
+    ],
+    [
+     "Password alone",
+     "Very low",
+     "Do not use it alone"
+    ]
+   ],
+   "syllabus": "Authentication methods and identity lifecycle basics relevant to administration"
+  }
+ ],
+ "case": {
+  "title": "Onboard and offboard staff safely",
+  "situation": "Contoso has 800 employees in three offices. New people wait two days for access, leavers keep it for weeks, and the help desk resets 40 passwords each day. Design the process.",
+  "tasks": [
+   "Write down which properties HR must deliver: name, department, country, manager, first and last day.",
+   "Draw which groups are dynamic and which are assigned.",
+   "Decide who may reset passwords in each office.",
+   "Write the steps for the last day, in the right order."
+  ],
+  "solution": [
+   "Accounts are created by a script or by the sync from the HR list, with department and usage location.",
+   "Dynamic groups by department give applications, Azure roles and licences. Special rights are in small assigned groups with two owners.",
+   "One administrative unit for each office. The local help desk gets Helpdesk Administrator with this scope.",
+   "SSPR for all with two methods and writeback. New people get a Temporary Access Pass.",
+   "Last day: block, revoke sessions, remove roles, rotate shared keys, move mailbox and files, delete after 30 days.",
+   "How you check it: take three people who left last month, and show that they cannot sign in and have no role assignment."
+  ]
+ }
+}

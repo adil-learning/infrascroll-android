@@ -52,6 +52,7 @@ fun LearnScreen(
     onOpenPath: () -> Unit,
     onChoosePath: () -> Unit,
     onOpenWeek: (number: Int) -> Unit,
+    onOpenCourse: () -> Unit,
     onOpenTopic: (topicId: String) -> Unit,
     onOpenLesson: (topicId: String, lessonId: String) -> Unit
 ) {
@@ -73,6 +74,7 @@ fun LearnScreen(
                 ContinueCard(topic, lesson) { onOpenLesson(topic.id, lesson.id) }
             }
         }
+        item(span = fullWidth) { CourseCard(state, onOpenCourse) }
         item(span = fullWidth) {
             Text(
                 "Topics",
@@ -161,6 +163,21 @@ private fun WeekCard(week: PathWeek, state: InfraUiState, onOpenWeek: () -> Unit
         Text(week.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(week.goal, color = MaterialTheme.colorScheme.onSurfaceVariant)
         GradientBar(LearningRules.completion(week, state.completed), BrandBrush)
+    }
+}
+
+@Composable
+private fun CourseCard(state: InfraUiState, onClick: () -> Unit) {
+    val style = topicStyle("azure")
+    val concepts = state.course.concepts
+    Panel(onClick = onClick) {
+        Text("Exam course", color = style.accent, style = MaterialTheme.typography.labelLarge)
+        Text(state.course.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(
+            "${concepts.count { it.progressId in state.completed }} of ${concepts.size} concepts done  ·  offline",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        GradientBar(LearningRules.completion(concepts, state.completed), style.brush)
     }
 }
 

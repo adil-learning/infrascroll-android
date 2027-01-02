@@ -1,0 +1,1998 @@
+{
+ "concepts": [
+  {
+   "id": "purpose",
+   "title": "What Azure Policy does, and what RBAC does",
+   "minutes": 10,
+   "simple": "RBAC asks: may this person do it? Azure Policy asks: may it look like this? RBAC is about people, and Policy is about the properties of resources.\n\nOn the road: the driving licence is RBAC. The speed limit is Policy. It is valid for everybody, also for the best driver.",
+   "why": "A developer has Contributor and may create storage accounts. That is fine. But the account must be in Europe, must allow only encrypted connections and must have a cost centre. No role can express this. A policy can.",
+   "diagram": " \"Create storage account in eastus\"\n        |\n   RBAC: may Lina do this?      yes\n        |\n   Policy: is eastus allowed?   no\n        |\n        v\n RequestDisallowedByPolicy",
+   "terms": [
+    {
+     "term": "Azure Policy",
+     "meaning": "a service that checks resources against rules and can correct some of them."
+    },
+    {
+     "term": "Policy definition",
+     "meaning": "one rule."
+    },
+    {
+     "term": "Assignment",
+     "meaning": "the rule at a place."
+    },
+    {
+     "term": "Compliance",
+     "meaning": "whether a resource fulfils the rule."
+    },
+    {
+     "term": "Governance",
+     "meaning": "all rules with which a company keeps its cloud in order."
+    }
+   ],
+   "how": [
+    "You choose or write a definition.",
+    "You assign it to a management group, subscription or resource group.",
+    "New and changed resources are checked at once, on their way through ARM.",
+    "Existing resources are checked in the background and marked as compliant or not.",
+    "The effect decides: refuse, mark, or correct."
+   ],
+   "security": "Policy does not replace roles, and roles do not replace policy. An Owner of the subscription can delete a policy assignment there. So assign important rules at a management group where the teams have no rights. To manage policies there is the role Resource Policy Contributor.",
+   "lab": {
+    "needs": "Owner or Resource Policy Contributor on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Create the group rg-lab-policy.",
+     "Search for Policy, Definitions. Search for Allowed locations, and open it. Read the JSON.",
+     "Select Assign policy. Scope: your subscription and rg-lab-policy.",
+     "On the tab Parameters choose only one region, for example North Europe. On Non-compliance messages write: Only North Europe is allowed in this lab.",
+     "Review + create. Wait about 5 to 15 minutes.",
+     "Create a network security group in rg-lab-policy in another region."
+    ],
+    "result": "The creation is refused, and your message appears. In North Europe it works.",
+    "cleanup": "Delete the assignment under Policy, Assignments, then the group."
+   },
+   "powershell": "$rg  = New-AzResourceGroup -Name \"rg-lab-policy\" -Location \"northeurope\"\n$def = Get-AzPolicyDefinition -Builtin |\n  Where-Object DisplayName -eq \"Allowed locations\"\n\nNew-AzPolicyAssignment -Name \"lab-locations\" -Scope $rg.ResourceId `\n  -PolicyDefinition $def `\n  -PolicyParameterObject @{ listOfAllowedLocations = @(\"northeurope\") }\n\n# Test: this must fail\nNew-AzNetworkSecurityGroup -Name \"nsg-test\" -ResourceGroupName \"rg-lab-policy\" `\n  -Location \"eastus\"\n\nRemove-AzPolicyAssignment -Name \"lab-locations\" -Scope $rg.ResourceId",
+   "cli": "az group create -n rg-lab-policy -l northeurope\nSCOPE=$(az group show -n rg-lab-policy --query id -o tsv)\nDEF=$(az policy definition list \\\n  --query \"[?displayName=='Allowed locations'].name\" -o tsv)\n\naz policy assignment create --name lab-locations --policy $DEF --scope $SCOPE \\\n  --params '{\"listOfAllowedLocations\":{\"value\":[\"northeurope\"]}}'\n\n# Test: this must fail\naz network nsg create -g rg-lab-policy -n nsg-test -l eastus\n\naz policy assignment delete --name lab-locations --scope $SCOPE",
+   "trouble": [
+    {
+     "symptom": "The policy has no effect",
+     "cause": "The assignment is only some minutes old",
+     "check": "Time of the assignment",
+     "fix": "Wait up to 30 minutes, and sign in again"
+    },
+    {
+     "symptom": "An Owner gets RequestDisallowedByPolicy",
+     "cause": "This is how it should be",
+     "check": "The message names the assignment",
+     "fix": "Correct the resource or ask for an exemption"
+    },
+    {
+     "symptom": "An old resource breaks the rule and still exists",
+     "cause": "Policy does not delete anything",
+     "check": "Policy, Compliance",
+     "fix": "Move or replace the resource"
+    },
+    {
+     "symptom": "The resource group itself may be in any region",
+     "cause": "\"Allowed locations\" does not check groups",
+     "check": "Definition",
+     "fix": "Also assign \"Allowed locations for resource groups\""
+    }
+   ],
+   "case": {
+    "need": "Lawyers ask: data of customers must stay in the EU. 40 teams create resources on their own.",
+    "design": "The built-in policies for allowed locations, for resources and for groups, at the management group for production, first as a report, then with Deny.",
+    "reasoning": "Training and documents do not prevent mistakes. The rule at the door does, and it also shows which resources are in the wrong place today."
+   },
+   "exam": [
+    "\"Prevent the creation in other regions\": Azure Policy, not RBAC.",
+    "\"Prevent a user from creating\": RBAC.",
+    "Policies are valid for Owners.",
+    "Existing resources are marked, and not deleted."
+   ],
+   "quiz": [
+    {
+     "question": "All VMs must be created in two regions only. What do you use?",
+     "options": [
+      "Azure Policy",
+      "A resource lock",
+      "An administrative unit",
+      "Azure RBAC"
+     ],
+     "correct": 0,
+     "why": "The region is a property of the resource. Roles cannot look at properties like this."
+    },
+    {
+     "question": "An Owner creates a resource that a policy with Deny forbids. What happens?",
+     "options": [
+      "It is refused",
+      "It is created, because Owners may do everything",
+      "It is created and deleted after a day",
+      "The policy is switched off"
+     ],
+     "correct": 0,
+     "why": "The policy is checked independently of the role."
+    },
+    {
+     "question": "You assign \"Allowed locations\". A VM in a forbidden region exists already. What happens to it?",
+     "options": [
+      "It is moved",
+      "It keeps running and is marked as not compliant",
+      "It is deleted",
+      "It is stopped"
+     ],
+     "correct": 1,
+     "why": "Policy protects the future and reports about the past."
+    },
+    {
+     "question": "Who may do what in the sentence \"Lina may create VMs, but only small ones\"?",
+     "options": [
+      "\"Only small ones\" is a lock",
+      "Both are RBAC",
+      "Both are Policy",
+      "\"May create\" is RBAC, \"only small ones\" is Policy"
+     ],
+     "correct": 3,
+     "why": "The person and action belong to the role. The size is a property, and there is a built-in policy for it: Allowed virtual machine size SKUs."
+    },
+    {
+     "question": "Scenario: a team deletes the policy assignment because it disturbs. How do you prevent this?",
+     "options": [
+      "Assign it twice",
+      "Add a tag to the assignment",
+      "Give the team Reader in the directory",
+      "Assign it at a management group where the team has no rights"
+     ],
+     "correct": 3,
+     "why": "Who has no role at the upper level cannot change the assignment there, but the rule is still valid below."
+    }
+   ],
+   "recap": [
+    "RBAC: who may do what. Policy: how it must look.",
+    "Policy is valid for everybody, also Owners.",
+    "Old resources are reported, not deleted.",
+    "Important rules belong to a management group."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Azure RBAC",
+     "Azure Policy"
+    ],
+    [
+     "Looks at",
+     "Person and action",
+     "Resource and its properties"
+    ],
+    [
+     "At the beginning",
+     "Nothing is allowed",
+     "Everything is allowed"
+    ],
+    [
+     "Valid for Owners",
+     "They may do everything",
+     "The rule is valid for them too"
+    ],
+    [
+     "Example",
+     "Lina may create VMs",
+     "VMs only in Europe"
+    ],
+    [
+     "Existing resources",
+     "-",
+     "Are checked and reported"
+    ]
+   ],
+   "syllabus": "Azure Policy purpose and difference from Azure RBAC"
+  },
+  {
+   "id": "definitions",
+   "title": "Definitions, parameters and assignments",
+   "minutes": 11,
+   "simple": "A policy definition is a sentence of the form \"if ..., then ...\". Parameters are the empty fields in it. The assignment fills in the fields and says where the sentence is valid.\n\nLike a form: \"Dogs are allowed from ___ to ___.\" The form is printed once, and each park fills in its own times.",
+   "why": "Europe wants the regions North and West Europe, and the team in Dubai wants UAE North. Without parameters you would write two rules. With a parameter you have one rule and two assignments.",
+   "diagram": " Definition                       Assignment A\n if   location not in [list]  <-- list = northeurope\n then [effect]                    scope = mg-europe\n\n                                  Assignment B\n                              <-- list = uaenorth\n                                  scope = mg-gulf",
+   "terms": [
+    {
+     "term": "Policy rule",
+     "meaning": "the part with if and then."
+    },
+    {
+     "term": "Alias",
+     "meaning": "the name of a property in a policy, for example Microsoft.Storage/storageAccounts/minimumTlsVersion."
+    },
+    {
+     "term": "Mode",
+     "meaning": "All checks everything. Indexed checks only resources that have region and tags."
+    },
+    {
+     "term": "Parameter",
+     "meaning": "a value that is given in the assignment."
+    },
+    {
+     "term": "Enforcement mode",
+     "meaning": "Default works. Disabled only reports, without refusing."
+    },
+    {
+     "term": "Non-compliance message",
+     "meaning": "your text that people read when they are refused."
+    }
+   ],
+   "how": [
+    "The condition compares fields: equals, in, like, exists, combined with allOf, anyOf and not.",
+    "The effect is often a parameter too, so that you can begin with Audit and later take Deny.",
+    "The assignment has a name, a scope, parameters, a message and optional exclusions.",
+    "If the effect changes something, the assignment needs a managed identity with a role."
+   ],
+   "security": "Start each new rule in two steps: first Audit or enforcement mode Disabled, and look at what would be hit. Then Deny. Write a helpful message with a link to your internal page. People accept a rule more easily if they know why it exists and how they can do it right.",
+   "lab": {
+    "needs": "Owner or Resource Policy Contributor.",
+    "cost": "Free.",
+    "steps": [
+     "Policy, Definitions, search for: Require a tag on resources. Open it.",
+     "In the JSON find if, then, the field with the tag, and the parameter tagName.",
+     "Assign policy, scope rg-lab-policy. Parameter Tag Name: owner.",
+     "Set Policy enforcement to Disabled, and create the assignment.",
+     "After 15 minutes create a network security group without tags. It works.",
+     "Open Policy, Compliance. After the check the resource appears as Non-compliant.",
+     "Edit the assignment, set enforcement to Enabled, and try again after some minutes."
+    ],
+    "result": "The same rule first only reports and later refuses.",
+    "cleanup": "Delete the assignment and the group."
+   },
+   "powershell": "# Read a definition\n$def = Get-AzPolicyDefinition -Builtin |\n  Where-Object DisplayName -eq \"Require a tag on resources\"\n$def | ConvertTo-Json -Depth 20\n\n# Assign it, first only as a report\n$rg = Get-AzResourceGroup -Name \"rg-lab-policy\"\nNew-AzPolicyAssignment -Name \"lab-owner-tag\" -Scope $rg.ResourceId `\n  -PolicyDefinition $def -PolicyParameterObject @{ tagName = \"owner\" } `\n  -EnforcementMode DoNotEnforce\n\n# Later: really refuse\nUpdate-AzPolicyAssignment -Name \"lab-owner-tag\" -Scope $rg.ResourceId `\n  -EnforcementMode Default",
+   "cli": "# Read a definition\nDEF=$(az policy definition list \\\n  --query \"[?displayName=='Require a tag on resources'].name\" -o tsv)\naz policy definition show --name $DEF --query \"{if:policyRule.if, then:policyRule.then}\"\n\n# Assign it, first only as a report\nSCOPE=$(az group show -n rg-lab-policy --query id -o tsv)\naz policy assignment create --name lab-owner-tag --policy $DEF --scope $SCOPE \\\n  --params '{\"tagName\":{\"value\":\"owner\"}}' --enforcement-mode DoNotEnforce\n\n# Later: really refuse\naz policy assignment update --name lab-owner-tag --scope $SCOPE \\\n  --enforcement-mode Default",
+   "trouble": [
+    {
+     "symptom": "The policy does not refuse anything",
+     "cause": "Enforcement is Disabled, or the effect is Audit",
+     "check": "Assignment, Parameters and Enforcement",
+     "fix": "Change it after the test phase"
+    },
+    {
+     "symptom": "\"The policy assignment is missing the parameter\"",
+     "cause": "A parameter without a default value",
+     "check": "Definition, parameters",
+     "fix": "Fill it in"
+    },
+    {
+     "symptom": "The rule also hits resources without tags",
+     "cause": "Mode All instead of Indexed",
+     "check": "Definition, mode",
+     "fix": "Use Indexed for rules on tags and regions"
+    },
+    {
+     "symptom": "Nobody understands the error",
+     "cause": "No message of your own",
+     "check": "Assignment, Non-compliance messages",
+     "fix": "Write what to do"
+    }
+   ],
+   "case": {
+    "need": "The new rule \"storage only with TLS 1.2\" should be valid for 600 accounts. Some old applications may break.",
+    "design": "Assign the built-in policy with Audit, wait for the list, talk to the owners of the accounts on it, and change to Deny after the agreed date.",
+    "reasoning": "With Deny on the first day, updates of old accounts would fail in the middle of the night. The list from Audit shows the work before it hurts."
+   },
+   "exam": [
+    "Definition: what. Assignment: where and with which values.",
+    "Parameters make one definition usable many times.",
+    "Enforcement mode Disabled (DoNotEnforce) checks, but does not refuse.",
+    "The same definition can be assigned several times."
+   ],
+   "quiz": [
+    {
+     "question": "Two regions need the same rule with different values. What do you do?",
+     "options": [
+      "One assignment at the root with both values",
+      "Two definitions",
+      "Two tenants",
+      "One definition with a parameter and two assignments"
+     ],
+     "correct": 3,
+     "why": "That is what parameters are made for. You maintain only one rule."
+    },
+    {
+     "question": "What does enforcement mode Disabled do?",
+     "options": [
+      "Resources are checked and reported, but nothing is refused",
+      "The policy is valid only at night",
+      "The definition is deleted",
+      "Existing resources are deleted"
+     ],
+     "correct": 0,
+     "why": "It is the safe way to test a Deny rule."
+    },
+    {
+     "question": "Which part of a definition decides what happens?",
+     "options": [
+      "then, with the effect",
+      "displayName",
+      "if",
+      "mode"
+     ],
+     "correct": 0,
+     "why": "The if part chooses the resources, and the effect in the then part acts."
+    },
+    {
+     "question": "Which mode do you take for a rule about tags?",
+     "options": [
+      "All, in every case",
+      "Incremental",
+      "Complete",
+      "Indexed"
+     ],
+     "correct": 3,
+     "why": "Indexed only looks at types that can have tags and a region. Complete and Incremental are deployment modes."
+    },
+    {
+     "question": "Scenario: after a Deny rule the calls to the help desk double: \"Azure is broken.\" What was forgotten?",
+     "options": [
+      "A second subscription",
+      "More Owners",
+      "A lock",
+      "A clear message in the assignment, and a test phase with Audit"
+     ],
+     "correct": 3,
+     "why": "People must read what is not allowed and what they should do. A test phase shows who is affected."
+    }
+   ],
+   "recap": [
+    "If, then, with fields to fill in.",
+    "The assignment gives place and values.",
+    "First report, then refuse.",
+    "Write a helpful message."
+   ],
+   "syllabus": "Policy definitions, parameters, effects and assignments"
+  },
+  {
+   "id": "effects",
+   "title": "The policy effects",
+   "minutes": 13,
+   "simple": "The effect says what happens when a resource breaks the rule: write it down (Audit), refuse it (Deny), add something (Append, Modify), create what is missing (DeployIfNotExists), or nothing (Disabled).\n\nA teacher reads a homework: makes a note, gives it back, corrects it by hand, or adds the missing page.",
+   "why": "\"All VMs must send logs.\" With Deny people could no longer create VMs, and would be angry. With Audit you get a list, but no logs. With DeployIfNotExists the logging is set up by itself, and nobody has to think of it.",
+   "diagram": " request -> Disabled? -> Append/Modify -> Deny? -> Audit\n                                            |\n                                         refused\n   ... resource is created ...\n                 |\n                 v\n   AuditIfNotExists / DeployIfNotExists\n   (looks for a related resource, and creates it)",
+   "terms": [
+    {
+     "term": "Audit",
+     "meaning": "marks as not compliant and writes an entry in the activity log."
+    },
+    {
+     "term": "Deny",
+     "meaning": "refuses the creation or change."
+    },
+    {
+     "term": "Append",
+     "meaning": "adds fields to the request. Today Modify is better for tags."
+    },
+    {
+     "term": "Modify",
+     "meaning": "adds, replaces or removes tags and some properties. Needs a managed identity."
+    },
+    {
+     "term": "AuditIfNotExists",
+     "meaning": "reports if a related resource is missing, for example an extension."
+    },
+    {
+     "term": "DeployIfNotExists",
+     "meaning": "creates the missing related resource with a template. Needs a managed identity."
+    },
+    {
+     "term": "DenyAction",
+     "meaning": "refuses an action, at present deleting."
+    },
+    {
+     "term": "Manual",
+     "meaning": "a person confirms that a rule is fulfilled."
+    }
+   ],
+   "how": [
+    "First Azure checks whether the rule is disabled.",
+    "Then Append and Modify change the request.",
+    "Then Deny looks at the changed request. So a missing tag can be added first and is then no longer refused.",
+    "Then Audit writes its note.",
+    "After the successful creation, AuditIfNotExists and DeployIfNotExists look for the related resources."
+   ],
+   "security": "The managed identity of an assignment works with its own rights. Give it only the roles named in the definition, not Owner. Several policies work at the same time, and the strictest counts: if one of them says Deny, it is refused, whatever the others say.",
+   "lab": {
+    "needs": "Owner on a subscription (the assignment creates a role for its identity).",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-effects with the tag costcenter = 4711.",
+     "Policy, Definitions: Inherit a tag from the resource group if missing. Look at the effect: modify.",
+     "Assign it to rg-lab-effects, with the tag name costcenter.",
+     "On the tab Remediation look at Create a Managed Identity. Choose a region and create the assignment.",
+     "Wait 15 minutes. Then create a network security group without tags in the group.",
+     "Open its tags."
+    ],
+    "result": "The network security group has costcenter = 4711, although nobody typed it.",
+    "cleanup": "Delete the assignment, then the group. Look whether the role assignment of the identity is gone."
+   },
+   "powershell": "$rg  = Get-AzResourceGroup -Name \"rg-lab-effects\"\n$def = Get-AzPolicyDefinition -Builtin | Where-Object DisplayName -eq `\n  \"Inherit a tag from the resource group if missing\"\n\n# Modify needs an identity ...\n$a = New-AzPolicyAssignment -Name \"lab-inherit\" -Scope $rg.ResourceId `\n  -PolicyDefinition $def -PolicyParameterObject @{ tagName = \"costcenter\" } `\n  -IdentityType SystemAssigned -Location \"eastus\"\n\n# ... and the role that the definition asks for. If the ID is empty,\n# look at all properties with: $a | Format-List *\nNew-AzRoleAssignment -ObjectId $a.IdentityPrincipalId -ObjectType ServicePrincipal `\n  -RoleDefinitionName \"Contributor\" -Scope $rg.ResourceId",
+   "cli": "SCOPE=$(az group show -n rg-lab-effects --query id -o tsv)\nDEF=$(az policy definition list --query \\\n  \"[?displayName=='Inherit a tag from the resource group if missing'].name\" -o tsv)\n\n# Which role does the definition ask for?\naz policy definition show --name $DEF \\\n  --query \"policyRule.then.details.roleDefinitionIds\"\n\n# Modify needs an identity with this role\naz policy assignment create --name lab-inherit --policy $DEF --scope $SCOPE \\\n  --params '{\"tagName\":{\"value\":\"costcenter\"}}' \\\n  --mi-system-assigned --location eastus \\\n  --identity-scope $SCOPE --role Contributor",
+   "trouble": [
+    {
+     "symptom": "DeployIfNotExists does nothing",
+     "cause": "The identity has no role",
+     "check": "Assignment, Managed identity",
+     "fix": "Assign the role from the definition"
+    },
+    {
+     "symptom": "Only new resources are corrected",
+     "cause": "Old ones need a remediation task",
+     "check": "Policy, Remediation",
+     "fix": "Create a task"
+    },
+    {
+     "symptom": "A resource is refused although Modify adds the tag",
+     "cause": "Another rule asks for another tag",
+     "check": "The message names the assignment",
+     "fix": "Look at all assignments of this scope"
+    },
+    {
+     "symptom": "The tag appears only after a while",
+     "cause": "DeployIfNotExists and remediation work after the creation",
+     "check": "Activity log",
+     "fix": "Wait some minutes"
+    }
+   ],
+   "case": {
+    "need": "Every VM in production must send its logs to a central workspace. Teams create 50 VMs a month.",
+    "design": "A built-in initiative with DeployIfNotExists that installs the Azure Monitor Agent and connects the data collection rule. A remediation task for the VMs that exist already.",
+    "reasoning": "Deny would stop the teams, and Audit would only make a list. Here the rule does the work."
+   },
+   "exam": [
+    "Deny prevents, Audit only reports.",
+    "Modify and DeployIfNotExists need a managed identity.",
+    "Existing resources are only changed by a remediation task.",
+    "AuditIfNotExists and DeployIfNotExists look at a related resource.",
+    "To switch off a rule for some time: Disabled."
+   ],
+   "quiz": [
+    {
+     "question": "You want to know how many storage accounts break a rule, without disturbing anybody. Which effect?",
+     "options": [
+      "Modify",
+      "Deny",
+      "DeployIfNotExists",
+      "Audit"
+     ],
+     "correct": 3,
+     "why": "Audit marks and reports. Nobody is stopped."
+    },
+    {
+     "question": "A missing tag must be added automatically at creation. Which effect fits best?",
+     "options": [
+      "AuditIfNotExists",
+      "Deny",
+      "Modify",
+      "Audit"
+     ],
+     "correct": 2,
+     "why": "Modify can add, replace and remove tags, also on existing resources with a remediation task."
+    },
+    {
+     "question": "Which two effects need a managed identity?",
+     "options": [
+      "Append and Audit",
+      "Deny and Disabled",
+      "Audit and Deny",
+      "Modify and DeployIfNotExists"
+     ],
+     "correct": 3,
+     "why": "They change something, and for that somebody with rights is needed: the identity of the assignment."
+    },
+    {
+     "question": "Two policies are valid for a resource. One says Audit, the other one Deny. What happens?",
+     "options": [
+      "Azure shows an error and ignores both",
+      "It is only reported",
+      "The older one wins",
+      "The creation is refused"
+     ],
+     "correct": 3,
+     "why": "Each assignment is checked, and the strictest result counts."
+    },
+    {
+     "question": "Scenario: a diagnostic setting should exist on every Key Vault. It is a separate resource. Which effect creates it automatically?",
+     "options": [
+      "DeployIfNotExists",
+      "Modify",
+      "Deny",
+      "Append"
+     ],
+     "correct": 0,
+     "why": "The setting is a related resource, not a property. So the policy must deploy something."
+    }
+   ],
+   "recap": [
+    "Audit reports, Deny refuses, Modify corrects, DeployIfNotExists completes.",
+    "What changes something needs an identity.",
+    "Old resources need a remediation task.",
+    "The strictest rule counts."
+   ],
+   "compare": [
+    [
+     "Effect",
+     "New resources",
+     "Existing resources",
+     "Managed identity"
+    ],
+    [
+     "Audit",
+     "Reported",
+     "Reported",
+     "No"
+    ],
+    [
+     "Deny",
+     "Refused",
+     "Reported",
+     "No"
+    ],
+    [
+     "Modify",
+     "Changed",
+     "With remediation",
+     "Yes"
+    ],
+    [
+     "DeployIfNotExists",
+     "Completed",
+     "With remediation",
+     "Yes"
+    ],
+    [
+     "AuditIfNotExists",
+     "Reported",
+     "Reported",
+     "No"
+    ],
+    [
+     "Disabled",
+     "Nothing",
+     "Nothing",
+     "No"
+    ]
+   ],
+   "syllabus": "Common effects: Audit, Deny, Append, Modify, DeployIfNotExists and Disabled"
+  },
+  {
+   "id": "initiatives",
+   "title": "Initiatives: many policies as one package",
+   "minutes": 9,
+   "simple": "An initiative (also called policy set) is a package of several policies with one goal. You assign the package once, and not 40 rules one by one.\n\nLike a first-aid box: you do not buy plaster, bandage and scissors separately for each car.",
+   "why": "An auditor asks: \"Do you fulfil ISO 27001 in the cloud?\" With an initiative you have one number for it, for example 87%, and behind it the list of what is missing.",
+   "diagram": " Initiative \"Base rules Contoso\"\n   +- Allowed locations        (param: regions)\n   +- Require a tag            (param: owner)\n   +- Inherit a tag            (param: costcenter)\n   +- No public IP on NICs\n          |\n          | one assignment\n          v\n      mg-production  ->  one compliance number",
+   "terms": [
+    {
+     "term": "Initiative definition (policySetDefinition)",
+     "meaning": "the list of policies with their parameters."
+    },
+    {
+     "term": "Initiative parameter",
+     "meaning": "one value that is passed on to several policies."
+    },
+    {
+     "term": "Group",
+     "meaning": "a chapter in the initiative, for example \"Network\"."
+    },
+    {
+     "term": "Regulatory compliance",
+     "meaning": "built-in initiatives for standards such as ISO 27001 or CIS."
+    },
+    {
+     "term": "Microsoft cloud security benchmark",
+     "meaning": "the standard initiative of Defender for Cloud."
+    }
+   ],
+   "how": [
+    "You choose definitions and put them into an initiative.",
+    "You connect their parameters with parameters of the initiative, so that each value is entered only once.",
+    "You assign the initiative. All policies in it are checked.",
+    "A resource is compliant with the initiative only if it fulfils all its policies.",
+    "If you add a policy later, it is valid in all assignments of the initiative."
+   ],
+   "security": "The green number of a standard does not mean that you passed the audit. Many demands are about processes and people, which Azure cannot check. Be careful with a change in an initiative with Deny: it is valid at once everywhere. Keep initiatives in Git, with a version and a test scope.",
+   "lab": {
+    "needs": "Owner or Resource Policy Contributor.",
+    "cost": "Free.",
+    "steps": [
+     "Policy, Definitions, + Initiative definition.",
+     "Location: your subscription. Name: Lab base rules. Category: create new, Lab.",
+     "Add the policies Allowed locations and Require a tag on resources.",
+     "On Initiative parameters create regions (type Array) and tag (type String).",
+     "On Policy parameters connect both policies with these values. Save.",
+     "Assign the initiative to a test resource group and fill in both values.",
+     "After the check open Compliance and the initiative."
+    ],
+    "result": "One line for the package, and when you open it, one line for each policy.",
+    "cleanup": "Delete the assignment first, then the initiative."
+   },
+   "powershell": "$loc = Get-AzPolicyDefinition -Builtin | Where-Object DisplayName -eq \"Allowed locations\"\n$tag = Get-AzPolicyDefinition -Builtin | Where-Object DisplayName -eq \"Require a tag on resources\"\n\n$set = @(\n  @{ policyDefinitionId = $loc.Id\n     parameters = @{ listOfAllowedLocations = @{ value = @(\"northeurope\") } } },\n  @{ policyDefinitionId = $tag.Id\n     parameters = @{ tagName = @{ value = \"owner\" } } }\n) | ConvertTo-Json -Depth 10\n\n$ini = New-AzPolicySetDefinition -Name \"lab-base-rules\" `\n  -DisplayName \"Lab base rules\" -PolicyDefinition $set\n$rg = Get-AzResourceGroup -Name \"rg-lab-policy\"\nNew-AzPolicyAssignment -Name \"lab-base\" -Scope $rg.ResourceId `\n  -PolicySetDefinition $ini",
+   "cli": "LOC=$(az policy definition list --query \"[?displayName=='Allowed locations'].id\" -o tsv)\nTAG=$(az policy definition list --query \"[?displayName=='Require a tag on resources'].id\" -o tsv)\ncat > set.json <<JSON\n[\n  { \"policyDefinitionId\": \"$LOC\",\n    \"parameters\": { \"listOfAllowedLocations\": { \"value\": [\"northeurope\"] } } },\n  { \"policyDefinitionId\": \"$TAG\",\n    \"parameters\": { \"tagName\": { \"value\": \"owner\" } } }\n]\nJSON\naz policy set-definition create --name lab-base-rules \\\n  --display-name \"Lab base rules\" --definitions set.json\n\nSCOPE=$(az group show -n rg-lab-policy --query id -o tsv)\naz policy assignment create --name lab-base \\\n  --policy-set-definition lab-base-rules --scope $SCOPE",
+   "trouble": [
+    {
+     "symptom": "The initiative cannot be deleted",
+     "cause": "It is still assigned",
+     "check": "Policy, Assignments",
+     "fix": "Delete the assignments first"
+    },
+    {
+     "symptom": "A policy is missing in the list when you build it",
+     "cause": "It is stored at another scope",
+     "check": "Location of the definition",
+     "fix": "Store both at the same or a higher level"
+    },
+    {
+     "symptom": "Everything is 0% after the assignment",
+     "cause": "The first check is not finished",
+     "check": "Compliance: Not started",
+     "fix": "Wait, or start a scan"
+    },
+    {
+     "symptom": "One number is bad, and nobody knows why",
+     "cause": "One policy fails for all",
+     "check": "Open the initiative, sort by policies",
+     "fix": "Start with the largest group"
+    }
+   ],
+   "case": {
+    "need": "A bank must show that its 30 subscriptions fulfil the CIS rules. Today this is an Excel file.",
+    "design": "Assign the built-in CIS initiative at the top management group, with a monthly report, an owner for each open point and exemptions with an end date.",
+    "reasoning": "The list is renewed each day without work. The Excel file was old on the day it was finished."
+   },
+   "exam": [
+    "\"Several policies with one goal\": initiative.",
+    "Assigned once, one compliance result.",
+    "An initiative contains definitions, not other initiatives.",
+    "An initiative with one policy is allowed, and makes it easy to add more later."
+   ],
+   "quiz": [
+    {
+     "question": "You have to assign 15 policies together to eight subscriptions. What is the best way?",
+     "options": [
+      "One initiative, assigned to a management group",
+      "120 single assignments",
+      "15 locks",
+      "A custom role with 15 actions"
+     ],
+     "correct": 0,
+     "why": "One package, one assignment. Later changes are made in one place."
+    },
+    {
+     "question": "When is a resource compliant with an initiative?",
+     "options": [
+      "When it fulfils half of them",
+      "When it fulfils all policies in it",
+      "When it has a tag",
+      "When it fulfils at least one"
+     ],
+     "correct": 1,
+     "why": "One broken policy is enough to make the resource non-compliant in this package."
+    },
+    {
+     "question": "Why do you give an initiative parameters of its own?",
+     "options": [
+      "To lock it",
+      "Because policies have no parameters",
+      "To make it faster",
+      "To enter a value once and use it in several policies"
+     ],
+     "correct": 3,
+     "why": "It avoids different values, for example two lists of regions that do not match."
+    },
+    {
+     "question": "What is a regulatory compliance initiative?",
+     "options": [
+      "A contract with Microsoft",
+      "A role for auditors",
+      "A built-in package with policies for a standard such as ISO 27001",
+      "A backup of all policies"
+     ],
+     "correct": 2,
+     "why": "It helps to see the technical state. Processes must still be proven in other ways."
+    },
+    {
+     "question": "Scenario: you add a Deny policy to an initiative that is assigned in 20 subscriptions. What should you do before?",
+     "options": [
+      "Nothing, new policies work only after approval",
+      "Make all users Owner",
+      "Delete all assignments",
+      "Test it with Audit in a small scope, because it is valid everywhere at once"
+     ],
+     "correct": 3,
+     "why": "The change goes to all assignments. A mistake would stop 20 subscriptions."
+    }
+   ],
+   "recap": [
+    "A package with one goal and one result.",
+    "Values are entered once.",
+    "Changes are valid everywhere: test them first.",
+    "Begin with initiatives, also for a few rules."
+   ],
+   "syllabus": "Initiatives (policy sets), initiative definitions and assignments"
+  },
+  {
+   "id": "exemptions",
+   "title": "Exclusions, exemptions and remediation",
+   "minutes": 11,
+   "simple": "Sometimes a rule must not be valid somewhere. An exclusion cuts a place out of the assignment: nobody looks there. An exemption is an official exception: it is known, has a reason and an end date.\n\nRemediation is repairing: it brings old resources up to the rule.",
+   "why": "One old application needs a public address until June. If you switch off the rule for everybody, the hole is in all 40 subscriptions. With an exemption it is exactly one resource, until 30 June, with the name of the person who decided.",
+   "diagram": " assignment on mg-production\n   +- sub-a      checked\n   +- sub-b      checked\n   |    +- vm-old   EXEMPTION until 30 June\n   |                (visible in the report)\n   +- sub-lab    EXCLUDED\n                  (not in the report at all)",
+   "terms": [
+    {
+     "term": "Exclusion (notScopes)",
+     "meaning": "part of the assignment, a list of places that are not checked."
+    },
+    {
+     "term": "Exemption",
+     "meaning": "an own object at a resource or scope, with a category and an end."
+    },
+    {
+     "term": "Waiver",
+     "meaning": "we accept the risk for some time."
+    },
+    {
+     "term": "Mitigated",
+     "meaning": "we solved the goal in another way."
+    },
+    {
+     "term": "Remediation task",
+     "meaning": "lets Modify and DeployIfNotExists work on existing resources."
+    }
+   ],
+   "how": [
+    "Exclusion: in the assignment, field Exclusions, choose the scope.",
+    "Exemption: in Compliance, choose the resource, Create exemption, with category, end and description.",
+    "After the end of an exemption the rule is valid again. The object stays as a proof.",
+    "Remediation: Policy, Remediation, choose the policy and the region, then start the task. The identity of the assignment does the work."
+   ],
+   "security": "An exemption is a decision about a risk. So not everybody should be able to make one: it needs rights for the exemption and also for the assignment (exempt/Action). Ask for an end date each time, and look at the list each month. Start remediation first in a small scope. The identity really changes resources in production.",
+   "lab": {
+    "needs": "Owner on a test subscription. The group and policy from the lesson about effects.",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-remedy with the tag costcenter = 4711 and, before any policy, a network security group nsg-old without tags.",
+     "Assign \"Inherit a tag from the resource group if missing\" with the tag costcenter and a managed identity.",
+     "Wait for the check, or start a scan. nsg-old is Non-compliant.",
+     "Policy, Remediation, select the policy, Remediate. Watch the task.",
+     "Look at the tags of nsg-old.",
+     "Now assign \"Require a tag on resources\" with the tag owner, and create an exemption for nsg-old: category Waiver, end tomorrow, with a reason."
+    ],
+    "result": "nsg-old has the tag costcenter, and in the second policy it is shown as Exempt.",
+    "cleanup": "Delete the exemption, both assignments and the group."
+   },
+   "powershell": "$rg = Get-AzResourceGroup -Name \"rg-lab-remedy\"\n$a  = Get-AzPolicyAssignment -Name \"lab-inherit\" -Scope $rg.ResourceId\n\n# Repair the old resources\nStart-AzPolicyRemediation -Name \"fix-tags\" -PolicyAssignmentId $a.Id `\n  -ResourceGroupName $rg.ResourceGroupName\n\n# An exception with an end\n$b   = Get-AzPolicyAssignment -Name \"lab-owner-tag\" -Scope $rg.ResourceId\n$nsg = Get-AzNetworkSecurityGroup -Name \"nsg-old\" -ResourceGroupName \"rg-lab-remedy\"\nNew-AzPolicyExemption -Name \"nsg-old-until-june\" -PolicyAssignment $b `\n  -Scope $nsg.Id -ExemptionCategory Waiver `\n  -ExpiresOn (Get-Date).AddDays(30) -Description \"Replaced in June, ticket 812\"",
+   "cli": "# Repair the old resources\naz policy remediation create --name fix-tags -g rg-lab-remedy \\\n  --policy-assignment lab-inherit\naz policy remediation show --name fix-tags -g rg-lab-remedy \\\n  --query \"{state:provisioningState, done:deploymentStatus}\"\n\n# An exception with an end\nSCOPE=$(az group show -n rg-lab-remedy --query id -o tsv)\nNSG=$(az network nsg show -g rg-lab-remedy -n nsg-old --query id -o tsv)\naz policy exemption create --name nsg-old-until-june \\\n  --policy-assignment \"$SCOPE/providers/Microsoft.Authorization/policyAssignments/lab-owner-tag\" \\\n  --exemption-category Waiver --scope $NSG \\\n  --expires-on \"$(date -u -d '+30 days' +%Y-%m-%dT%H:%M:%SZ)\" \\\n  --description \"Replaced in June, ticket 812\"",
+   "trouble": [
+    {
+     "symptom": "Remediation finds 0 resources",
+     "cause": "The check has not run yet, or the effect is Audit",
+     "check": "Compliance",
+     "fix": "Start a scan. Only Modify and DeployIfNotExists can repair"
+    },
+    {
+     "symptom": "Remediation fails with AuthorizationFailed",
+     "cause": "The identity has no role",
+     "check": "Task, Error details",
+     "fix": "Assign the role from the definition"
+    },
+    {
+     "symptom": "An exception suddenly does not work any more",
+     "cause": "It expired",
+     "check": "Policy, Exemptions",
+     "fix": "Renew it with a reason, or repair the resource"
+    },
+    {
+     "symptom": "Nobody knows why a resource group is not checked",
+     "cause": "It is excluded",
+     "check": "Assignment, Exclusions",
+     "fix": "Change it into an exemption with a reason"
+    }
+   ],
+   "case": {
+    "need": "Two weeks before an audit 300 resources have no cost centre. 12 of them belong to an old system that does not accept changes.",
+    "design": "Policy with Modify and a remediation task for the 288, in steps. Exemptions of the category Waiver for the 12 until the system is switched off.",
+    "reasoning": "The auditor sees that the rule works, and that the exceptions are known, explained and limited. That is better than 100% which nobody believes."
+   },
+   "exam": [
+    "Exclusion: no check. Exemption: check, but shown as Exempt.",
+    "An exemption can expire.",
+    "Existing resources: remediation task, only for Modify and DeployIfNotExists.",
+    "Policy does not repair anything with Deny."
+   ],
+   "quiz": [
+    {
+     "question": "One VM must break a rule until the end of March. The exception should be visible and end by itself. What do you take?",
+     "options": [
+      "A lock",
+      "An exemption with an end date",
+      "You delete the assignment",
+      "An exclusion of the subscription"
+     ],
+     "correct": 1,
+     "why": "It belongs to this VM only, is in the report and expires."
+    },
+    {
+     "question": "What is a remediation task for?",
+     "options": [
+      "It changes Audit into Deny",
+      "It sends an email to owners",
+      "It deletes resources that break rules",
+      "It applies Modify or DeployIfNotExists to existing resources"
+     ],
+     "correct": 3,
+     "why": "New resources are corrected at creation. For the old ones you start the task."
+    },
+    {
+     "question": "A whole sandbox management group should not be checked by a policy. What is simplest?",
+     "options": [
+      "An exclusion in the assignment",
+      "A second tenant",
+      "Remove the Owners",
+      "An exemption for each resource"
+     ],
+     "correct": 0,
+     "why": "For a whole area which is never meant, the exclusion is right."
+    },
+    {
+     "question": "Which category says \"we reached the goal in another way\"?",
+     "options": [
+      "Disabled",
+      "Mitigated",
+      "Audit",
+      "Waiver"
+     ],
+     "correct": 1,
+     "why": "Waiver means that the risk is accepted for some time."
+    },
+    {
+     "question": "Scenario: a remediation task fails for all resources with AuthorizationFailed. What is missing?",
+     "options": [
+      "A tag on the identity",
+      "A licence for Azure Policy",
+      "Your own role Owner",
+      "A role for the managed identity of the assignment"
+     ],
+     "correct": 3,
+     "why": "The identity does the work. If the assignment was made by script, the role is often forgotten."
+    }
+   ],
+   "recap": [
+    "Exclusion is silent, exemption is documented.",
+    "Every exception has an end and a reason.",
+    "Remediation repairs old resources.",
+    "The identity needs the role."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Exclusion",
+     "Exemption"
+    ],
+    [
+     "Where it is stored",
+     "In the assignment",
+     "Own object at the resource"
+    ],
+    [
+     "Visible in the report",
+     "No",
+     "Yes, as Exempt"
+    ],
+    [
+     "End date",
+     "No",
+     "Possible"
+    ],
+    [
+     "Reason",
+     "No",
+     "Category and text"
+    ],
+    [
+     "Good for",
+     "Whole areas, for example a sandbox",
+     "Single cases"
+    ]
+   ],
+   "syllabus": "Exemptions, exclusions and remediation tasks"
+  },
+  {
+   "id": "compliance",
+   "title": "Compliance states and evaluation",
+   "minutes": 10,
+   "simple": "Azure Policy regularly checks all resources and gives each of them a state: compliant, non-compliant, exempt and some others. From this comes a percentage.\n\nLike the yearly inspection of a car: passed, not passed, or not inspected yet.",
+   "why": "A manager sees \"62% compliant\" and is shocked. You open the list and see: one single rule about tags fails for 2,000 disks. One remediation task later it is 96%. Who can read the numbers works on the right thing.",
+   "diagram": " new assignment ......... starts after ~5 min\n resource changed ....... result after ~15 min\n everything ............. once every 24 hours\n you are in a hurry ..... start a scan\n          |\n          v\n Compliant | Non-compliant | Exempt | Not started",
+   "terms": [
+    {
+     "term": "Compliant",
+     "meaning": "fulfils the rule."
+    },
+    {
+     "term": "Non-compliant",
+     "meaning": "breaks the rule."
+    },
+    {
+     "term": "Exempt",
+     "meaning": "has an exemption. Counts as fulfilled in the percentage."
+    },
+    {
+     "term": "Conflicting",
+     "meaning": "two rules contradict each other, for example two different values for the same tag."
+    },
+    {
+     "term": "Not started",
+     "meaning": "has not been checked yet."
+    },
+    {
+     "term": "Unknown",
+     "meaning": "for the effect Manual, until somebody confirms it."
+    },
+    {
+     "term": "Evaluation",
+     "meaning": "the check."
+    }
+   ],
+   "how": [
+    "After an assignment it takes about five minutes until it is active, and then the check begins. Large scopes need longer.",
+    "If you create or change a resource, its result is there after about 15 minutes.",
+    "All others are checked once every 24 hours.",
+    "You can start a scan yourself, for a resource group or a subscription.",
+    "You can query the current state for many subscriptions at once in Azure Resource Graph."
+   ],
+   "security": "A percentage can hide the important things. One open database is worse than 500 missing tags, but counts less. So sort by danger first. Send the state regularly to a dashboard, and give each open point an owner. Alerts can be created from the policy events in the activity log.",
+   "lab": {
+    "needs": "Reader for looking, Resource Policy Contributor or Owner for the scan. An assignment from the lessons before.",
+    "cost": "Free.",
+    "steps": [
+     "Policy, Compliance. Set the scope to your test subscription.",
+     "Open an assignment. Look at the tabs Policies, Non-compliant resources and Events.",
+     "Open a resource that is not compliant, and Compliance reason (Details). It shows the current and the wanted value.",
+     "Repair it, for example by adding the tag.",
+     "Start a scan in Cloud Shell, and look at the page again after it is finished."
+    ],
+    "result": "The state changes from Non-compliant to Compliant, and the percentage rises.",
+    "cleanup": "Nothing needed."
+   },
+   "powershell": "# Start a check for one group and wait\nStart-AzPolicyComplianceScan -ResourceGroupName \"rg-lab-policy\"\n\n# What breaks which rule?\nGet-AzPolicyState -ResourceGroupName \"rg-lab-policy\" `\n  -Filter \"ComplianceState eq 'NonCompliant'\" |\n  Select-Object PolicyAssignmentName, PolicyDefinitionAction, ResourceId\n\n# Short overview of the subscription\n(Get-AzPolicyStateSummary).Results",
+   "cli": "# Start a check for one group and wait\naz policy state trigger-scan -g rg-lab-policy\n\n# What breaks which rule?\naz policy state list -g rg-lab-policy \\\n  --filter \"complianceState eq 'NonCompliant'\" \\\n  --query \"[].{rule:policyAssignmentName, effect:policyDefinitionAction, resource:resourceId}\" -o table\n\n# Short overview\naz policy state summarize -g rg-lab-policy \\\n  --query \"results.{resources:nonCompliantResources, policies:nonCompliantPolicies}\"",
+   "trouble": [
+    {
+     "symptom": "You repaired it, and it still says Non-compliant",
+     "cause": "The check has not run yet",
+     "check": "Time of the last check",
+     "fix": "Wait 15 minutes or start a scan"
+    },
+    {
+     "symptom": "0 of 0 resources",
+     "cause": "The rule looks at a type that does not exist here",
+     "check": "Definition, condition",
+     "fix": "This is correct"
+    },
+    {
+     "symptom": "Conflicting",
+     "cause": "Two Modify rules with different values",
+     "check": "Both assignments",
+     "fix": "Remove one"
+    },
+    {
+     "symptom": "The scan takes very long",
+     "cause": "A large subscription",
+     "check": "The command is still running",
+     "fix": "Scan only the resource group"
+    }
+   ],
+   "case": {
+    "need": "Your company wants 95% in three months. Today it is 62% with 31 rules in 20 subscriptions.",
+    "design": "Export the list and group it by rule. Repair what a remediation task can do. Give the dangerous points to owners with a date. Remove rules that nobody needs. Document exceptions.",
+    "reasoning": "Two or three rules usually cause most of the points. With the sorting you reach 90% in two weeks, and have time for the difficult rest."
+   },
+   "exam": [
+    "Automatic check every 24 hours.",
+    "Start by hand: az policy state trigger-scan or Start-AzPolicyComplianceScan.",
+    "A new assignment does not work in the first minutes.",
+    "Non-compliant resources keep running."
+   ],
+   "quiz": [
+    {
+     "question": "How often does Azure Policy check all resources automatically?",
+     "options": [
+      "Once a week",
+      "Every 5 minutes",
+      "Once every 24 hours",
+      "Only after your order"
+     ],
+     "correct": 2,
+     "why": "Changes to single resources are checked earlier, within about 15 minutes."
+    },
+    {
+     "question": "You want to see the result now. Which command starts the check?",
+     "options": [
+      "az deployment group what-if",
+      "az policy state trigger-scan",
+      "az policy definition list",
+      "az policy assignment create"
+     ],
+     "correct": 1,
+     "why": "It starts an evaluation. With -g only for one resource group, which is much faster."
+    },
+    {
+     "question": "What does the state Exempt mean?",
+     "options": [
+      "There is an official exception for this resource",
+      "The resource has no owner",
+      "The resource was deleted",
+      "The check failed"
+     ],
+     "correct": 0,
+     "why": "The exemption is visible and can have an end date."
+    },
+    {
+     "question": "Directly after the assignment the page shows Not started. What do you do?",
+     "options": [
+      "Assign Owner",
+      "Delete the assignment",
+      "Restart the resources",
+      "Wait for the first check"
+     ],
+     "correct": 3,
+     "why": "The assignment first becomes active, and then the check runs."
+    },
+    {
+     "question": "Scenario: compliance is 62%. One rule fails for 2,000 disks without a tag, another one for one public database. What do you do first?",
+     "options": [
+      "Only the tags, because they change the number most",
+      "Delete both rules",
+      "Nothing before the next audit",
+      "Repair the public database, then the tags with a task"
+     ],
+     "correct": 3,
+     "why": "First the danger, then the number. The tags can be repaired in one go."
+    }
+   ],
+   "recap": [
+    "5 minutes, 15 minutes, 24 hours, or a scan.",
+    "Read the reason, not only the percentage.",
+    "Sort by danger.",
+    "Non-compliant does not mean switched off."
+   ],
+   "syllabus": "Compliance states, evaluation and remediation"
+  },
+  {
+   "id": "customdef",
+   "title": "Built-in and custom definitions",
+   "minutes": 11,
+   "simple": "Microsoft delivers hundreds of finished rules. If none fits, you write your own. It is a small JSON text with a condition and an effect.\n\nLike clothes: first look in the shop, and go to the tailor only if nothing fits.",
+   "why": "Your company wants: names of resource groups must begin with rg-. There is no ready rule for it. Your own policy needs about ten lines, and after that nobody has to check names by hand.",
+   "diagram": " {\n   \"if\": {\n     \"allOf\": [\n       { \"field\": \"type\",\n         \"equals\": \"<type: resource groups>\" },\n       { \"field\": \"name\", \"notLike\": \"rg-*\" }\n     ]\n   },\n   \"then\": { \"effect\": \"deny\" }\n }",
+   "terms": [
+    {
+     "term": "Built-in",
+     "meaning": "made and looked after by Microsoft. New versions come automatically within limits."
+    },
+    {
+     "term": "Custom",
+     "meaning": "made and looked after by you."
+    },
+    {
+     "term": "Field",
+     "meaning": "what is compared, for example type, name, location, tags['owner'] or an alias."
+    },
+    {
+     "term": "allOf, anyOf, not",
+     "meaning": "and, or, not."
+    },
+    {
+     "term": "count",
+     "meaning": "counts elements, for example rules in a security group."
+    },
+    {
+     "term": "Definition location",
+     "meaning": "the management group or subscription in which the definition is stored."
+    }
+   ],
+   "how": [
+    "Search for a built-in one first, also with other words.",
+    "If one nearly fits, duplicate it and change the copy.",
+    "Write the condition so that it describes the forbidden state.",
+    "Save it at the management group that is above all later assignments.",
+    "Test in a small scope with Audit: one good and one bad example.",
+    "Put it into Git, and let a pipeline create it."
+   ],
+   "security": "A wrong condition with Deny can stop a whole company. So look at it twice: does it hit too much? Write the effect as a parameter with the values Audit, Deny and Disabled. Then you can switch it off quickly without changing the definition.",
+   "lab": {
+    "needs": "Owner or Resource Policy Contributor on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Policy, Definitions, + Policy definition.",
+     "Location: your test subscription. Name: Resource group names begin with rg-. Category: Lab.",
+     "Insert the policy rule from the CLI part below (mode All). Save.",
+     "Assign it to the subscription, with the effect Audit.",
+     "Create a group named test-wrong. It works.",
+     "Change the parameter of the assignment to Deny, wait 15 minutes and create test-wrong2."
+    ],
+    "result": "The second group is refused. A group named rg-lab-right is created.",
+    "cleanup": "Delete the assignment, the definition and the groups."
+   },
+   "powershell": "$rule = @'\n{ \"if\": { \"allOf\": [\n    { \"field\": \"type\", \"equals\": \"Microsoft.Resources/subscriptions/resourceGroups\" },\n    { \"field\": \"name\", \"notLike\": \"rg-*\" } ] },\n  \"then\": { \"effect\": \"[parameters('effect')]\" } }\n'@\n$param = @'\n{ \"effect\": { \"type\": \"String\", \"defaultValue\": \"Audit\",\n  \"allowedValues\": [\"Audit\",\"Deny\",\"Disabled\"] } }\n'@\n$def = New-AzPolicyDefinition -Name \"rg-naming\" `\n  -DisplayName \"Resource group names begin with rg-\" `\n  -Mode All -Policy $rule -Parameter $param\n\n$sub = (Get-AzContext).Subscription.Id\nNew-AzPolicyAssignment -Name \"rg-naming\" -Scope \"/subscriptions/$sub\" `\n  -PolicyDefinition $def",
+   "cli": "cat > rule.json <<'JSON'\n{ \"if\": { \"allOf\": [\n    { \"field\": \"type\", \"equals\": \"Microsoft.Resources/subscriptions/resourceGroups\" },\n    { \"field\": \"name\", \"notLike\": \"rg-*\" } ] },\n  \"then\": { \"effect\": \"[parameters('effect')]\" } }\nJSON\ncat > params.json <<'JSON'\n{ \"effect\": { \"type\": \"String\", \"defaultValue\": \"Audit\",\n  \"allowedValues\": [\"Audit\",\"Deny\",\"Disabled\"] } }\nJSON\naz policy definition create --name rg-naming --mode All \\\n  --display-name \"Resource group names begin with rg-\" \\\n  --rules rule.json --params params.json\n\naz policy assignment create --name rg-naming --policy rg-naming\n\n# DESTRUCTIVE: first the assignment, then the definition\naz policy assignment delete --name rg-naming\naz policy definition delete --name rg-naming",
+   "trouble": [
+    {
+     "symptom": "The rule finds no resource groups",
+     "cause": "Mode Indexed",
+     "check": "Definition, mode",
+     "fix": "Use All"
+    },
+    {
+     "symptom": "\"The policy definition ... alias could not be found\"",
+     "cause": "The property has no alias or is written wrongly",
+     "check": "az provider show with aliases",
+     "fix": "Use the right alias"
+    },
+    {
+     "symptom": "The definition cannot be assigned in another subscription",
+     "cause": "It is stored in the first subscription",
+     "check": "Definition location",
+     "fix": "Save it at a management group"
+    },
+    {
+     "symptom": "Service groups such as MC_ or NetworkWatcherRG are refused",
+     "cause": "The rule is too strict",
+     "check": "Error message of the service",
+     "fix": "Add exceptions to the condition"
+    }
+   ],
+   "case": {
+    "need": "Security wants: no network security group may allow port 3389 or 22 from the internet.",
+    "design": "First look for a built-in policy: \"Management ports should be closed on your virtual machines\" and similar exist as audits. For a real Deny write your own rule on securityRules with access, direction, port and source, and test ranges such as 3000-4000 too.",
+    "reasoning": "The condition is harder than it looks, because ports can be lists and ranges. Audit in the first two weeks shows the cases that you forgot."
+   },
+   "exam": [
+    "First built-in, then custom.",
+    "The location of the definition limits where it can be assigned.",
+    "Effect as a parameter: change without a new definition.",
+    "\"names must begin with\": custom policy with like or match."
+   ],
+   "quiz": [
+    {
+     "question": "You need a rule that exists as a built-in policy except for one detail. What do you do?",
+     "options": [
+      "Ask each team to take care",
+      "Change the built-in definition",
+      "Duplicate the built-in definition and change the copy",
+      "Write a role"
+     ],
+     "correct": 2,
+     "why": "Built-in definitions cannot be changed. The copy is a custom definition that you look after."
+    },
+    {
+     "question": "A custom definition is stored in subscription A. Can you assign it in subscription B?",
+     "options": [
+      "Only with the same region",
+      "Yes, always",
+      "No, it would have to be stored at a management group above both",
+      "Yes, with a lock"
+     ],
+     "correct": 2,
+     "why": "A definition is usable at its location and below."
+    },
+    {
+     "question": "Which condition finds names that do not begin with rg- ?",
+     "options": [
+      "\"field\": \"location\", \"notLike\": \"rg-*\"",
+      "\"field\": \"tags\", \"exists\": \"rg-\"",
+      "\"field\": \"name\", \"notLike\": \"rg-*\"",
+      "\"field\": \"name\", \"equals\": \"rg-\""
+     ],
+     "correct": 2,
+     "why": "The star stands for any characters. equals would compare the whole name."
+    },
+    {
+     "question": "Why do you write the effect as a parameter?",
+     "options": [
+      "To change between Audit, Deny and Disabled in the assignment",
+      "To save money",
+      "To hide the effect",
+      "Because otherwise it does not work"
+     ],
+     "correct": 0,
+     "why": "In an emergency you switch the rule to Disabled in one place."
+    },
+    {
+     "question": "Scenario: after your naming rule the creation of an AKS cluster fails. Why?",
+     "options": [
+      "AKS does not support policies",
+      "The service creates a group named MC_..., which your rule refuses",
+      "The policy deletes clusters",
+      "AKS needs another tenant"
+     ],
+     "correct": 1,
+     "why": "Services create groups with their own names. Your rule needs exceptions for these patterns."
+    }
+   ],
+   "recap": [
+    "Shop first, then tailor.",
+    "Describe the forbidden state.",
+    "Save it high enough, test it low.",
+    "Effect as a parameter, file in Git."
+   ],
+   "compare": [
+    [
+     "Question",
+     "Built-in",
+     "Custom"
+    ],
+    [
+     "Who repairs it",
+     "Microsoft",
+     "You"
+    ],
+    [
+     "Ready at once",
+     "Yes",
+     "No"
+    ],
+    [
+     "Exactly your rule",
+     "Seldom",
+     "Yes"
+    ],
+    [
+     "Where usable",
+     "Everywhere",
+     "At and below its location"
+    ]
+   ],
+   "syllabus": "Built-in versus custom policy definitions"
+  },
+  {
+   "id": "policyscope",
+   "title": "Policy scope and inheritance",
+   "minutes": 9,
+   "simple": "A policy works where you assign it and everywhere below. Several assignments work at the same time. A lower one cannot weaken an upper one.\n\nLike laws: the country forbids it, and the city may be stricter, but may not allow it.",
+   "why": "A team leader assigns \"all regions allowed\" to his resource group and wonders why West US is still refused. The rule from above is still valid. With policies, allowing something below does not help.",
+   "diagram": " mg-contoso      allowed: northeurope, westeurope\n    |\n sub-shop        allowed: northeurope\n    |\n rg-web          allowed: all\n    |\n    v\n result in rg-web: only northeurope\n (every rule must be fulfilled)",
+   "terms": [
+    {
+     "term": "Assignment scope",
+     "meaning": "management group, subscription or resource group. In special cases a single resource."
+    },
+    {
+     "term": "Cumulative, most restrictive",
+     "meaning": "all rules are added, and the strictest result counts."
+    },
+    {
+     "term": "Exclusion",
+     "meaning": "takes a part out of the scope."
+    },
+    {
+     "term": "Assignment limit",
+     "meaning": "200 policies or initiatives for each scope."
+    }
+   ],
+   "how": [
+    "Azure collects all assignments on the way from the resource up to the root.",
+    "Each of them is checked alone.",
+    "If one refuses, the request is refused.",
+    "The message names the assignment, so that you find the responsible place.",
+    "To allow something below, you must change the upper assignment, or use an exclusion or exemption."
+   ],
+   "security": "Few rules at the top, which are really valid for all. Strict rules one level lower, for example only for production. Name each assignment so that people recognise the level: mg-prod-deny-public-ip. Try every change first in a management group for tests that is built like the real one.",
+   "lab": {
+    "needs": "Owner or Resource Policy Contributor on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-scope. Assign \"Allowed locations\" to the subscription, with North Europe and West Europe. If others use this subscription, use enforcement Disabled, and only read on.",
+     "Assign it again to rg-lab-scope, only with North Europe.",
+     "After 15 minutes try to create a network security group in West Europe in this group.",
+     "Read the message: which assignment refused it?",
+     "Change the lower assignment to East US only, and try East US."
+    ],
+    "result": "East US is refused by the upper rule, and North Europe by the lower one. Nothing is possible any more. This is how contradictions look.",
+    "cleanup": "Delete both assignments and the group."
+   },
+   "powershell": "$rg = Get-AzResourceGroup -Name \"rg-lab-scope\"\n\n# All assignments that are valid here, also from above\nGet-AzPolicyAssignment -Scope $rg.ResourceId |\n  Select-Object DisplayName, Scope, EnforcementMode\n\n# Take a place out of an assignment\n$sub = (Get-AzContext).Subscription.Id\nUpdate-AzPolicyAssignment -Name \"sub-locations\" -Scope \"/subscriptions/$sub\" `\n  -NotScope $rg.ResourceId",
+   "cli": "SCOPE=$(az group show -n rg-lab-scope --query id -o tsv)\nSUB=$(az account show --query id -o tsv)\n\n# All assignments that are valid here, also from above\naz policy assignment list --scope $SCOPE --disable-scope-strict-match \\\n  --query \"[].{name:displayName, scope:scope, mode:enforcementMode}\" -o table\n\n# Take a place out of an assignment\naz policy assignment update --name sub-locations \\\n  --scope /subscriptions/$SUB --not-scopes $SCOPE",
+   "trouble": [
+    {
+     "symptom": "Nothing can be created any more",
+     "cause": "Two rules contradict each other",
+     "check": "Messages of both assignments",
+     "fix": "Correct one of them"
+    },
+    {
+     "symptom": "An allowed region is refused",
+     "cause": "A stricter rule from above",
+     "check": "Column Scope in the list of assignments",
+     "fix": "Exclusion or exemption at the upper assignment"
+    },
+    {
+     "symptom": "You see the assignment, but cannot change it",
+     "cause": "It belongs to a level without rights for you",
+     "check": "Scope",
+     "fix": "Talk to the responsible team"
+    },
+    {
+     "symptom": "A moved subscription suddenly has other rules",
+     "cause": "Inheritance from the new group",
+     "check": "Management group",
+     "fix": "Plan it before the move"
+    }
+   ],
+   "case": {
+    "need": "The company allows two regions. A new project in Singapore needs a third one, only for this project.",
+    "design": "Give the project its own management group or subscription, exclude it from the upper rule, and assign the same rule with Singapore there.",
+    "reasoning": "Adding Singapore at the top would open the region for everybody. An exemption without a replacement would open all regions for the project."
+   },
+   "exam": [
+    "All assignments must be fulfilled, and the strictest counts.",
+    "A lower assignment cannot allow what an upper one refuses.",
+    "RBAC adds permissions, Policy adds limits.",
+    "Moving a subscription changes its inherited policies."
+   ],
+   "quiz": [
+    {
+     "question": "At the top only westeurope is allowed. In the resource group a policy allows eastus. Can you create in eastus?",
+     "options": [
+      "Yes, the closest rule wins",
+      "No, the upper rule is still valid",
+      "Yes, if you are Owner",
+      "Only storage accounts"
+     ],
+     "correct": 1,
+     "why": "Every assignment is checked. One refusal is enough."
+    },
+    {
+     "question": "How do you let one subscription out of a rule of the management group?",
+     "options": [
+      "With the role Owner",
+      "With an exclusion in this assignment, or an exemption",
+      "With a second assignment that allows it",
+      "With a tag"
+     ],
+     "correct": 1,
+     "why": "The exception must be made at the rule itself."
+    },
+    {
+     "question": "What is the difference to RBAC when several things are valid together?",
+     "options": [
+      "Policies add rights, roles add limits",
+      "Roles add rights, policies add limits",
+      "Only the newest one counts in both",
+      "There is none"
+     ],
+     "correct": 1,
+     "why": "That is why inheritance feels different in both."
+    },
+    {
+     "question": "Where is a policy valid that is assigned to a subscription?",
+     "options": [
+      "Only at the subscription, not in the groups",
+      "Only for new resource groups",
+      "In the subscription and all its resource groups and resources",
+      "In all subscriptions of the tenant"
+     ],
+     "correct": 2,
+     "why": "Inheritance goes down to each resource."
+    },
+    {
+     "question": "Scenario: after moving a subscription to mg-prod a pipeline fails with RequestDisallowedByPolicy. What happened?",
+     "options": [
+      "The subscription was disabled",
+      "The pipeline lost its password",
+      "The subscription inherited the stricter policies of mg-prod",
+      "The region is down"
+     ],
+     "correct": 2,
+     "why": "Before a move compare the policies of both groups, and test the templates against the new ones."
+    }
+   ],
+   "recap": [
+    "Valid at the scope and below.",
+    "Every rule must be fulfilled.",
+    "Exceptions are made at the upper rule.",
+    "Few rules on top, strict ones near production."
+   ],
+   "compare": [
+    [
+     "Question",
+     "RBAC",
+     "Policy"
+    ],
+    [
+     "Several at the same time",
+     "Rights are added: more is allowed",
+     "Rules are added: less is allowed"
+    ],
+    [
+     "Lower level can",
+     "Give additional rights",
+     "Be stricter"
+    ],
+    [
+     "Exception",
+     "-",
+     "Exclusion, exemption"
+    ]
+   ],
+   "syllabus": "Policy scope and inheritance"
+  },
+  {
+   "id": "locks",
+   "title": "Resource locks",
+   "minutes": 11,
+   "simple": "A lock protects against accidents. CanNotDelete: you may change it, but not delete it. ReadOnly: you may only look at it. Locks are valid for everybody, also for Owners.\n\nIt is the plastic cover over the red button. Who really wants to press it must lift the cover first.",
+   "why": "Somebody cleans up on a Friday and deletes rg-network-prod instead of rg-network-test. With a lock an error message appears. Without one, 40 servers are offline.",
+   "diagram": " az group delete -n rg-network-prod\n        |\n   RBAC: Owner          ok\n        |\n   Lock: CanNotDelete   STOP -> ScopeLocked\n        |\n   remove the lock on purpose first",
+   "terms": [
+    {
+     "term": "CanNotDelete (portal",
+     "meaning": "Delete): changing is possible, deleting is not."
+    },
+    {
+     "term": "ReadOnly (portal",
+     "meaning": "Read-only): changing and deleting are not possible."
+    },
+    {
+     "term": "Inheritance",
+     "meaning": "a lock is valid for everything below it, also for new things."
+    },
+    {
+     "term": "Microsoft.Authorization/locks",
+     "meaning": "the right for it. Owner and User Access Administrator have it. Contributor does not."
+    }
+   ],
+   "how": [
+    "You set the lock at a subscription, resource group or resource. It is not possible at a management group.",
+    "For each change through ARM, Azure checks whether a lock is valid here.",
+    "Several locks: the strictest counts.",
+    "To delete something you remove the lock, delete, and set it again.",
+    "It works on the control plane only. Data inside is not protected."
+   ],
+   "security": "A lock is no protection against an attacker with Owner: they can remove it. It protects against mistakes. Against attackers help fewer Owners, backups and alerts. Create an alert for deleted locks. ReadOnly has surprises: reading keys is a POST request, and so it is refused. Restarting VMs, scaling App Service plans and many other things do not work any more.",
+   "lab": {
+    "needs": "Owner or User Access Administrator.",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-lock with a network security group nsg-lock.",
+     "Open the group, Locks, Add. Name: protect, type Delete, note: lab.",
+     "Try to delete nsg-lock. Read the message.",
+     "Change something: add a tag to nsg-lock. It works.",
+     "Delete the lock, and add one of the type Read-only.",
+     "Try to add another tag."
+    ],
+    "result": "With Delete you can change, but not delete. With Read-only you can do neither.",
+    "cleanup": "Delete the lock first, then the group."
+   },
+   "powershell": "# Set, show, delete\nNew-AzResourceLock -LockName \"protect\" -LockLevel CanNotDelete `\n  -ResourceGroupName \"rg-lab-lock\" -LockNotes \"Ask the network team\" -Force\nGet-AzResourceLock -ResourceGroupName \"rg-lab-lock\" |\n  Select-Object Name, @{n=\"Level\";e={$_.Properties.level}}\n\n# This must fail with ScopeLocked\nRemove-AzResourceGroup -Name \"rg-lab-lock\" -Force\n\nRemove-AzResourceLock -LockName \"protect\" -ResourceGroupName \"rg-lab-lock\" -Force",
+   "cli": "# Set, show, delete\naz lock create --name protect --lock-type CanNotDelete \\\n  --resource-group rg-lab-lock --notes \"Ask the network team\"\naz lock list -g rg-lab-lock --query \"[].{name:name, level:level}\" -o table\n\n# This must fail with ScopeLocked\naz group delete -n rg-lab-lock --yes\n\naz lock delete --name protect --resource-group rg-lab-lock",
+   "trouble": [
+    {
+     "symptom": "\"ScopeLocked\" when deleting",
+     "cause": "A lock here or above",
+     "check": "az lock list, also at group and subscription",
+     "fix": "Remove it on purpose"
+    },
+    {
+     "symptom": "A VM cannot be restarted",
+     "cause": "ReadOnly on the group",
+     "check": "Locks",
+     "fix": "Use CanNotDelete instead"
+    },
+    {
+     "symptom": "Storage keys are not shown",
+     "cause": "ReadOnly blocks listKeys",
+     "check": "Locks",
+     "fix": "Use CanNotDelete, or Entra sign-in"
+    },
+    {
+     "symptom": "Deployments fail after months with DeploymentQuotaExceeded",
+     "cause": "CanNotDelete stops the cleaning of the history",
+     "check": "Deployments",
+     "fix": "Delete old entries after removing the lock for a short time"
+    },
+    {
+     "symptom": "Backup fails to clean up restore points",
+     "cause": "A lock on the group with the restore points",
+     "check": "Group AzureBackupRG_...",
+     "fix": "Remove the lock there"
+    }
+   ],
+   "case": {
+    "need": "Five teams use the central network. Two network administrators must be able to change it, and nobody should delete it by accident.",
+    "design": "A CanNotDelete lock on the resource group of the network, Network Contributor for the administrators, and Reader for all others.",
+    "reasoning": "ReadOnly would stop the daily work of the administrators. Contributor roles cannot remove the lock, so deleting needs an Owner and a conscious step."
+   },
+   "exam": [
+    "Locks are valid for Owners too.",
+    "ReadOnly also stops the restart of VMs and the reading of storage keys.",
+    "No locks on management groups.",
+    "Contributor cannot create or delete locks.",
+    "Several locks: the strictest counts."
+   ],
+   "quiz": [
+    {
+     "question": "A resource group has a CanNotDelete lock. What can a Contributor do?",
+     "options": [
+      "Nothing",
+      "Change resources, but not delete them",
+      "Remove the lock",
+      "Delete resources, but not the group"
+     ],
+     "correct": 1,
+     "why": "Changing is allowed. Removing the lock needs rights in Microsoft.Authorization, which a Contributor does not have."
+    },
+    {
+     "question": "An application reads the key of a storage account through ARM. After a ReadOnly lock it fails. Why?",
+     "options": [
+      "The account was deleted",
+      "ReadOnly changes the region",
+      "The key was changed",
+      "Reading keys is a POST action, and ReadOnly blocks it"
+     ],
+     "correct": 3,
+     "why": "This is the best-known surprise of ReadOnly. Use CanNotDelete, or better a managed identity."
+    },
+    {
+     "question": "Who can remove a lock?",
+     "options": [
+      "Contributor",
+      "Reader",
+      "Owner or User Access Administrator",
+      "Every user in the tenant"
+     ],
+     "correct": 2,
+     "why": "The right Microsoft.Authorization/locks/* is needed."
+    },
+    {
+     "question": "A subscription has CanNotDelete, and a resource group in it has ReadOnly. What counts in the group?",
+     "options": [
+      "Neither",
+      "CanNotDelete",
+      "The lock that was created first",
+      "ReadOnly"
+     ],
+     "correct": 3,
+     "why": "The strictest lock counts."
+    },
+    {
+     "question": "Scenario: blobs must not be deleted for seven years. Is a CanNotDelete lock on the storage account enough?",
+     "options": [
+      "Yes",
+      "No, an immutability policy for the container is needed",
+      "Yes, if it is at the subscription",
+      "Only with the Archive tier"
+     ],
+     "correct": 1,
+     "why": "The lock protects the account, not the blobs. Immutable storage protects the data itself."
+    }
+   ],
+   "recap": [
+    "CanNotDelete against deleting, ReadOnly against every change.",
+    "Valid for everybody and for everything below.",
+    "Protects against mistakes, not against attackers.",
+    "Does not protect the data inside."
+   ],
+   "compare": [
+    [
+     "Action",
+     "CanNotDelete",
+     "ReadOnly"
+    ],
+    [
+     "Read",
+     "Yes",
+     "Yes"
+    ],
+    [
+     "Resize a VM",
+     "Yes",
+     "No"
+    ],
+    [
+     "Start or restart a VM",
+     "Yes",
+     "No"
+    ],
+    [
+     "Delete",
+     "No",
+     "No"
+    ],
+    [
+     "Read the keys of a storage account",
+     "Yes",
+     "No"
+    ],
+    [
+     "Delete a blob in it",
+     "Possible",
+     "Possible with Entra sign-in and a data role"
+    ]
+   ],
+   "syllabus": "Resource locks: CanNotDelete and ReadOnly; lock inheritance and operational impact"
+  },
+  {
+   "id": "tags",
+   "title": "Tags",
+   "minutes": 12,
+   "simple": "A tag is a label with a name and a value on a resource, for example owner = lina or costcenter = 4711. You can sort, search and calculate costs with it.\n\nLike stickers on moving boxes: kitchen, living room, Anna. Without them you open every box.",
+   "why": "The bill shows 41,000 euros. The finance department asks who used it. Without tags you spend days with lists. With a cost centre on each resource, it is one click in the cost analysis.",
+   "diagram": " rg-shop   costcenter=4711  env=prod\n   |\n   |  not inherited automatically!\n   v\n vm-web    (no tags)\n   |\n   |  policy \"Inherit a tag ...\" (Modify)\n   v\n vm-web    costcenter=4711",
+   "terms": [
+    {
+     "term": "Name and value",
+     "meaning": "the name does not distinguish upper and lower case, the value does."
+    },
+    {
+     "term": "Limit",
+     "meaning": "50 tags for each resource, resource group or subscription. Names up to 512 characters, values up to 256. Some services allow less."
+    },
+    {
+     "term": "Tag Contributor",
+     "meaning": "a role that may change tags, but not the resources."
+    },
+    {
+     "term": "Tag inheritance in Cost Management",
+     "meaning": "uses the tags of group and subscription for the costs, without writing them on the resources."
+    }
+   ],
+   "how": [
+    "You decide on five to seven tags with fixed values.",
+    "A policy requires them on resource groups.",
+    "A second policy copies them to the resources.",
+    "A remediation task repairs the old ones.",
+    "Cost analysis, scripts and alerts use them."
+   ],
+   "security": "Tags are not secret. Everybody with Reader sees them, and they are on exports of the bill. So no passwords, no names of customers and no personal data. If something important depends on a tag, for example the nightly shutdown, whoever may change the tag may also change this.",
+   "lab": {
+    "needs": "Contributor on a subscription.",
+    "cost": "Free.",
+    "steps": [
+     "Create rg-lab-tags with the tags owner and env = lab.",
+     "Create a network security group in it without tags. Open its tags: it is empty.",
+     "Add env = Lab with a capital letter to the network security group.",
+     "Search for Tags at the top, and open env : lab. Is the network security group there?",
+     "Open All resources, Add filter, and choose the tag env.",
+     "Correct the value to lab."
+    ],
+    "result": "Tags are not inherited, and lab and Lab are two values.",
+    "cleanup": "Delete rg-lab-tags."
+   },
+   "powershell": "$nsg = Get-AzNetworkSecurityGroup -Name \"nsg-tags\" -ResourceGroupName \"rg-lab-tags\"\n\n# Add without deleting the other tags\nUpdate-AzTag -ResourceId $nsg.Id -Operation Merge `\n  -Tag @{ owner = \"team-shop\"; env = \"lab\" }\n\n# Search by tag\nGet-AzResource -Tag @{ env = \"lab\" } | Select-Object Name, ResourceType\n\n# Which groups have no owner?\nGet-AzResourceGroup | Where-Object { -not ($_.Tags -and $_.Tags[\"owner\"]) } |\n  Select-Object ResourceGroupName\n\n# DESTRUCTIVE: Replace deletes all tags that are not in the list\nUpdate-AzTag -ResourceId $nsg.Id -Operation Replace -Tag @{ env = \"lab\" }",
+   "cli": "ID=$(az network nsg show -g rg-lab-tags -n nsg-tags --query id -o tsv)\n\n# Add without deleting the other tags\naz tag update --resource-id $ID --operation Merge --tags owner=team-shop env=lab\n\n# Search by tag\naz resource list --tag env=lab --query \"[].{name:name, type:type}\" -o table\n\n# Which groups have no owner?\naz group list --query \"[?tags.owner==null].name\" -o tsv\n\n# DESTRUCTIVE: Replace deletes all tags that are not in the list\naz tag update --resource-id $ID --operation Replace --tags env=lab",
+   "trouble": [
+    {
+     "symptom": "Costs without a cost centre",
+     "cause": "The tag was added later, or the service does not report tags",
+     "check": "Cost analysis, group by tag, \"untagged\"",
+     "fix": "Tags count only from the day on which they are set. Use tag inheritance"
+    },
+    {
+     "symptom": "Two lines for the same thing",
+     "cause": "Prod, prod, production",
+     "check": "List of the values",
+     "fix": "Policy with allowed values"
+    },
+    {
+     "symptom": "All other tags are gone",
+     "cause": "Replace instead of Merge",
+     "check": "Activity log",
+     "fix": "Set them again, and use Merge"
+    },
+    {
+     "symptom": "\"Tag ... not allowed\" for a type",
+     "cause": "This type has no or only a few tags",
+     "check": "Documentation of the type",
+     "fix": "Tag the group"
+    }
+   ],
+   "case": {
+    "need": "Finance wants each euro to belong to a cost centre. Today 35% of the costs have none.",
+    "design": "Cost centre required on resource groups with Deny, copied to the resources with Modify, a remediation task for the old ones, and tag inheritance in Cost Management. Shared costs, for example the network, are divided by a fixed key.",
+    "reasoning": "Requiring it on the group is enough, because people create few groups. The rest is done by policies. Costs of the past stay without a tag."
+   },
+   "exam": [
+    "Tags are not inherited by themselves. For that there is Azure Policy.",
+    "No tags on management groups.",
+    "Names ignore upper and lower case, values do not.",
+    "At most 50 tags.",
+    "\"Report costs by department\": tags."
+   ],
+   "quiz": [
+    {
+     "question": "A resource group has the tag env = prod. You create a VM in it. Which tags does the VM have?",
+     "options": [
+      "A random one",
+      "env = prod",
+      "Only those that you give it, or that a policy adds",
+      "All tags of the subscription"
+     ],
+     "correct": 2,
+     "why": "There is no automatic inheritance. This is one of the most frequent mistakes."
+    },
+    {
+     "question": "You want every new resource to take the cost centre from its group. What do you use?",
+     "options": [
+      "A budget",
+      "A policy with the effect Modify",
+      "A role",
+      "A lock"
+     ],
+     "correct": 1,
+     "why": "There are built-in policies for inheriting a tag from the resource group or the subscription."
+    },
+    {
+     "question": "What is the difference between Merge and Replace with az tag update?",
+     "options": [
+      "Replace works only for groups",
+      "There is none",
+      "Merge deletes all tags",
+      "Merge adds and changes, Replace removes all others"
+     ],
+     "correct": 3,
+     "why": "Replace is dangerous in scripts, because tags of other teams disappear."
+    },
+    {
+     "question": "Where can you not set tags?",
+     "options": [
+      "On a resource group",
+      "On a management group",
+      "On a subscription",
+      "On a VM"
+     ],
+     "correct": 1,
+     "why": "Tags exist from the subscription downwards."
+    },
+    {
+     "question": "Scenario: on 20 March you set the tag costcenter on all resources. The report for January shows no cost centre. Why?",
+     "options": [
+      "January was deleted",
+      "Tags are valid for costs only from the time they were set",
+      "Tags work only for VMs",
+      "The report is broken"
+     ],
+     "correct": 1,
+     "why": "The usage is stored with the tags of that day. So set them from the beginning."
+    }
+   ],
+   "recap": [
+    "Few tags with fixed values.",
+    "No inheritance without a policy.",
+    "Merge, not Replace.",
+    "No secrets in tags."
+   ],
+   "compare": [
+    [
+     "Tag",
+     "Example",
+     "What for"
+    ],
+    [
+     "owner",
+     "team-shop",
+     "Who is asked"
+    ],
+    [
+     "costcenter",
+     "4711",
+     "Who pays"
+    ],
+    [
+     "env",
+     "prod, test, dev",
+     "Rules and shutdown"
+    ],
+    [
+     "app",
+     "webshop",
+     "What belongs together"
+    ],
+    [
+     "expires",
+     "2027-06-30",
+     "Cleaning up"
+    ]
+   ],
+   "syllabus": "Tags: apply, inherit, enforce and use for cost or ownership reporting"
+  },
+  {
+   "id": "blueprints",
+   "title": "Azure Blueprints and what replaces it",
+   "minutes": 9,
+   "simple": "Azure Blueprints was a way to give a new subscription everything at once: groups, policies, roles and templates. It never left the preview. Microsoft switches it off on 31 January 2027.\n\nIt is like an old kit whose producer closes. Whoever still has it needs the new one now.",
+   "why": "You will find Blueprints in old documents, courses and exam questions. If somebody suggests it for a new project, you should know why not, and what is used instead.",
+   "diagram": " Before:  Blueprint = policies + roles + templates\n                            |\n Today:                     v\n   Bicep or Terraform in Git     what is created\n   Deployment stacks             managed, protected\n   Template specs                shared, with versions\n   Policy initiatives            rules",
+   "terms": [
+    {
+     "term": "Blueprint",
+     "meaning": "a package of artifacts (policies, roles, groups, templates)."
+    },
+    {
+     "term": "Deployment stack",
+     "meaning": "a deployment that remembers its resources. It can delete what is no longer in the template, and protect against changes with deny settings."
+    },
+    {
+     "term": "Template spec",
+     "meaning": "a template stored in Azure with versions and access rights."
+    },
+    {
+     "term": "Landing zone accelerator",
+     "meaning": "ready code from Microsoft for a whole environment."
+    }
+   ],
+   "how": [
+    "You describe the environment in Bicep: groups, roles, policy assignments and network.",
+    "You deploy it as a deployment stack at the subscription.",
+    "Deny settings prevent that somebody changes the resources past the stack.",
+    "If you remove something from the template, the stack can remove it as well.",
+    "For others you store the template as a template spec with a version number."
+   ],
+   "security": "The deny settings of a stack create real deny assignments. They are also valid for Owners, except for the people or identities that you exclude. Test before you use it in production: with DenyWriteAndDelete you can also lock out yourself. Give the pipeline the right to change the stack, and not people.",
+   "lab": {
+    "needs": "Owner on a test subscription, and Azure Cloud Shell (Bash).",
+    "cost": "Free.",
+    "steps": [
+     "Search for Blueprints. The page shows the notice about its end. Create nothing there.",
+     "Create rg-lab-stack, and the file main.bicep from the lesson about deployments.",
+     "Create a deployment stack with the command below.",
+     "Open the group, Deployment stacks, and the stack. Look at the managed resources.",
+     "Delete the network security group in the portal. With DenyDelete it is refused.",
+     "Delete the stack with its resources."
+    ],
+    "result": "The stack protects its resources, and cleans up after itself.",
+    "cleanup": "Delete rg-lab-stack."
+   },
+   "powershell": "New-AzResourceGroupDeploymentStack -Name \"lab-stack\" `\n  -ResourceGroupName \"rg-lab-stack\" -TemplateFile .\\main.bicep `\n  -ActionOnUnmanage DetachAll -DenySettingsMode DenyDelete\n\nGet-AzResourceGroupDeploymentStack -ResourceGroupName \"rg-lab-stack\" |\n  Select-Object Name, ProvisioningState\n\n# DESTRUCTIVE: deletes the stack and its resources\nRemove-AzResourceGroupDeploymentStack -Name \"lab-stack\" `\n  -ResourceGroupName \"rg-lab-stack\" -ActionOnUnmanage DeleteAll",
+   "cli": "az stack group create --name lab-stack -g rg-lab-stack \\\n  --template-file main.bicep \\\n  --action-on-unmanage detachAll --deny-settings-mode denyDelete --yes\n\naz stack group show --name lab-stack -g rg-lab-stack \\\n  --query \"{state:provisioningState, resources:resources[].id}\"\n\n# DESTRUCTIVE: deletes the stack and its resources\naz stack group delete --name lab-stack -g rg-lab-stack \\\n  --action-on-unmanage deleteAll --yes",
+   "trouble": [
+    {
+     "symptom": "An old blueprint assignment is still there",
+     "cause": "It was never replaced",
+     "check": "Blueprints, Assigned blueprints",
+     "fix": "Write down its content, build it in Bicep, and remove the assignment"
+    },
+    {
+     "symptom": "An Owner gets a deny assignment error",
+     "cause": "Deny settings of a stack",
+     "check": "IAM, Deny assignments",
+     "fix": "Change it through the stack"
+    },
+    {
+     "symptom": "Resources disappeared with an update of the stack",
+     "cause": "They were removed from the template, with deleteAll",
+     "check": "History of the stack",
+     "fix": "Use detachAll until you are sure"
+    },
+    {
+     "symptom": "The stack cannot be created with deny settings",
+     "cause": "The right for it is missing",
+     "check": "Error message",
+     "fix": "Owner, or Azure Deployment Stack Owner"
+    }
+   ],
+   "case": {
+    "need": "Your company has used blueprints for new subscriptions since 2021. 18 assignments exist. The service ends on 31 January 2027.",
+    "design": "Export the definitions now, and write the content as Bicep with initiatives. Test a new subscription, then remove the old assignments one by one. Policies and roles stay, but check blueprint locks.",
+    "reasoning": "The resources themselves do not disappear with the service. What you lose is the management and the protection. So the definitions must be saved before the date."
+   },
+   "exam": [
+    "Blueprints is not in the current AZ-104 list. You only need to recognise it.",
+    "New: Bicep, deployment stacks, template specs.",
+    "Blueprints were never a replacement for Azure Policy.",
+    "An answer with Blueprints for a new project is wrong today."
+   ],
+   "quiz": [
+    {
+     "question": "A company wants to set up new subscriptions automatically with groups, roles and policies. What do you recommend today?",
+     "options": [
+      "Azure Blueprints",
+      "A Word document with screenshots",
+      "Resource locks only",
+      "Bicep or Terraform with deployment stacks and policy initiatives"
+     ],
+     "correct": 3,
+     "why": "Blueprints ends on 31 January 2027, so a new project must not start with it."
+    },
+    {
+     "question": "What can a deployment stack do that a normal deployment cannot?",
+     "options": [
+      "It remembers its resources, and can protect them or clean them up",
+      "It deploys to other clouds",
+      "It works without a template",
+      "It costs nothing, and deployments do"
+     ],
+     "correct": 0,
+     "why": "A normal deployment forgets its resources after the run."
+    },
+    {
+     "question": "What is a template spec?",
+     "options": [
+      "A stored template with versions and access rights",
+      "A price list",
+      "A template for emails",
+      "A kind of VM"
+     ],
+     "correct": 0,
+     "why": "Others can deploy it without getting the files from you."
+    },
+    {
+     "question": "How does a stack protect its resources?",
+     "options": [
+      "With deny assignments that it creates from its deny settings",
+      "With a second subscription",
+      "With a firewall",
+      "With tags"
+     ],
+     "correct": 0,
+     "why": "They are valid for Owners as well, except for excluded identities."
+    },
+    {
+     "question": "Scenario: a colleague shows a course from 2020 that uses Blueprints for the exam. What do you say?",
+     "options": [
+      "Learn all details of Blueprints",
+      "Ignore Azure Policy, because Blueprints replaces it",
+      "Know what it was, but learn Policy, Bicep and deployment stacks",
+      "The exam is only about Blueprints"
+     ],
+     "correct": 2,
+     "why": "The official list changes. Check old material against the current study guide."
+    }
+   ],
+   "recap": [
+    "Blueprints ends on 31 January 2027.",
+    "Bicep plus deployment stacks plus initiatives.",
+    "Stacks remember, protect and clean up.",
+    "Always check the date of a course."
+   ],
+   "compare": [
+    [
+     "Need",
+     "Blueprints (old)",
+     "Today"
+    ],
+    [
+     "Package for a subscription",
+     "Blueprint",
+     "Bicep with a deployment stack"
+    ],
+    [
+     "Protection against changes",
+     "Blueprint lock",
+     "Deny settings of the stack"
+    ],
+    [
+     "Versions",
+     "Versions of the blueprint",
+     "Git and template specs"
+    ],
+    [
+     "Rules",
+     "Policy artifact",
+     "Policy and initiatives"
+    ]
+   ],
+   "syllabus": "Azure Blueprints as a legacy concept: understand current governance alternatives rather than treating it as the default approach"
+  }
+ ],
+ "case": {
+  "title": "Approved regions, required tags and no accidents",
+  "situation": "Management decided three things: resources only in two regions, each resource group with owner and cost centre, and nobody may delete the central network by mistake. 20 subscriptions exist already, and some break all three rules.",
+  "tasks": [
+   "Choose for each of the three demands: RBAC, Policy or lock.",
+   "Write the order of the introduction, so that no team is stopped by surprise.",
+   "How do you treat resources that exist already?",
+   "How do you show the management after eight weeks that it works?"
+  ],
+  "solution": [
+   "Regions: two built-in policies (resources and groups). Tags: required on groups with Deny, copied with Modify. Network: CanNotDelete lock.",
+   "Put the policies into one initiative and assign it at the management group. Two weeks Audit, talk to the owners, then Deny. New subscriptions get it from the first day.",
+   "Old resources: remediation task for tags. Wrong regions get a date for moving, or an exemption with an end.",
+   "Proof: compliance number each week, list of exemptions with dates, and a test in which the deletion of a locked test network is refused."
+  ]
+ }
+}

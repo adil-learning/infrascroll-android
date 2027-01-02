@@ -111,7 +111,7 @@ fun CardPage(
 }
 
 @Composable
-private fun AnswerOption(
+internal fun AnswerOption(
     letter: Char,
     text: String,
     isCorrect: Boolean,

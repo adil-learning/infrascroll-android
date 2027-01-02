@@ -34,7 +34,13 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.infrascroll.app.R
 import com.infrascroll.app.algorithm.LearningRules
+import com.infrascroll.app.model.COURSE_ID
+import com.infrascroll.app.model.Course
 import com.infrascroll.app.model.feedFilter
+import com.infrascroll.app.ui.course.ConceptScreen
+import com.infrascroll.app.ui.course.CourseScreen
+import com.infrascroll.app.ui.course.CourseTopicScreen
+import com.infrascroll.app.ui.course.TestScreen
 import com.infrascroll.app.ui.feed.FeedScreen
 import com.infrascroll.app.ui.interview.InterviewScreen
 import com.infrascroll.app.ui.learn.DrillScreen
@@ -60,13 +66,30 @@ private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
  * The open page is a path: "" for the tabs, "azure" for a topic, and "azure/lesson/identity",
  * "azure/lab/nsg-lab", "azure/scenario/expired" or "azure/drills" for the pages inside it. Back removes the last part.
  * "path" is the chosen roadmap, "path/week/3" one step of it and "path/choose" the list of roadmaps.
+ * "az104" is the exam course, with "az104/topic/rbac", "az104/test/rbac" and "az104/concept/scopes" inside it.
  */
 private const val PLAN = "path"
 private const val CHOOSE = "path/choose"
 
-private fun parentOf(path: String) = if ('/' in path) path.substringBefore('/') else ""
+private const val COURSE_TOPIC = "$COURSE_ID/topic"
+private const val COURSE_TEST = "$COURSE_ID/test"
+private const val COURSE_CONCEPT = "$COURSE_ID/concept"
 
-private fun depthOf(path: String) = if (path.isEmpty()) 0 else if ('/' in path) 2 else 1
+private fun parentOf(path: String, course: Course): String {
+    val id = path.substringAfterLast('/')
+    return when (path.substringBeforeLast('/')) {
+        COURSE_CONCEPT -> "$COURSE_TOPIC/${course.topicOf(id)?.id}"
+        COURSE_TEST -> "$COURSE_TOPIC/$id"
+        else -> if ('/' in path) path.substringBefore('/') else ""
+    }
+}
+
+private fun depthOf(path: String) = when {
+    path.isEmpty() -> 0
+    '/' !in path -> 1
+    path.startsWith(COURSE_CONCEPT) || path.startsWith(COURSE_TEST) -> 3
+    else -> 2
+}
 
 @Composable
 fun InfraApp(viewModel: InfraViewModel) {
@@ -80,7 +103,7 @@ fun InfraApp(viewModel: InfraViewModel) {
     val pages = rememberSaveableStateHolder()
 
     fun goBack() {
-        path = openedFrom.ifEmpty { parentOf(path) }
+        path = openedFrom.ifEmpty { parentOf(path, state.course) }
         openedFrom = ""
     }
 
@@ -168,6 +191,12 @@ fun InfraApp(viewModel: InfraViewModel) {
                     }
                     return@AnimatedContent
                 }
+                if (parts[0] == COURSE_ID) {
+                    pages.SaveableStateProvider(shownPath) {
+                        CoursePage(shownPath, state, ::goBack, { path = it }, viewModel::completeItem)
+                    }
+                    return@AnimatedContent
+                }
                 val topic = state.topics.find { it.id == parts[0] }
                 if (topic == null) {
                     pages.SaveableStateProvider("tab/$tab") {
@@ -180,6 +209,7 @@ fun InfraApp(viewModel: InfraViewModel) {
                                     path = CHOOSE
                                 },
                                 onOpenWeek = { path = "$PLAN/week/$it" },
+                                onOpenCourse = { path = COURSE_ID },
                                 onOpenTopic = { openTopic(it, TopicSection.LESSONS) },
                                 onOpenLesson = { topicId, lessonId ->
                                     section = TopicSection.LESSONS
@@ -284,5 +314,46 @@ fun InfraApp(viewModel: InfraViewModel) {
                 }
             }
         }
+    }
+}
+
+/** The pages of the exam course. */
+@Composable
+private fun CoursePage(
+    path: String,
+    state: InfraUiState,
+    onBack: () -> Unit,
+    onOpen: (path: String) -> Unit,
+    onComplete: (progressId: String, xp: Int) -> Unit
+) {
+    val course = state.course
+    val id = path.substringAfterLast('/')
+    val concept = course.concepts.find { it.id == id && path == "$COURSE_CONCEPT/$id" }
+    val topic = if (concept != null) course.topicOf(id) else course.topics.find { it.id == id }
+    when {
+        topic == null -> CourseScreen(course, state.completed, onBack) { onOpen("$COURSE_TOPIC/$it") }
+        concept != null -> {
+            val next = topic.concepts.getOrNull(topic.concepts.indexOf(concept) + 1)
+            ConceptScreen(
+                concept = concept,
+                topicTitle = topic.title,
+                isDone = concept.progressId in state.completed,
+                nextTitle = next?.title,
+                onBack = onBack,
+                onComplete = { onComplete(concept.progressId, LearningRules.CONCEPT_XP) },
+                onNext = { if (next == null) onBack() else onOpen("$COURSE_CONCEPT/${next.id}") }
+            )
+        }
+        path.startsWith(COURSE_TEST) -> TestScreen(topic, onBack) {
+            onComplete(topic.testId, LearningRules.TEST_XP)
+        }
+        else -> CourseTopicScreen(
+            topic = topic,
+            moduleNumber = course.modules.first { topic in it.topics }.number,
+            completed = state.completed,
+            onBack = onBack,
+            onOpenConcept = { onOpen("$COURSE_CONCEPT/$it") },
+            onOpenTest = { onOpen("$COURSE_TEST/$id") }
+        )
     }
 }
