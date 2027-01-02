@@ -19,11 +19,13 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.infrascroll.app.MainActivity
 import com.infrascroll.app.R
+import com.infrascroll.app.data.CurriculumSource
 import com.infrascroll.app.data.ProgressRepository
-import com.infrascroll.app.data.SeedCurriculum
 import java.io.IOException
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Shows today's reminder, then books tomorrow's. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
@@ -31,7 +33,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     override suspend fun doWork(): Result {
         try {
             val message = ReminderPolicy.message(
-                cards = SeedCurriculum.getInitialCards(),
+                cards = withContext(Dispatchers.IO) { CurriculumSource.get(applicationContext) }.cards,
                 progress = ProgressRepository.get(applicationContext).load(),
                 nowMs = System.currentTimeMillis(),
                 zone = ZoneId.systemDefault()

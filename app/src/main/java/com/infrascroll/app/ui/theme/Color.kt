@@ -1,5 +1,6 @@
 package com.infrascroll.app.ui.theme
 
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.infrascroll.app.model.CardType
 
@@ -21,3 +22,6 @@ val CardType.accent: Color
         CardType.INTERVIEW_TRAP -> Color(0xFFC59BFF)
         CardType.QUICK_QUIZ -> Color(0xFF4FD8CB)
     }
+
+val CodeBackground = Color(0xFF05070C)
+val BrandBrush = Brush.linearGradient(listOf(Color(0xFF5B45D6), Color(0xFFA0368F)))

@@ -7,26 +7,33 @@ import androidx.lifecycle.viewModelScope
 import com.infrascroll.app.algorithm.AnswerShuffler
 import com.infrascroll.app.algorithm.FeedRecommendationEngine
 import com.infrascroll.app.algorithm.ProgressRules
+import com.infrascroll.app.data.CurriculumSource
 import com.infrascroll.app.data.ProgressRepository
-import com.infrascroll.app.data.SeedCurriculum
 import com.infrascroll.app.model.CardProgress
+import com.infrascroll.app.model.Curriculum
 import com.infrascroll.app.model.DailyActivity
 import com.infrascroll.app.model.FeedFilter
 import com.infrascroll.app.model.LearningCard
+import com.infrascroll.app.model.Topic
 import com.infrascroll.app.model.UserProgress
 import com.infrascroll.app.model.withProgress
 import java.io.IOException
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 data class InfraUiState(
     val isLoading: Boolean = true,
+    val topics: List<Topic> = emptyList(),
+    /** Finished lessons, labs and drills. */
+    val completed: Set<String> = emptySet(),
     val filter: FeedFilter = FeedFilter.All,
     /** Every card with its saved progress. */
     val cards: List<LearningCard> = emptyList(),
@@ -46,7 +53,7 @@ data class InfraUiState(
 class InfraViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = ProgressRepository.get(application)
-    private val curriculum = SeedCurriculum.getInitialCards()
+    private var curriculum = Curriculum()
 
     private val _state = MutableStateFlow(InfraUiState())
     val state: StateFlow<InfraUiState> = _state.asStateFlow()
@@ -76,11 +83,13 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshFeed() {
         viewModelScope.launch {
             try {
+                curriculum = withContext(Dispatchers.IO) { CurriculumSource.get(getApplication()) }
                 val progress = repository.load()
-                val cards = curriculum.map { it.withProgress(progress.cards[it.id]) }
+                val cards = curriculum.cards.map { it.withProgress(progress.cards[it.id]) }
                 _state.update { current ->
                     val feed = FeedRecommendationEngine
                         .buildPersonalizedFeed(cards.filter { current.filter.matches(it) }, null)
+                        .take(FEED_SIZE)
                         .map { AnswerShuffler.shuffle(it) }
                     current.copy(
                         isLoading = false,
@@ -114,13 +123,17 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun toggleBookmark(cardId: String) {
-        if (curriculum.none { it.id == cardId }) return
+        if (curriculum.cards.none { it.id == cardId }) return
         save { progress ->
             val card = progress.cards[cardId] ?: CardProgress()
             progress.copy(
                 cards = progress.cards + (cardId to card.copy(isBookmarked = !card.isBookmarked))
             )
         }
+    }
+
+    fun completeItem(itemId: String, xp: Int) {
+        save { ProgressRules.completeItem(it, itemId, xp, LocalDate.now()) }
     }
 
     private fun save(change: (UserProgress) -> UserProgress) {
@@ -143,8 +156,10 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
     private fun InfraUiState.withSummary(progress: UserProgress): InfraUiState {
         val today = LocalDate.now()
         val nowMs = System.currentTimeMillis()
-        val cards = curriculum.map { it.withProgress(progress.cards[it.id]) }
+        val cards = curriculum.cards.map { it.withProgress(progress.cards[it.id]) }
         return copy(
+            topics = curriculum.topics,
+            completed = progress.completed,
             cards = cards,
             activity = progress.activity,
             streakDays = ProgressRules.currentStreak(progress, today),
@@ -156,5 +171,10 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
     private fun reportStorageFailure(e: IOException) {
         Log.e("InfraViewModel", "Could not read or save progress", e)
         _state.update { it.copy(isLoading = false, storageFailed = true) }
+    }
+
+    private companion object {
+        /** Short enough to finish in one sitting. */
+        const val FEED_SIZE = 15
     }
 }

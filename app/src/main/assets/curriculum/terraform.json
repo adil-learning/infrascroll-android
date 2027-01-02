@@ -1,0 +1,357 @@
+{
+  "id": "terraform",
+  "order": 2,
+  "title": "Terraform",
+  "tagline": "Infrastructure as code, HCP and Azure",
+  "subjects": [
+    "HCP_TERRAFORM",
+    "AZURE_TERRAFORM"
+  ],
+  "lessons": [
+    {
+      "id": "core",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 8,
+      "title": "How Terraform thinks",
+      "sections": [
+        {
+          "heading": "You describe the result",
+          "body": "You write what should exist, and Terraform works out the steps. Running it again when nothing has changed does nothing.",
+          "code": "terraform {\n  required_providers {\n    azurerm = {\n      source  = \"hashicorp/azurerm\"\n      version = \"~> 4.0\"\n    }\n  }\n}"
+        },
+        {
+          "heading": "The daily loop",
+          "body": "init downloads providers and connects the backend. plan compares code, state and reality. apply makes the change. fmt tidies the code, and validate checks that it makes sense."
+        },
+        {
+          "heading": "State is the memory",
+          "body": "State links each block in your code to a real object. Without it, Terraform would not know that azurerm_resource_group.app is the group called rg-app. State can contain secrets in plain text, so protect it."
+        },
+        {
+          "heading": "Reading a plan",
+          "body": "+ creates, ~ changes in place, - destroys, and -/+ replaces. Always look for replacements, because replacing a database can destroy data."
+        }
+      ],
+      "takeaways": [
+        "plan compares code, state and reality",
+        "State maps code to real objects",
+        "State may contain secrets",
+        "-/+ means destroy and create again"
+      ]
+    },
+    {
+      "id": "reuse",
+      "level": "INTERMEDIATE",
+      "module": "Writing good code",
+      "minutes": 10,
+      "title": "Variables, for_each and modules",
+      "sections": [
+        {
+          "heading": "Inputs and outputs",
+          "body": "Variables are inputs, locals are named values used inside, and outputs share results. Add validation so mistakes fail early.",
+          "code": "variable \"env\" {\n  type = string\n  validation {\n    condition     = contains([\"dev\", \"prod\"], var.env)\n    error_message = \"env must be dev or prod.\"\n  }\n}"
+        },
+        {
+          "heading": "for_each or count?",
+          "body": "count numbers its copies: [0], [1], [2]. Remove the first item and the rest move, so Terraform may replace them. for_each uses names as keys, so removing one leaves the others alone.",
+          "code": "resource \"azurerm_resource_group\" \"team\" {\n  for_each = toset([\"web\", \"data\"])\n  name     = \"rg-${each.key}\"\n  location = \"eastus\"\n}"
+        },
+        {
+          "heading": "Modules",
+          "body": "A module is a folder of Terraform code with inputs and outputs. Keep modules small, pin their versions, and avoid wrapping a single resource without adding value."
+        }
+      ],
+      "takeaways": [
+        "Prefer for_each for named things",
+        "Validate inputs early",
+        "Pin provider and module versions",
+        "A module should do one clear job"
+      ]
+    },
+    {
+      "id": "state",
+      "level": "INTERMEDIATE",
+      "module": "Working in a team",
+      "minutes": 10,
+      "title": "Remote state, locking and drift",
+      "sections": [
+        {
+          "heading": "Why remote state",
+          "body": "A file on one laptop cannot be shared safely. A remote backend, such as Azure Storage or HCP Terraform, gives one shared copy, access control and locking.",
+          "code": "terraform {\n  backend \"azurerm\" {\n    resource_group_name  = \"rg-tfstate\"\n    storage_account_name = \"sttfstate001\"\n    container_name       = \"tfstate\"\n    key                  = \"app.tfstate\"\n    use_azuread_auth     = true\n  }\n}"
+        },
+        {
+          "heading": "Locking",
+          "body": "A lock stops two applies from writing at once. If a run crashes, the lock may remain. Confirm that nobody is running Terraform before you use force-unlock."
+        },
+        {
+          "heading": "Drift",
+          "body": "Drift is when someone changes the real resource outside Terraform. A refresh-only plan shows it. Then either update the code to accept the change, or apply to put it back.",
+          "code": "terraform plan -refresh-only"
+        }
+      ],
+      "takeaways": [
+        "Remote state = sharing, locking and access control",
+        "Never force-unlock an active run",
+        "Drift is reality moving away from code"
+      ]
+    },
+    {
+      "id": "advanced",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Safe refactoring and pipelines",
+      "sections": [
+        {
+          "heading": "Move without destroying",
+          "body": "Renaming a block looks like delete and create. A moved block tells Terraform it is the same object.",
+          "code": "moved {\n  from = azurerm_resource_group.main\n  to   = azurerm_resource_group.app\n}"
+        },
+        {
+          "heading": "Adopt and release",
+          "body": "An import block brings an existing resource under Terraform. A removed block stops managing something without destroying it. Both can be reviewed in a pull request, unlike state commands typed by hand.",
+          "code": "import {\n  to = azurerm_resource_group.app\n  id = \"/subscriptions/SUB_ID/resourceGroups/rg-app\"\n}"
+        },
+        {
+          "heading": "A trustworthy pipeline",
+          "body": "On a pull request: fmt, validate, security scan and plan. After approval: apply the exact saved plan. Sign in with OIDC so no cloud password is stored.",
+          "code": "terraform plan -out=tfplan\nterraform apply tfplan"
+        },
+        {
+          "heading": "Limit the blast radius",
+          "body": "Split state by environment and by how often things change. One huge state is slow, and one mistake can touch everything."
+        }
+      ],
+      "takeaways": [
+        "moved, import and removed are reviewable",
+        "Apply the same plan that was approved",
+        "Use OIDC instead of stored secrets",
+        "Small states limit damage"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "local-lab",
+      "level": "BASIC",
+      "minutes": 20,
+      "title": "Your first Terraform loop, no cloud needed",
+      "goal": "Create, change and destroy a file to feel the full cycle.",
+      "needs": "Terraform on your laptop and a terminal (Git Bash).",
+      "cost": "Free. Nothing is created in the cloud.",
+      "steps": [
+        {
+          "text": "Make a folder and write the code.",
+          "command": "mkdir tf-lab && cd tf-lab\ncat > main.tf <<'EOF'\nterraform {\n  required_providers {\n    local = { source = \"hashicorp/local\" }\n  }\n}\nvariable \"message\" { default = \"hello\" }\nresource \"local_file\" \"note\" {\n  filename = \"${path.module}/note.txt\"\n  content  = var.message\n}\nEOF"
+        },
+        {
+          "text": "Initialise and plan.",
+          "command": "terraform init\nterraform plan",
+          "expect": "Plan: 1 to add, 0 to change, 0 to destroy."
+        },
+        {
+          "text": "Apply, then plan again.",
+          "command": "terraform apply -auto-approve\nterraform plan",
+          "expect": "No changes. Your infrastructure matches the configuration."
+        },
+        {
+          "text": "Cause drift: change the file by hand, then plan.",
+          "command": "echo \"edited by hand\" > note.txt\nterraform plan",
+          "expect": "Terraform notices that the file is no longer what it created."
+        },
+        {
+          "text": "Look at the memory, then clean up.",
+          "command": "terraform state list\nterraform state show local_file.note\nterraform destroy -auto-approve"
+        }
+      ],
+      "challenge": "Explain why the second plan showed no changes, but the third did."
+    },
+    {
+      "id": "moved-lab",
+      "level": "ADVANCED",
+      "minutes": 20,
+      "title": "Rename a resource without destroying it",
+      "goal": "See a dangerous plan, then fix it with a moved block.",
+      "needs": "The folder from the first Terraform lab.",
+      "cost": "Free. Nothing is created in the cloud.",
+      "steps": [
+        {
+          "text": "Apply the first lab again so that the file exists.",
+          "command": "terraform apply -auto-approve"
+        },
+        {
+          "text": "Rename the resource in the code and plan.",
+          "command": "sed -i 's/\"local_file\" \"note\"/\"local_file\" \"memo\"/' main.tf\nterraform plan",
+          "expect": "1 to add and 1 to destroy. Imagine that this was a database."
+        },
+        {
+          "text": "Tell Terraform that it only moved.",
+          "command": "cat >> main.tf <<'EOF'\nmoved {\n  from = local_file.note\n  to   = local_file.memo\n}\nEOF\nterraform plan",
+          "expect": "0 to add, 0 to change, 0 to destroy."
+        },
+        {
+          "text": "Apply the move, check it and clean up.",
+          "command": "terraform apply -auto-approve\nterraform state list\nterraform destroy -auto-approve",
+          "expect": "local_file.memo"
+        }
+      ],
+      "challenge": "When is it safe to delete the moved block?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "init",
+      "task": "Download providers and set up the backend.",
+      "answers": [
+        "terraform init"
+      ],
+      "hint": "It is the first command in every new folder.",
+      "why": "Run it again whenever providers, modules or the backend change."
+    },
+    {
+      "id": "planout",
+      "task": "Save a plan to a file called tfplan.",
+      "answers": [
+        "terraform plan -out=tfplan",
+        "terraform plan -out tfplan"
+      ],
+      "hint": "Use the -out option.",
+      "why": "Applying this file guarantees that you run what was reviewed."
+    },
+    {
+      "id": "statelist",
+      "task": "List everything Terraform is managing.",
+      "answers": [
+        "terraform state list"
+      ],
+      "hint": "It is a state subcommand.",
+      "why": "It is quick, safe and read-only."
+    },
+    {
+      "id": "drift",
+      "task": "Check for changes made outside Terraform.",
+      "answers": [
+        "terraform plan -refresh-only"
+      ],
+      "hint": "It is a special kind of plan.",
+      "why": "It compares state with reality without proposing code changes."
+    },
+    {
+      "id": "fmt",
+      "task": "Check formatting in all folders without changing files.",
+      "answers": [
+        "terraform fmt -check -recursive",
+        "terraform fmt -recursive -check"
+      ],
+      "hint": "Two options: one checks, one goes into subfolders.",
+      "why": "Pipelines use this so that untidy code fails early."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "Why does Terraform need state?",
+      "answer": "State maps each resource in code to a real object and stores its attributes and dependencies. That lets Terraform work out changes, and know what to delete when a block is removed from the code."
+    },
+    {
+      "id": "i2",
+      "level": "INTERMEDIATE",
+      "question": "Someone changed a resource in the portal. What now?",
+      "answer": "Run a refresh-only plan to see the drift and find out why it was changed. If the change is right, put it in the code. If it is wrong, apply to restore it. Then reduce portal write access so it does not keep happening."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "How do you handle secrets in Terraform?",
+      "answer": "Keep them out of code and version control. Prefer identities such as OIDC and managed identity. Read secrets from a vault when needed, use ephemeral values where the provider supports them, and remember that marking a value sensitive hides it in output but does not remove it from state."
+    },
+    {
+      "id": "i4",
+      "level": "ADVANCED",
+      "question": "How would you split state for a large platform?",
+      "answer": "By environment first, then by team and by rate of change: networking apart from apps, for example. Share only needed values through outputs or data sources. The goal is small plans, clear ownership and limited damage from a mistake."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "tfq_count",
+      "subject": "AZURE_TERRAFORM",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "STATE_AND_RECOVERY",
+      "title": "Removing the first team replaces everything",
+      "scenario": "You delete \"web\" from this list. The plan wants to change resources for teams you did not touch.",
+      "code": "variable \"teams\" { default = [\"web\", \"data\", \"ops\"] }\nresource \"azurerm_resource_group\" \"t\" {\n  count    = length(var.teams)\n  name     = \"rg-${var.teams[count.index]}\"\n  location = \"eastus\"\n}",
+      "options": [
+        "count uses positions, so the rest shift; use for_each with names",
+        "toset() is missing a region",
+        "The provider version is too new",
+        "State locking is turned off"
+      ],
+      "correct": 0,
+      "why": "With count, \"data\" moves from index 1 to 0. for_each keys each instance by name, so the others stay put.",
+      "checks": "Knowing when count is risky."
+    },
+    {
+      "id": "tfq_lock",
+      "subject": "HCP_TERRAFORM",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "STATE_AND_RECOVERY",
+      "title": "State is locked and a release is waiting",
+      "scenario": "A pipeline crashed during apply. Every plan now says the state is locked.",
+      "options": [
+        "Confirm no run is active, then force-unlock with that lock ID and review a new plan",
+        "Delete the state file",
+        "Run everything with -lock=false from now on",
+        "Create a second state file"
+      ],
+      "correct": 0,
+      "why": "A leftover lock is safe to remove only when nothing is running. Plan afterwards, because the apply may have finished only partly.",
+      "checks": "Calm and careful recovery."
+    },
+    {
+      "id": "tfq_sensitive",
+      "subject": "HCP_TERRAFORM",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "STATE_AND_RECOVERY",
+      "title": "Is a sensitive value safe?",
+      "scenario": "A variable is marked sensitive = true. Where can its value still be found?",
+      "options": [
+        "In the state file",
+        "Nowhere",
+        "Only in the provider’s source code",
+        "In terraform fmt output"
+      ],
+      "correct": 0,
+      "why": "sensitive hides the value in normal output. It can still be stored in state, so protect state and prefer identities or ephemeral values.",
+      "checks": "A common and risky misunderstanding."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Terraform tutorials",
+      "url": "https://developer.hashicorp.com/terraform/tutorials",
+      "note": "Free hands-on tutorials from HashiCorp."
+    },
+    {
+      "title": "Terraform language docs",
+      "url": "https://developer.hashicorp.com/terraform/language",
+      "note": "The reference for every block and function."
+    },
+    {
+      "title": "HCP Terraform docs",
+      "url": "https://developer.hashicorp.com/terraform/cloud-docs",
+      "note": "Workspaces, runs, policies and agents."
+    },
+    {
+      "title": "AzureRM provider",
+      "url": "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs",
+      "note": "Every Azure resource, with examples."
+    }
+  ]
+}

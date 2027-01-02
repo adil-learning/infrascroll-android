@@ -5,12 +5,14 @@ sealed interface FeedFilter {
     data object All : FeedFilter
     data object WarRoom : FeedFilter
     data object Saved : FeedFilter
-    data class Track(val subject: SubjectTrack) : FeedFilter
+    data class ByTopic(val topicId: String, val subjects: Set<SubjectTrack>) : FeedFilter
 
     fun matches(card: LearningCard): Boolean = when (this) {
         All -> true
         WarRoom -> card.type == CardType.PRODUCTION_FIRE
         Saved -> card.isBookmarked
-        is Track -> card.subject == subject
+        is ByTopic -> card.subject in subjects
     }
 }
+
+val Topic.feedFilter: FeedFilter get() = FeedFilter.ByTopic(id, subjects)

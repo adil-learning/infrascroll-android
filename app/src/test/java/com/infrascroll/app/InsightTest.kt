@@ -56,7 +56,7 @@ class InsightTest {
             cards.count { it.type == CardType.PRODUCTION_FIRE },
             cards.count(FeedFilter.WarRoom::matches)
         )
-        val azure = FeedFilter.Track(SubjectTrack.AZURE_TERRAFORM)
+        val azure = FeedFilter.ByTopic("terraform", setOf(SubjectTrack.AZURE_TERRAFORM))
         assertEquals(3, cards.count(azure::matches))
     }
 }

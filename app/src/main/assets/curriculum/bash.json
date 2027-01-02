@@ -1,0 +1,305 @@
+{
+  "id": "bash",
+  "order": 7,
+  "title": "Bash scripting",
+  "tagline": "Automate the boring parts",
+  "subjects": [
+    "BASH"
+  ],
+  "lessons": [
+    {
+      "id": "basics",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 8,
+      "title": "Variables, quotes and exit codes",
+      "sections": [
+        {
+          "heading": "Your first script",
+          "body": "The first line says which program runs the file. Make it executable and run it.",
+          "code": "#!/usr/bin/env bash\nname=\"InfraScroll\"\necho \"Hello from $name\""
+        },
+        {
+          "heading": "Always quote variables",
+          "body": "Without quotes, a value with spaces is split into several words. Double quotes keep it whole and still expand variables. Single quotes keep everything exactly as written.",
+          "code": "file=\"my report.txt\"\nrm \"$file\"   # removes one file\nrm $file     # tries to remove two"
+        },
+        {
+          "heading": "Exit codes",
+          "body": "Every command returns a number. 0 means success, and anything else means failure. $? holds the last one. Pipelines use this to decide whether to continue.",
+          "code": "if grep -q ERROR app.log; then\n  echo \"errors found\"\nfi"
+        }
+      ],
+      "takeaways": [
+        "Write \"$var\", with the quotes",
+        "0 is success",
+        "if tests a command’s exit code"
+      ]
+    },
+    {
+      "id": "logic",
+      "level": "INTERMEDIATE",
+      "module": "Everyday scripts",
+      "minutes": 9,
+      "title": "Loops, functions and pipes",
+      "sections": [
+        {
+          "heading": "Loops over files",
+          "body": "Let the shell match the names. Do not parse the output of ls.",
+          "code": "for f in logs/*.log; do\n  [ -e \"$f\" ] || continue\n  echo \"$f has $(wc -l < \"$f\") lines\"\ndone"
+        },
+        {
+          "heading": "Functions",
+          "body": "Give a name to repeated steps. Use local so that variables do not leak out.",
+          "code": "log() {\n  local level=\"$1\"; shift\n  echo \"$(date +%T) [$level] $*\" >&2\n}\nlog INFO \"starting\""
+        },
+        {
+          "heading": "Pipes do the heavy lifting",
+          "body": "Small tools joined together answer most questions. This one counts the most common addresses in a log.",
+          "code": "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -5"
+        }
+      ],
+      "takeaways": [
+        "Loop over globs, not ls",
+        "Use local in functions",
+        "sort | uniq -c | sort -rn counts anything"
+      ]
+    },
+    {
+      "id": "robust",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 10,
+      "title": "Scripts you can trust",
+      "sections": [
+        {
+          "heading": "Fail early",
+          "body": "-e stops on most errors, -u stops on unset variables, and pipefail makes a pipe fail if any part fails. They help, but -e has exceptions, for example inside an if condition, so still check important steps.",
+          "code": "#!/usr/bin/env bash\nset -euo pipefail"
+        },
+        {
+          "heading": "Clean up every time",
+          "body": "trap runs a command when the script ends, even after an error.",
+          "code": "tmp=\"$(mktemp -d)\"\ntrap 'rm -rf \"$tmp\"' EXIT"
+        },
+        {
+          "heading": "Check your inputs",
+          "body": "Stop with a clear message when something is missing.",
+          "code": "env=\"${1:?Usage: deploy.sh <env>}\"\ncase \"$env\" in\n  dev|prod) ;;\n  *) echo \"Unknown env: $env\" >&2; exit 2 ;;\nesac"
+        },
+        {
+          "heading": "Make it safe to repeat",
+          "body": "Write steps that can run twice: mkdir -p instead of mkdir, and check before you create. Run ShellCheck on every script. When a script grows long or needs complex data, move to Python."
+        }
+      ],
+      "takeaways": [
+        "Start with set -euo pipefail",
+        "Use trap for clean-up",
+        "Validate input early",
+        "Scripts should be safe to run twice"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "log-lab",
+      "level": "BASIC",
+      "minutes": 20,
+      "title": "Write a log report script",
+      "goal": "Turn a messy log into a short summary.",
+      "needs": "Git Bash on your laptop.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Create a sample log.",
+          "command": "mkdir -p bash-lab && cd bash-lab\ncat > app.log <<'EOF'\n10:01 INFO started\n10:02 ERROR db timeout\n10:03 INFO retry\n10:04 ERROR db timeout\n10:05 ERROR disk full\nEOF"
+        },
+        {
+          "text": "Write the script.",
+          "command": "cat > report.sh <<'EOF'\n#!/usr/bin/env bash\nset -euo pipefail\nfile=\"${1:?Usage: report.sh <logfile>}\"\necho \"Errors: $(grep -c ERROR \"$file\" || true)\"\ngrep ERROR \"$file\" | cut -d' ' -f3- | sort | uniq -c | sort -rn\nEOF\nchmod +x report.sh"
+        },
+        {
+          "text": "Run it.",
+          "command": "./report.sh app.log",
+          "expect": "Errors: 3, then \"db timeout\" counted twice and \"disk full\" once."
+        },
+        {
+          "text": "Run it with no file and look at the exit code.",
+          "command": "./report.sh || echo \"exit code $?\"",
+          "expect": "The usage message, then a non-zero exit code."
+        }
+      ],
+      "challenge": "Why is \"|| true\" needed after grep -c?"
+    },
+    {
+      "id": "trap-lab",
+      "level": "ADVANCED",
+      "minutes": 15,
+      "title": "Prove that clean-up always runs",
+      "goal": "Make a script fail halfway and check that nothing is left behind.",
+      "needs": "Git Bash on your laptop.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Write a script that fails on purpose.",
+          "command": "cat > risky.sh <<'EOF'\n#!/usr/bin/env bash\nset -euo pipefail\ntmp=\"$(mktemp -d)\"\ntrap 'rm -rf \"$tmp\"; echo \"cleaned $tmp\"' EXIT\necho \"working in $tmp\"\nfalse\necho \"never printed\"\nEOF\nchmod +x risky.sh"
+        },
+        {
+          "text": "Run it.",
+          "command": "./risky.sh || echo \"failed with $?\"",
+          "expect": "working in…, cleaned…, failed with 1"
+        },
+        {
+          "text": "Remove the set line, run it again and compare.",
+          "command": "sed -i '/^set/d' risky.sh\n./risky.sh && echo \"looked successful\"",
+          "expect": "It prints \"never printed\" and looks successful, although a step failed."
+        }
+      ],
+      "challenge": "Why is a script that hides failure dangerous in a pipeline?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "strict",
+      "task": "Write the line that makes a script stop on errors, unset variables and failed pipes.",
+      "answers": [
+        "set -euo pipefail",
+        "set -eu -o pipefail",
+        "set -e -u -o pipefail"
+      ],
+      "hint": "set, with e, u and o pipefail.",
+      "why": "Put it on the line after the shebang."
+    },
+    {
+      "id": "count",
+      "task": "Count the lines containing ERROR in app.log.",
+      "answers": [
+        "grep -c ERROR app.log",
+        "grep -c \"ERROR\" app.log"
+      ],
+      "hint": "grep can count by itself.",
+      "why": "There is no need to pipe to wc -l."
+    },
+    {
+      "id": "exec",
+      "task": "Make deploy.sh executable.",
+      "answers": [
+        "chmod +x deploy.sh",
+        "chmod u+x deploy.sh"
+      ],
+      "hint": "Change mode and add x.",
+      "why": "Git also stores this permission."
+    },
+    {
+      "id": "code",
+      "task": "Print the exit code of the last command.",
+      "answers": [
+        "echo $?",
+        "echo \"$?\""
+      ],
+      "hint": "A special variable with a question mark.",
+      "why": "Read it at once, because the next command replaces it."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What is the difference between single and double quotes?",
+      "answer": "Double quotes expand variables and command substitutions while keeping spaces together. Single quotes keep every character as it is."
+    },
+    {
+      "id": "i2",
+      "level": "INTERMEDIATE",
+      "question": "What does set -euo pipefail do, and what are its limits?",
+      "answer": "It stops on many failures, on unset variables, and on failures inside pipes. But -e is ignored in some places, such as an if condition or before &&, so important commands still need their own checks."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "How do you process a file line by line safely?",
+      "answer": "Use: while IFS= read -r line; do … done < file. IFS= keeps spaces at the ends, -r keeps backslashes, and the redirect avoids running the loop in a subshell."
+    },
+    {
+      "id": "i4",
+      "level": "ADVANCED",
+      "question": "When would you stop using Bash?",
+      "answer": "When the script needs complex data, real error handling, tests or many branches. Bash is great for joining commands together. Python is easier to test and maintain once logic grows."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "bshq_quote",
+      "subject": "BASH",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "LINUX_AND_NET",
+      "title": "The script deletes the wrong thing",
+      "scenario": "A file is called \"old data.csv\". What is wrong here?",
+      "code": "for f in *.csv; do\n  rm $f\ndone",
+      "options": [
+        "$f needs quotes, or it becomes two words",
+        "rm needs root",
+        "The for loop needs a semicolon",
+        "CSV files cannot be deleted"
+      ],
+      "correct": 0,
+      "why": "Unquoted variables are split at spaces. Write rm \"$f\".",
+      "checks": "The most common Bash bug."
+    },
+    {
+      "id": "bshq_pipe",
+      "subject": "BASH",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "LINUX_AND_NET",
+      "title": "The failed backup that looked green",
+      "scenario": "The backup command failed, but the pipeline step passed.",
+      "code": "pg_dump shop | gzip > backup.sql.gz",
+      "options": [
+        "A pipe returns the last command’s code; use set -o pipefail",
+        "gzip always fails silently",
+        "The runner was out of memory",
+        "Exit code 1 means success"
+      ],
+      "correct": 0,
+      "why": "gzip succeeded, so the whole pipe looked successful. pipefail reports the failure.",
+      "checks": "Spotting a hidden failure."
+    },
+    {
+      "id": "bshq_exit",
+      "subject": "BASH",
+      "type": "QUICK_QUIZ",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "LINUX_AND_NET",
+      "title": "Success or failure?",
+      "scenario": "A command finishes and echo $? prints 0. What does that mean?",
+      "options": [
+        "It succeeded",
+        "It failed",
+        "It found nothing",
+        "It is still running"
+      ],
+      "correct": 0,
+      "why": "Zero is success. Any other number is a failure or a special result.",
+      "checks": "The basis of every pipeline."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Bash Guide",
+      "url": "https://mywiki.wooledge.org/BashGuide",
+      "note": "A careful guide that teaches good habits."
+    },
+    {
+      "title": "ShellCheck",
+      "url": "https://www.shellcheck.net/",
+      "note": "Paste a script and see its bugs."
+    },
+    {
+      "title": "Bash manual",
+      "url": "https://www.gnu.org/software/bash/manual/bash.html",
+      "note": "The official reference."
+    }
+  ]
+}

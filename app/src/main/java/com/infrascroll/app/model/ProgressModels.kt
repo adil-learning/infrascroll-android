@@ -10,10 +10,12 @@ data class CardProgress(
     val isBookmarked: Boolean = false
 )
 
-/** All saved data: progress by card id, and daily activity by ISO date such as "2027-01-02". */
+/** All saved data. Daily activity is stored by ISO date, such as "2027-01-02". */
 data class UserProgress(
     val cards: Map<String, CardProgress> = emptyMap(),
-    val activity: Map<String, DailyActivity> = emptyMap()
+    val activity: Map<String, DailyActivity> = emptyMap(),
+    /** Finished lessons, labs and drills, such as "azure/identity". */
+    val completed: Set<String> = emptySet()
 )
 
 fun LearningCard.withProgress(progress: CardProgress?): LearningCard =

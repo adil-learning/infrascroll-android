@@ -1,0 +1,33 @@
+package com.infrascroll.app.ui.theme
+
+import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import com.infrascroll.app.R
+
+/** The colours and icon of one topic. The dark pair is readable behind white text. */
+data class TopicStyle(
+    val start: Color,
+    val end: Color,
+    /** A lighter colour for text and lines on the dark background. */
+    val accent: Color,
+    @param:DrawableRes val icon: Int
+) {
+    val brush: Brush get() = Brush.linearGradient(listOf(start, end))
+}
+
+private val defaultStyle =
+    TopicStyle(Color(0xFF5B45D6), Color(0xFF8A3FC4), Color(0xFFB5A8FF), R.drawable.ic_learn)
+
+private val styles = mapOf(
+    "azure" to TopicStyle(Color(0xFF0B5CC2), Color(0xFF0A7E9C), Color(0xFF6CBCFF), R.drawable.ic_topic_azure),
+    "terraform" to TopicStyle(Color(0xFF5A3FD0), Color(0xFF8E3DB8), Color(0xFFBBA4FF), R.drawable.ic_topic_terraform),
+    "git" to TopicStyle(Color(0xFFC23A22), Color(0xFFB0305E), Color(0xFFFF9C85), R.drawable.ic_topic_git),
+    "jenkins" to TopicStyle(Color(0xFFA83246), Color(0xFF6C3A9C), Color(0xFFFF9DB0), R.drawable.ic_topic_jenkins),
+    "linux" to TopicStyle(Color(0xFF8A5A00), Color(0xFFA8431C), Color(0xFFFFC863), R.drawable.ic_topic_linux),
+    "networking" to TopicStyle(Color(0xFF00737A), Color(0xFF1B5FA8), Color(0xFF5FE0DC), R.drawable.ic_topic_networking),
+    "bash" to TopicStyle(Color(0xFF1C7A3E), Color(0xFF0F6F75), Color(0xFF7BE59A), R.drawable.ic_topic_bash),
+    "sdlc" to TopicStyle(Color(0xFFA02C86), Color(0xFF5440C4), Color(0xFFFF9CE0), R.drawable.ic_topic_sdlc)
+)
+
+fun topicStyle(topicId: String): TopicStyle = styles[topicId] ?: defaultStyle

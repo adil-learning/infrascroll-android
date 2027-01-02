@@ -1,0 +1,285 @@
+{
+  "id": "sdlc",
+  "order": 8,
+  "title": "SDLC & DevOps",
+  "tagline": "From idea to safe production",
+  "subjects": [
+    "SDLC",
+    "AZURE_DEVOPS"
+  ],
+  "lessons": [
+    {
+      "id": "cycle",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 7,
+      "title": "The software life cycle",
+      "sections": [
+        {
+          "heading": "The steps",
+          "body": "Plan, design, build, test, release, operate, and learn. Waterfall does each step once for the whole project. Agile repeats all of them in small pieces, so feedback arrives sooner."
+        },
+        {
+          "heading": "Where DevOps fits",
+          "body": "DevOps makes the people who build and the people who run software share the work. Automation helps, but shared responsibility is the point."
+        },
+        {
+          "heading": "CI and CD",
+          "body": "Continuous integration merges small changes often and tests each one. Continuous delivery keeps every change ready to release. Continuous deployment releases every passing change automatically."
+        }
+      ],
+      "takeaways": [
+        "Small batches bring faster feedback",
+        "Delivery is ready to release; deployment does release",
+        "DevOps is shared responsibility plus automation"
+      ]
+    },
+    {
+      "id": "flow",
+      "level": "INTERMEDIATE",
+      "module": "Delivery",
+      "minutes": 9,
+      "title": "Branching, versions and environments",
+      "sections": [
+        {
+          "heading": "Trunk-based or long branches",
+          "body": "Trunk-based teams merge small changes to main at least daily. Long-lived branches feel safe but cause painful merges. Feature flags let you merge unfinished work while it is switched off."
+        },
+        {
+          "heading": "Version numbers",
+          "body": "Semantic versioning uses MAJOR.MINOR.PATCH. Breaking changes raise MAJOR, new features raise MINOR, and fixes raise PATCH.",
+          "code": "git tag -a v1.2.0 -m \"Add interview screen\"\ngit push origin v1.2.0"
+        },
+        {
+          "heading": "Build once, promote many times",
+          "body": "Build one artifact, test it, then move the same artifact through dev, test and production. Only settings change. Rebuilding for each environment means you release something you did not test."
+        }
+      ],
+      "takeaways": [
+        "Merge small and often",
+        "MAJOR.MINOR.PATCH = breaking, feature, fix",
+        "Promote the same artifact everywhere"
+      ]
+    },
+    {
+      "id": "release",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Releasing safely and measuring it",
+      "sections": [
+        {
+          "heading": "Ways to release",
+          "body": "Rolling replaces servers a few at a time. Blue-green keeps two environments and switches traffic between them. Canary sends a small share of users to the new version first and watches for problems."
+        },
+        {
+          "heading": "Plan the way back",
+          "body": "Know how to undo a release before you start. Databases are the hard part: add new columns first, move the code, and remove old columns later, so that both versions work during the change."
+        },
+        {
+          "heading": "Measure delivery",
+          "body": "Four well-known DORA measures are deployment frequency, lead time for changes, change failure rate, and the time to recover from a failed deployment. Use them to improve a team, not to rank people."
+        },
+        {
+          "heading": "Reliability as a number",
+          "body": "An SLO is a target, such as 99.9% of requests succeed over 30 days. The remaining 0.1% is the error budget. If it is used up, work on reliability before features."
+        },
+        {
+          "heading": "Learn without blame",
+          "body": "After an incident, write what happened, why it made sense at the time, and what will change. Blame makes people hide the facts you need."
+        }
+      ],
+      "takeaways": [
+        "Canary limits how many users see a bad release",
+        "Change databases in backward-compatible steps",
+        "SLO minus reality shows your error budget",
+        "Blameless reviews find real causes"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "release-lab",
+      "level": "BASIC",
+      "minutes": 20,
+      "title": "Release a version and roll it back",
+      "goal": "Use tags to mark releases, then undo a bad one safely.",
+      "needs": "Git and a terminal.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Make version 1.",
+          "command": "mkdir release-lab && cd release-lab && git init -b main\necho \"works\" > app.txt\ngit add . && git commit -m \"feat: first version\"\ngit tag -a v1.0.0 -m \"First release\""
+        },
+        {
+          "text": "Release a broken version 1.1.",
+          "command": "echo \"broken\" > app.txt\ngit commit -am \"feat: risky change\"\ngit tag -a v1.1.0 -m \"Risky release\""
+        },
+        {
+          "text": "See what changed between the releases.",
+          "command": "git diff v1.0.0 v1.1.0\ngit log --oneline v1.0.0..v1.1.0"
+        },
+        {
+          "text": "Roll forward with a revert and a patch version.",
+          "command": "git revert --no-edit HEAD\ngit tag -a v1.1.1 -m \"Undo risky change\"\ncat app.txt",
+          "expect": "works"
+        }
+      ],
+      "challenge": "Why create v1.1.1 instead of moving the v1.1.0 tag?"
+    },
+    {
+      "id": "budget-lab",
+      "level": "ADVANCED",
+      "minutes": 15,
+      "title": "Calculate an error budget",
+      "goal": "Turn an SLO into minutes and make a decision with it.",
+      "needs": "Python on your laptop.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Guess first: how many minutes of downtime does 99.9% allow in 30 days?"
+        },
+        {
+          "text": "Check.",
+          "command": "python -c \"[print(s, round(30*24*60*(100-s)/100, 1), 'minutes') for s in (99, 99.9, 99.99)]\"",
+          "expect": "432.0, 43.2 and 4.3 minutes."
+        },
+        {
+          "text": "Your service has a 99.9% SLO and was down for 30 minutes this month. A risky release is planned for tomorrow. Write down your decision and your reason.",
+          "expect": "About 13 minutes of budget remain. Waiting, or using a small canary, are both easy to defend."
+        }
+      ],
+      "challenge": "How would you explain the decision to a product manager?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "tag",
+      "task": "Create an annotated tag v2.0.0 with the message \"Release 2\".",
+      "answers": [
+        "git tag -a v2.0.0 -m \"Release 2\""
+      ],
+      "hint": "git tag, with -a and -m.",
+      "why": "Annotated tags store who made the release and when."
+    },
+    {
+      "id": "minor",
+      "task": "Your app is at 1.4.2. You add a feature that breaks nothing. Type the new version.",
+      "answers": [
+        "1.5.0",
+        "v1.5.0"
+      ],
+      "hint": "A new feature raises the middle number.",
+      "why": "PATCH goes back to 0 when MINOR goes up."
+    },
+    {
+      "id": "major",
+      "task": "Your app is at 1.5.3. You release a breaking change. Type the new version.",
+      "answers": [
+        "2.0.0",
+        "v2.0.0"
+      ],
+      "hint": "A breaking change raises the first number.",
+      "why": "Users then know that they must read the release notes."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What is the difference between continuous delivery and continuous deployment?",
+      "answer": "With delivery, every change is proven ready and a person decides when to release. With deployment, each change that passes goes to production automatically."
+    },
+    {
+      "id": "i2",
+      "level": "INTERMEDIATE",
+      "question": "Tell me about a pipeline you built.",
+      "answer": "Use your own work. For InfraScroll: pull requests to main run tests and build the APK in GitHub Actions. After the merge, Jenkins runs the tests again, builds and archives the APK, which is installed on a phone. Say what went wrong, such as the branch specifier, and what you would improve next, such as signed release builds."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "Blue-green or canary?",
+      "answer": "Blue-green gives an instant switch and an instant way back, but it needs double capacity and moves everyone at once. Canary exposes few users first and needs good monitoring to judge the result. I choose by risk, cost and how well we can measure."
+    },
+    {
+      "id": "i4",
+      "level": "ADVANCED",
+      "question": "How do you change a database without downtime?",
+      "answer": "Use expand and contract. Add the new structure, write to both, copy the old data, switch reads, and remove the old structure in a later release. Every step must work with both the old and the new app version."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "sdlcq_rebuild",
+      "subject": "SDLC",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "It passed in test and failed in production",
+      "scenario": "The pipeline builds the app again for each environment. Production got a different library version.",
+      "options": [
+        "Build once and promote the same artifact",
+        "Test more in production",
+        "Turn off the tests to save time",
+        "Use a larger build agent"
+      ],
+      "correct": 0,
+      "why": "Rebuilding can pick up different dependencies. Promote the exact artifact that you tested, and change only its settings.",
+      "checks": "Understanding repeatable releases."
+    },
+    {
+      "id": "sdlcq_canary",
+      "subject": "SDLC",
+      "type": "QUICK_QUIZ",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Limit the damage of a risky change",
+      "scenario": "You want only 5% of users to get the new version while you watch for errors.",
+      "options": [
+        "Canary release",
+        "Blue-green switch for everyone",
+        "Waterfall",
+        "Force-push"
+      ],
+      "correct": 0,
+      "why": "A canary sends a small share of traffic to the new version, and you grow it if the measurements look good.",
+      "checks": "Matching the strategy to the risk."
+    },
+    {
+      "id": "sdlcq_budget",
+      "subject": "SDLC",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The error budget is gone",
+      "scenario": "Your SLO is 99.9% and this month’s budget is already used up. A new feature is ready.",
+      "options": [
+        "Put reliability work first until the budget recovers",
+        "Raise the SLO to 100%",
+        "Stop measuring until next month",
+        "Release faster to hide the errors"
+      ],
+      "correct": 0,
+      "why": "The budget is an agreement: when it is gone, stability comes before new risk. A 100% target would leave no room for any change.",
+      "checks": "Balancing speed and reliability."
+    }
+  ],
+  "resources": [
+    {
+      "title": "DORA guides",
+      "url": "https://dora.dev/guides/",
+      "note": "Research-based guides to better delivery."
+    },
+    {
+      "title": "Google SRE book",
+      "url": "https://sre.google/sre-book/table-of-contents/",
+      "note": "How Google runs services, free to read online."
+    },
+    {
+      "title": "The Twelve-Factor App",
+      "url": "https://12factor.net/",
+      "note": "Principles for apps that are easy to deploy."
+    }
+  ]
+}

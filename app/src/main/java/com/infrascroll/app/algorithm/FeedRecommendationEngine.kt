@@ -9,6 +9,9 @@ import kotlin.random.Random
 
 object FeedRecommendationEngine {
 
+    /** Puts cards that are due for review ahead of new ones, whose score is at most 100. */
+    private const val DUE_BONUS = 120.0
+
     fun buildPersonalizedFeed(
         allCards: List<LearningCard>,
         selectedTrack: SubjectTrack?,
@@ -63,7 +66,9 @@ object FeedRecommendationEngine {
 
         val masterySuppression = card.masteryScore * 35.0
 
-        return (urgencyToReview + errorBoost + hesitationBoost - masterySuppression) +
+        val dueBonus = if (isDue(card, nowMs)) DUE_BONUS else 0.0
+
+        return (dueBonus + urgencyToReview + errorBoost + hesitationBoost - masterySuppression) +
             Random.nextDouble(0.0, 8.0)
     }
 

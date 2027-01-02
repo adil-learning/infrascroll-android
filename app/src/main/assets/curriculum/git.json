@@ -1,0 +1,310 @@
+{
+  "id": "git",
+  "order": 3,
+  "title": "Git & GitHub",
+  "tagline": "Version control and GitHub Actions",
+  "subjects": [
+    "GIT",
+    "GITHUB_ACTIONS",
+    "GITLAB_CI"
+  ],
+  "lessons": [
+    {
+      "id": "model",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 7,
+      "title": "Snapshots, staging and branches",
+      "sections": [
+        {
+          "heading": "Three places",
+          "body": "Your folder holds the files you edit. The staging area holds the next snapshot. The history holds finished commits. git add moves a change to staging, and git commit saves it to history."
+        },
+        {
+          "heading": "A branch is a pointer",
+          "body": "A branch is a small label on one commit. Creating one copies nothing, so it is instant. HEAD shows where you are now.",
+          "code": "git switch -c feature/login\ngit log --oneline --graph --all"
+        },
+        {
+          "heading": "Fetch or pull?",
+          "body": "git fetch downloads new commits and changes nothing in your folder. git pull fetches and then merges or rebases them into your branch."
+        }
+      ],
+      "takeaways": [
+        "add = stage, commit = save, push = upload",
+        "A branch is a label, not a copy",
+        "fetch is always safe to run"
+      ]
+    },
+    {
+      "id": "undo",
+      "level": "INTERMEDIATE",
+      "module": "Everyday skills",
+      "minutes": 9,
+      "title": "Merge, rebase and undo",
+      "sections": [
+        {
+          "heading": "Merge or rebase?",
+          "body": "Merge joins two histories and keeps both as they happened. Rebase replays your commits on top of another branch, which gives a straight line but creates new commit IDs. Do not rebase commits that others are already using."
+        },
+        {
+          "heading": "Fix a conflict",
+          "body": "A conflict means both sides changed the same lines. Open the file, choose the right result, remove the markers, then add and continue.",
+          "code": "<<<<<<< HEAD\nreplicas: 3\n=======\nreplicas: 5\n>>>>>>> feature/scale"
+        },
+        {
+          "heading": "Choose the right undo",
+          "body": "restore throws away edits in your folder. revert makes a new commit that reverses an old one, so it is safe on shared branches. reset moves your branch back: --soft keeps changes staged, and --hard discards them.",
+          "code": "git revert a1b2c3d\ngit reset --soft HEAD~1"
+        },
+        {
+          "heading": "Your safety net",
+          "body": "git reflog lists where HEAD has been. A commit that you lost by resetting can usually be found there."
+        }
+      ],
+      "takeaways": [
+        "revert on shared branches, reset on private ones",
+        "Do not rebase shared commits",
+        "reflog can rescue lost commits"
+      ]
+    },
+    {
+      "id": "actions",
+      "level": "ADVANCED",
+      "module": "Automation",
+      "minutes": 10,
+      "title": "GitHub Actions and protected branches",
+      "sections": [
+        {
+          "heading": "The parts",
+          "body": "A workflow is a YAML file. An event starts it. It has jobs, which run on runners, and each job has steps. Jobs run at the same time unless one needs another.",
+          "code": "on:\n  pull_request:\n    branches: [main]\npermissions:\n  contents: read\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n      - run: ./gradlew testDebugUnitTest"
+        },
+        {
+          "heading": "Protect main",
+          "body": "Branch rules can require a pull request, a review and passing checks. Without them, a green check is only advice."
+        },
+        {
+          "heading": "Keep it secure",
+          "body": "Give the workflow token only the permissions it needs. Use OIDC for cloud sign-in. Pin third-party actions to a full commit ID, because a tag can be moved to different code. Never run untrusted pull request code with access to secrets."
+        }
+      ],
+      "takeaways": [
+        "event → workflow → jobs → steps",
+        "Required checks turn CI into a real gate",
+        "Least permissions, OIDC and pinned actions"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "conflict-lab",
+      "level": "BASIC",
+      "minutes": 15,
+      "title": "Create and solve a merge conflict",
+      "goal": "Cause a conflict on purpose so that the next one does not scare you.",
+      "needs": "Git and a terminal.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Make a practice repository.",
+          "command": "mkdir git-lab && cd git-lab && git init -b main\necho \"replicas: 1\" > app.yml\ngit add . && git commit -m \"start\""
+        },
+        {
+          "text": "Change the line on a branch.",
+          "command": "git switch -c scale\necho \"replicas: 5\" > app.yml\ngit commit -am \"scale to 5\""
+        },
+        {
+          "text": "Change the same line on main, then merge.",
+          "command": "git switch main\necho \"replicas: 3\" > app.yml\ngit commit -am \"scale to 3\"\ngit merge scale",
+          "expect": "CONFLICT (content): Merge conflict in app.yml"
+        },
+        {
+          "text": "Open app.yml, keep the line you want and remove the three marker lines. Then finish.",
+          "command": "git add app.yml\ngit commit -m \"merge scale\"\ngit log --oneline --graph"
+        }
+      ],
+      "challenge": "Which commit has two parents, and why?"
+    },
+    {
+      "id": "reflog-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 10,
+      "title": "Lose a commit and get it back",
+      "goal": "Recover work after a hard reset.",
+      "needs": "The git-lab folder from the last lab.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Make an important commit, then destroy it.",
+          "command": "echo \"important\" > plan.txt\ngit add . && git commit -m \"important plan\"\ngit reset --hard HEAD~1\nls",
+          "expect": "plan.txt is gone."
+        },
+        {
+          "text": "Find it in the reflog.",
+          "command": "git reflog",
+          "expect": "A line ending in: commit: important plan"
+        },
+        {
+          "text": "Bring it back on a new branch.",
+          "command": "git branch rescued HEAD@{1}\ngit switch rescued\ncat plan.txt",
+          "expect": "important"
+        }
+      ],
+      "challenge": "Would reflog help if you had never committed plan.txt?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "newbranch",
+      "task": "Create a branch called fix-login and switch to it.",
+      "answers": [
+        "git switch -c fix-login",
+        "git checkout -b fix-login"
+      ],
+      "hint": "git switch, with an option for create.",
+      "why": "Both commands work. switch is the newer and clearer one."
+    },
+    {
+      "id": "staged",
+      "task": "Show what is staged for the next commit.",
+      "answers": [
+        "git diff --staged",
+        "git diff --cached"
+      ],
+      "hint": "git diff, with one option.",
+      "why": "Always read this before you commit."
+    },
+    {
+      "id": "revert",
+      "task": "Safely undo commit a1b2c3d on a shared branch.",
+      "answers": [
+        "git revert a1b2c3d"
+      ],
+      "hint": "Not reset.",
+      "why": "revert adds a new commit, so nobody’s history breaks."
+    },
+    {
+      "id": "amend",
+      "task": "Change only the message of your last local commit to \"fix login\".",
+      "answers": [
+        "git commit --amend -m \"fix login\""
+      ],
+      "hint": "You are amending the last commit.",
+      "why": "This creates a new commit ID, so do it before you push."
+    },
+    {
+      "id": "reflog",
+      "task": "Show everywhere HEAD has been.",
+      "answers": [
+        "git reflog"
+      ],
+      "hint": "It is a log of references.",
+      "why": "This is your first stop when work seems lost."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What is the difference between git fetch and git pull?",
+      "answer": "fetch downloads commits and updates remote-tracking branches such as origin/main, without touching your files. pull does a fetch and then merges or rebases into your current branch."
+    },
+    {
+      "id": "i2",
+      "level": "INTERMEDIATE",
+      "question": "Merge or rebase: which do you use?",
+      "answer": "I rebase my own unshared branch to tidy it, and merge into shared branches through a pull request. I avoid rewriting commits that others have, because it gives them conflicting histories."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "A secret was pushed to GitHub. What do you do?",
+      "answer": "Revoke or rotate the secret first, because it must be treated as stolen. Then check logs for misuse, remove it from history if needed, and add secret scanning with push protection. Deleting the line in a new commit is not enough, because history still has it."
+    },
+    {
+      "id": "i4",
+      "level": "ADVANCED",
+      "question": "How do you secure a GitHub Actions deployment?",
+      "answer": "Use OIDC with a trust rule limited to one repository and environment, minimal token permissions, protected environments with approval, and third-party actions pinned to commit IDs. Keep untrusted pull request code away from secrets."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "gitq_revert",
+      "subject": "GIT",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Bad commit already on main",
+      "scenario": "A broken commit was pushed to main, and five people have pulled it.",
+      "options": [
+        "git revert the commit and push",
+        "git reset --hard and force-push",
+        "Delete the repository and push again",
+        "Ask everyone to stop using Git"
+      ],
+      "correct": 0,
+      "why": "revert adds a commit that undoes the change, so everyone can simply pull. Rewriting main would break their copies.",
+      "checks": "Safe recovery on shared branches."
+    },
+    {
+      "id": "gitq_secret",
+      "subject": "GITHUB_ACTIONS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "A cloud key is in the public repository",
+      "scenario": "Someone committed an access key an hour ago. What comes first?",
+      "options": [
+        "Revoke the key at the provider",
+        "Delete the line and commit",
+        "Make the repository private",
+        "Rename the file"
+      ],
+      "correct": 0,
+      "why": "Assume that the key has been copied. Revoke it first, then clean up and investigate.",
+      "checks": "Getting the order right under pressure."
+    },
+    {
+      "id": "gitq_detached",
+      "subject": "GIT",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CICD_AUTOMATION",
+      "title": "What does a branch contain?",
+      "scenario": "What is a Git branch, technically?",
+      "options": [
+        "A movable pointer to one commit",
+        "A full copy of every file",
+        "A folder on GitHub",
+        "A zip of the changes"
+      ],
+      "correct": 0,
+      "why": "A branch stores one commit ID. The commits link back to their parents, which is why branches are instant to make.",
+      "checks": "Understanding Git instead of memorising commands."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Pro Git book",
+      "url": "https://git-scm.com/book/en/v2",
+      "note": "The complete Git book, free to read online."
+    },
+    {
+      "title": "Learn Git Branching",
+      "url": "https://learngitbranching.js.org/",
+      "note": "Practise branching in a visual game."
+    },
+    {
+      "title": "GitHub Get started",
+      "url": "https://docs.github.com/en/get-started",
+      "note": "Official GitHub guides."
+    },
+    {
+      "title": "GitHub Actions docs",
+      "url": "https://docs.github.com/en/actions",
+      "note": "Workflows, runners and security."
+    }
+  ]
+}

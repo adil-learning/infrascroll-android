@@ -1,0 +1,791 @@
+{
+  "id": "azure",
+  "order": 1,
+  "title": "Azure",
+  "tagline": "AZ-104 Azure Administrator path",
+  "subjects": [
+    "AZURE"
+  ],
+  "lessons": [
+    {
+      "id": "identity",
+      "level": "BASIC",
+      "module": "AZ-104 · Identity and governance · 20–25%",
+      "minutes": 9,
+      "title": "Who can do what: Entra ID and RBAC",
+      "sections": [
+        {
+          "heading": "Two different systems",
+          "body": "Microsoft Entra ID answers \"who are you?\". It holds users, groups and app identities. Azure role-based access control (RBAC) answers \"what may you do to Azure resources?\". An Entra administrator role does not by itself let someone manage virtual machines."
+        },
+        {
+          "heading": "A role assignment has three parts",
+          "body": "Who (a user, group, service principal or managed identity), what (a role such as Reader) and where (the scope). Scopes run from management group to subscription, resource group and single resource. Access given at a higher scope is inherited below it.",
+          "code": "az role assignment create \\\n  --assignee \"app-team-group-object-id\" \\\n  --role \"Reader\" \\\n  --scope \"/subscriptions/SUB_ID/resourceGroups/rg-app\""
+        },
+        {
+          "heading": "Know these built-in roles",
+          "body": "Owner manages everything, including access. Contributor manages resources but cannot grant access. Reader only views. User Access Administrator manages access only. Assignments add up, so Reader at the subscription plus Contributor on one group gives Contributor inside that group."
+        },
+        {
+          "heading": "In practice",
+          "body": "Assign roles to groups instead of individuals, at the smallest scope that works. Use managed identities for apps so nobody has to store a password."
+        }
+      ],
+      "takeaways": [
+        "Entra ID is identity; RBAC is permission on resources",
+        "Role assignment = who + what + where",
+        "Contributor cannot grant access to others",
+        "Prefer groups, small scopes and managed identities"
+      ]
+    },
+    {
+      "id": "governance",
+      "level": "BASIC",
+      "module": "AZ-104 · Identity and governance · 20–25%",
+      "minutes": 8,
+      "title": "Policy, locks, tags and cost control",
+      "sections": [
+        {
+          "heading": "Policy sets the rules",
+          "body": "RBAC controls who may act. Azure Policy controls what may exist, whoever is acting. A policy can deny a resource, audit it, change it, or deploy something missing. An initiative is a group of policies assigned together."
+        },
+        {
+          "heading": "Locks stop accidents",
+          "body": "A CanNotDelete lock allows changes but blocks deletion. A ReadOnly lock blocks changes too. Locks apply even to an Owner, who must remove the lock first. They protect management operations, not the data inside a service.",
+          "code": "az lock create --name keep-prod \\\n  --lock-type CanNotDelete \\\n  --resource-group rg-prod"
+        },
+        {
+          "heading": "Tags explain the bill",
+          "body": "Tags are name and value pairs such as env=prod. Resources do not inherit tags from their resource group by default, so teams often use Policy to copy or require them."
+        },
+        {
+          "heading": "Budgets warn, they do not stop",
+          "body": "A budget sends alerts when spending reaches a threshold. It does not switch resources off on its own. Azure Advisor suggests ways to save money."
+        }
+      ],
+      "takeaways": [
+        "RBAC is about people; Policy is about resources",
+        "Locks also apply to Owners",
+        "Tags are not inherited by default",
+        "A budget alert does not stop spending"
+      ]
+    },
+    {
+      "id": "storage",
+      "level": "INTERMEDIATE",
+      "module": "AZ-104 · Storage · 15–20%",
+      "minutes": 10,
+      "title": "Storage accounts, redundancy and access",
+      "sections": [
+        {
+          "heading": "Choose how many copies",
+          "body": "LRS keeps three copies in one datacentre. ZRS spreads three copies across availability zones. GRS copies the data to a second region as well. GZRS combines zones with a second region. Adding RA lets you read from the second region."
+        },
+        {
+          "heading": "Choose an access tier",
+          "body": "Hot suits data used often. Cool and Cold cost less to store and more to read. Archive is offline: a blob must be rehydrated before you can read it, which can take hours. Lifecycle rules move or delete blobs automatically by age."
+        },
+        {
+          "heading": "Give out access safely",
+          "body": "Account keys give full access, so avoid sharing them. A shared access signature (SAS) grants limited access for a limited time. A user delegation SAS is signed with Entra credentials instead of an account key. RBAC data roles such as Storage Blob Data Reader avoid secrets entirely.",
+          "code": "az storage blob list \\\n  --account-name stdemo123 \\\n  --container-name docs \\\n  --auth-mode login --output table"
+        },
+        {
+          "heading": "Protect against mistakes",
+          "body": "Soft delete keeps deleted data for a set number of days. Versioning keeps earlier versions of a blob. Together they undo most accidents."
+        }
+      ],
+      "takeaways": [
+        "ZRS survives a zone failure; GRS copies to another region",
+        "Archive blobs must be rehydrated before reading",
+        "Prefer Entra and RBAC over account keys",
+        "Owner of an account is not automatically a blob data reader through Entra"
+      ]
+    },
+    {
+      "id": "compute",
+      "level": "INTERMEDIATE",
+      "module": "AZ-104 · Compute · 20–25%",
+      "minutes": 11,
+      "title": "VMs, scale sets, containers and App Service",
+      "sections": [
+        {
+          "heading": "Pick the right service",
+          "body": "Use a virtual machine when you need control of the operating system. Use App Service for web apps without managing servers. Use Container Instances for a simple container, and Container Apps when containers need scaling and HTTPS ingress."
+        },
+        {
+          "heading": "Keep VMs available",
+          "body": "An availability set spreads VMs across racks inside a datacentre. Availability zones spread them across separate datacentres in a region. A scale set runs many similar VMs and can add or remove them based on load."
+        },
+        {
+          "heading": "Stopped is not always free",
+          "body": "Shutting down inside the operating system leaves the VM allocated, and compute is still billed. Deallocate it to stop compute charges. Its disks are still billed.",
+          "code": "az vm deallocate --resource-group rg-app --name vm-web-01"
+        },
+        {
+          "heading": "Deploy without downtime",
+          "body": "App Service deployment slots let you test a new version in staging and then swap it with production. Swap back to undo. Slots need the Standard plan or higher."
+        }
+      ],
+      "takeaways": [
+        "Zones protect from a datacentre failure; sets protect inside one",
+        "Deallocate a VM to stop paying for compute",
+        "Slots give a quick swap and a quick way back",
+        "Resizing a VM can restart it"
+      ]
+    },
+    {
+      "id": "network",
+      "level": "INTERMEDIATE",
+      "module": "AZ-104 · Networking · 15–20%",
+      "minutes": 12,
+      "title": "VNets, NSGs, peering and private access",
+      "sections": [
+        {
+          "heading": "Plan addresses first",
+          "body": "A virtual network (VNet) has an address range, split into subnets. Azure reserves five addresses in every subnet, so a /29 has 8 addresses and only 3 you can use. Ranges must not overlap if you want to connect networks later."
+        },
+        {
+          "heading": "Filter with NSGs",
+          "body": "Network security group rules are checked by priority, lowest number first, and the first match wins. Rules are stateful, so replies are allowed automatically. An NSG can be on the subnet, the network card or both, and traffic must be allowed by both.",
+          "code": "az network nsg rule create \\\n  --resource-group rg-net --nsg-name nsg-web \\\n  --name allow-https --priority 100 \\\n  --direction Inbound --access Allow \\\n  --protocol Tcp --destination-port-ranges 443"
+        },
+        {
+          "heading": "Peering is not transitive",
+          "body": "If A is peered with B, and B with C, A still cannot reach C through B automatically. Hub-and-spoke designs add a firewall or router in the hub, plus user-defined routes that send traffic to it."
+        },
+        {
+          "heading": "Reach PaaS privately",
+          "body": "A private endpoint gives a service, such as a storage account, a private IP in your subnet. It needs correct private DNS. A service endpoint is simpler: traffic stays on the Azure network, but the service keeps its public address."
+        }
+      ],
+      "takeaways": [
+        "Azure reserves 5 addresses per subnet",
+        "Lowest NSG priority number wins",
+        "Peering is not transitive",
+        "A private endpoint needs working private DNS"
+      ]
+    },
+    {
+      "id": "cost",
+      "level": "INTERMEDIATE",
+      "module": "AZ-104 · Identity and governance · 20–25%",
+      "minutes": 10,
+      "title": "Cost optimization: find and cut waste",
+      "sections": [
+        {
+          "heading": "Cost is an engineering job",
+          "body": "A forgotten test server costs the same as a busy one. Work in a loop: see the spending, give every cost an owner, remove waste, then check again next month."
+        },
+        {
+          "heading": "See where the money goes",
+          "body": "Cost analysis groups spending by service, resource group, location or tag. Look at the biggest item first. In a small environment, virtual machines are often most of the bill."
+        },
+        {
+          "heading": "Remove orphans",
+          "body": "Deleting a VM can leave its disk, public IP address and network card behind. Unattached managed disks and unused Standard public IP addresses are still billed. A network card on its own is free, but it is clutter.",
+          "code": "az disk list \\\n  --query \"[?diskState=='Unattached'].{Name:name, Group:resourceGroup}\" \\\n  --output table"
+        },
+        {
+          "heading": "Right-size before you discount",
+          "body": "Azure Advisor points out VMs that are barely used. Check CPU, memory, network and busy periods before you shrink one, because average CPU alone can hide a daily peak. Then resize it, or deallocate it outside working hours."
+        },
+        {
+          "heading": "Then buy discounts",
+          "body": "Reservations suit steady use of a known VM type for one or three years. A savings plan commits to an hourly spend and is more flexible. Azure Hybrid Benefit reuses Windows Server or SQL Server licences you already own. Spot VMs are cheap, but Azure can take them back, so use them only for work that can be interrupted."
+        },
+        {
+          "heading": "Delete safely",
+          "body": "Ask the owner, check for locks and backups, and take a snapshot of a disk if you are not sure. Also check that the item really costs money: an idle Network Watcher, for example, has no charge of its own."
+        }
+      ],
+      "takeaways": [
+        "Biggest cost first, then orphans, then sizing, then discounts",
+        "Unattached disks keep costing money",
+        "Low average CPU is a clue, not proof",
+        "Discounts on waste are still waste"
+      ]
+    },
+    {
+      "id": "monitor",
+      "level": "ADVANCED",
+      "module": "AZ-104 · Monitor and maintain · 10–15%",
+      "minutes": 10,
+      "title": "Monitoring, backup and disaster recovery",
+      "sections": [
+        {
+          "heading": "Metrics and logs",
+          "body": "Metrics are numbers over time, good for fast alerts such as CPU above 80%. Logs are detailed records in a Log Analytics workspace, searched with KQL. The activity log shows who changed what in Azure.",
+          "code": "Heartbeat\n| summarize LastSeen = max(TimeGenerated) by Computer\n| where LastSeen < ago(10m)"
+        },
+        {
+          "heading": "From signal to person",
+          "body": "An alert rule watches a signal. When its condition is met, it uses an action group to send an email, call a webhook or start an automation. Alert on things that need action, or people will learn to ignore them."
+        },
+        {
+          "heading": "Backup is not disaster recovery",
+          "body": "Azure Backup keeps recovery points in a vault so you can restore lost data. Azure Site Recovery replicates running machines to another region so you can fail over. Many systems need both."
+        },
+        {
+          "heading": "Two numbers to agree on",
+          "body": "RPO is how much data you can afford to lose, measured in time. RTO is how long you can be down. A backup you have never restored is only a hope, so test restores regularly."
+        }
+      ],
+      "takeaways": [
+        "Metrics for fast alerts, logs for investigation",
+        "Alert rule → action group → person or automation",
+        "Backup restores data; Site Recovery fails over systems",
+        "RPO is data loss; RTO is downtime"
+      ]
+    },
+    {
+      "id": "bicep",
+      "level": "ADVANCED",
+      "module": "AZ-104 · Compute · 20–25%",
+      "minutes": 9,
+      "title": "ARM templates and Bicep",
+      "sections": [
+        {
+          "heading": "Why describe infrastructure",
+          "body": "Clicking in the portal is hard to repeat. An ARM template is JSON that describes the result you want. Bicep is a shorter language for the same job and is turned into ARM JSON when you deploy.",
+          "code": "param location string = resourceGroup().location\nparam name string\n\nresource sa 'Microsoft.Storage/storageAccounts@2023-05-01' = {\n  name: name\n  location: location\n  sku: { name: 'Standard_LRS' }\n  kind: 'StorageV2'\n}"
+        },
+        {
+          "heading": "Preview before you deploy",
+          "body": "What-if shows what would be created, changed or deleted, much like terraform plan.",
+          "code": "az deployment group what-if \\\n  --resource-group rg-demo --template-file main.bicep \\\n  --parameters name=stdemo12345"
+        },
+        {
+          "heading": "Incremental or complete",
+          "body": "Incremental mode, the default, leaves resources that are not in the template alone. Complete mode deletes resources in the group that are missing from the template. Use it with great care."
+        },
+        {
+          "heading": "Bicep or Terraform?",
+          "body": "Bicep is made for Azure and keeps no state file of its own. Terraform works across many providers and tracks state. Teams often choose based on whether they manage more than Azure."
+        }
+      ],
+      "takeaways": [
+        "Bicep compiles to ARM JSON",
+        "Run what-if before deploying",
+        "Complete mode can delete resources",
+        "Bicep has no separate state file"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "storage-lab",
+      "level": "BASIC",
+      "minutes": 25,
+      "title": "Build a locked-down storage account",
+      "goal": "Create private storage, upload a file using your own identity, and protect it from deletion.",
+      "needs": "An Azure account and Azure Cloud Shell (Bash).",
+      "cost": "Usually a few cents or less. Delete it at the end.",
+      "steps": [
+        {
+          "text": "Open Cloud Shell at shell.azure.com, choose Bash, and set names. Keep this session open for the whole lab.",
+          "command": "RG=rg-lab-storage\nLOC=eastus\nSA=stlab$RANDOM$RANDOM\necho $SA"
+        },
+        {
+          "text": "Create a resource group and a storage account that refuses anonymous access.",
+          "command": "az group create --name $RG --location $LOC\naz storage account create --name $SA --resource-group $RG \\\n  --location $LOC --sku Standard_LRS \\\n  --allow-blob-public-access false --min-tls-version TLS1_2",
+          "expect": "\"provisioningState\": \"Succeeded\""
+        },
+        {
+          "text": "Try to create a container with your own identity. Think first: you own the account, so will it work?",
+          "command": "az storage container create --name docs \\\n  --account-name $SA --auth-mode login",
+          "expect": "Often a permission error. Owner manages the account, but reading blobs through Entra needs a data role."
+        },
+        {
+          "text": "Give yourself a data role, then wait a minute or two for it to take effect.",
+          "command": "ME=$(az ad signed-in-user show --query id --output tsv)\nSCOPE=$(az storage account show --name $SA --resource-group $RG --query id --output tsv)\naz role assignment create --assignee $ME \\\n  --role \"Storage Blob Data Contributor\" --scope $SCOPE"
+        },
+        {
+          "text": "Create the container and upload a file.",
+          "command": "az storage container create --name docs --account-name $SA --auth-mode login\necho \"hello azure\" > hello.txt\naz storage blob upload --account-name $SA --container-name docs \\\n  --name hello.txt --file hello.txt --auth-mode login"
+        },
+        {
+          "text": "Lock the group, then try to delete it.",
+          "command": "az lock create --name keep --lock-type CanNotDelete --resource-group $RG\naz group delete --name $RG --yes",
+          "expect": "The delete fails because of the lock."
+        },
+        {
+          "text": "Clean up. Remove the lock, then delete the group.",
+          "command": "az lock delete --name keep --resource-group $RG\naz group delete --name $RG --yes --no-wait"
+        }
+      ],
+      "challenge": "Explain to an interviewer why an Owner could not upload a blob."
+    },
+    {
+      "id": "cost-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 20,
+      "title": "Run a cost audit and remove an orphan",
+      "goal": "Create a forgotten disk and IP address, then find them the way an auditor would.",
+      "needs": "An Azure account and Azure Cloud Shell (Bash).",
+      "cost": "Usually a few cents or less. Delete it at the end.",
+      "steps": [
+        {
+          "text": "Open Cloud Shell, choose Bash, and create a group for this lab.",
+          "command": "RG=rg-lab-cost\naz group create --name $RG --location eastus --tags env=lab owner=me"
+        },
+        {
+          "text": "Create two orphans: a small disk and a public IP address that nothing uses.",
+          "command": "az disk create --resource-group $RG --name disk-forgotten \\\n  --size-gb 4 --sku Standard_LRS --output none\naz network public-ip create --resource-group $RG \\\n  --name ip-forgotten --sku Standard --output none"
+        },
+        {
+          "text": "Find every disk that is not attached to a VM, in the whole subscription.",
+          "command": "az disk list \\\n  --query \"[?diskState=='Unattached'].{Name:name, Group:resourceGroup, Sku:sku.name}\" \\\n  --output table",
+          "expect": "disk-forgotten is in the list. Any other disk is a real finding, so check who owns it before you touch it."
+        },
+        {
+          "text": "Find public IP addresses that nothing uses.",
+          "command": "az network public-ip list \\\n  --query \"[?ipConfiguration==null && natGateway==null].{Name:name, Group:resourceGroup}\" \\\n  --output table",
+          "expect": "ip-forgotten is in the list."
+        },
+        {
+          "text": "Find VMs that are stopped but still billed for compute.",
+          "command": "az vm list --show-details \\\n  --query \"[?powerState=='VM stopped'].{Name:name, Group:resourceGroup}\" \\\n  --output table",
+          "expect": "Nothing is printed if you have none. A VM listed here should be deallocated."
+        },
+        {
+          "text": "Ask Azure Advisor for its cost suggestions.",
+          "command": "az advisor recommendation list --category Cost --output table",
+          "expect": "It may be empty in a new account, because Advisor needs usage history."
+        },
+        {
+          "text": "Delete only the two orphans you made, then the group.",
+          "command": "az disk delete --resource-group $RG --name disk-forgotten --yes\naz network public-ip delete --resource-group $RG --name ip-forgotten\naz group delete --name $RG --yes --no-wait"
+        }
+      ],
+      "challenge": "A VM averages 2% CPU all month. Would you shrink it today? List three things you would check first, and who you would ask."
+    },
+    {
+      "id": "nsg-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 25,
+      "title": "Design a two-tier network",
+      "goal": "Build a VNet where only the web subnet may reach the database subnet on port 1433.",
+      "needs": "An Azure account and Azure Cloud Shell (Bash).",
+      "cost": "Free: a VNet and NSGs have no hourly charge.",
+      "steps": [
+        {
+          "text": "Create the network with a web and a database subnet.",
+          "command": "RG=rg-lab-net\naz group create --name $RG --location eastus\naz network vnet create --resource-group $RG --name vnet-app \\\n  --address-prefix 10.20.0.0/16 \\\n  --subnet-name snet-web --subnet-prefix 10.20.1.0/24\naz network vnet subnet create --resource-group $RG --vnet-name vnet-app \\\n  --name snet-db --address-prefixes 10.20.2.0/24"
+        },
+        {
+          "text": "Create an NSG for the database and allow SQL from the web subnet.",
+          "command": "az network nsg create --resource-group $RG --name nsg-db\naz network nsg rule create --resource-group $RG --nsg-name nsg-db \\\n  --name allow-sql-from-web --priority 100 --direction Inbound \\\n  --access Allow --protocol Tcp \\\n  --source-address-prefixes 10.20.1.0/24 \\\n  --destination-port-ranges 1433"
+        },
+        {
+          "text": "Would other subnets be blocked now? A default rule allows all traffic inside the VNet, so add a deny rule after yours.",
+          "command": "az network nsg rule create --resource-group $RG --nsg-name nsg-db \\\n  --name deny-vnet --priority 200 --direction Inbound \\\n  --access Deny --protocol \"*\" \\\n  --source-address-prefixes VirtualNetwork \\\n  --destination-port-ranges \"*\""
+        },
+        {
+          "text": "Attach the NSG to the database subnet and read the rules.",
+          "command": "az network vnet subnet update --resource-group $RG --vnet-name vnet-app \\\n  --name snet-db --network-security-group nsg-db\naz network nsg rule list --resource-group $RG --nsg-name nsg-db \\\n  --include-default --output table",
+          "expect": "Your rules at 100 and 200, above the default rules that start at 65000."
+        },
+        {
+          "text": "Clean up.",
+          "command": "az group delete --name rg-lab-net --yes --no-wait"
+        }
+      ],
+      "challenge": "What breaks if you swap the two priorities, and why?"
+    },
+    {
+      "id": "bicep-lab",
+      "level": "ADVANCED",
+      "minutes": 20,
+      "title": "Deploy and change storage with Bicep",
+      "goal": "Deploy from code, preview a change and see why repeat runs are safe.",
+      "needs": "An Azure account and Azure Cloud Shell (Bash).",
+      "cost": "Usually a few cents or less. Delete it at the end.",
+      "steps": [
+        {
+          "text": "Write the template.",
+          "command": "cat > main.bicep <<'EOF'\nparam name string\nparam env string = 'dev'\n\nresource sa 'Microsoft.Storage/storageAccounts@2023-05-01' = {\n  name: name\n  location: resourceGroup().location\n  sku: { name: 'Standard_LRS' }\n  kind: 'StorageV2'\n  tags: { env: env }\n}\noutput blobUrl string = sa.properties.primaryEndpoints.blob\nEOF"
+        },
+        {
+          "text": "Preview the deployment.",
+          "command": "NAME=stbicep$RANDOM$RANDOM\naz group create --name rg-lab-bicep --location eastus\naz deployment group what-if --resource-group rg-lab-bicep \\\n  --template-file main.bicep --parameters name=$NAME",
+          "expect": "One resource marked to create (+)."
+        },
+        {
+          "text": "Deploy it, then run exactly the same command again.",
+          "command": "az deployment group create --resource-group rg-lab-bicep \\\n  --template-file main.bicep --parameters name=$NAME",
+          "expect": "Both runs succeed, and the second changes nothing. This is called idempotent."
+        },
+        {
+          "text": "Preview a tag change.",
+          "command": "az deployment group what-if --resource-group rg-lab-bicep \\\n  --template-file main.bicep --parameters name=$NAME env=test",
+          "expect": "The env tag changes from dev to test (~)."
+        },
+        {
+          "text": "Clean up.",
+          "command": "az group delete --name rg-lab-bicep --yes --no-wait"
+        }
+      ],
+      "challenge": "Write the same storage account in Terraform and list two differences."
+    }
+  ],
+  "drills": [
+    {
+      "id": "login",
+      "task": "Sign in to Azure from the command line.",
+      "answers": [
+        "az login"
+      ],
+      "hint": "The Azure CLI is called az.",
+      "why": "It opens a browser to sign you in and saves a token on your computer."
+    },
+    {
+      "id": "group",
+      "task": "Create a resource group named rg-demo in eastus.",
+      "answers": [
+        "az group create --name rg-demo --location eastus",
+        "az group create -n rg-demo -l eastus",
+        "az group create --location eastus --name rg-demo",
+        "az group create -l eastus -n rg-demo"
+      ],
+      "hint": "az group create needs a name and a location.",
+      "why": "A resource group is a container for resources that share a life cycle."
+    },
+    {
+      "id": "sub",
+      "task": "Show which subscription you are using.",
+      "answers": [
+        "az account show",
+        "az account show --output table",
+        "az account show -o table"
+      ],
+      "hint": "Subscriptions are under az account.",
+      "why": "Check this before every change. Working in the wrong subscription is a classic mistake."
+    },
+    {
+      "id": "dealloc",
+      "task": "Stop paying for compute on VM vm1 in group rg-demo.",
+      "answers": [
+        "az vm deallocate --resource-group rg-demo --name vm1",
+        "az vm deallocate -g rg-demo -n vm1",
+        "az vm deallocate --name vm1 --resource-group rg-demo",
+        "az vm deallocate -n vm1 -g rg-demo"
+      ],
+      "hint": "Stop is not enough. Which word releases the hardware?",
+      "why": "az vm stop leaves the VM allocated and billed. Deallocate releases it."
+    },
+    {
+      "id": "whatif",
+      "task": "Preview deploying main.bicep to group rg-demo.",
+      "answers": [
+        "az deployment group what-if --resource-group rg-demo --template-file main.bicep",
+        "az deployment group what-if -g rg-demo -f main.bicep",
+        "az deployment group what-if --template-file main.bicep --resource-group rg-demo",
+        "az deployment group what-if -f main.bicep -g rg-demo"
+      ],
+      "hint": "az deployment group, then a question people ask about the future.",
+      "why": "What-if is the Azure version of terraform plan."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i_cost",
+      "level": "INTERMEDIATE",
+      "question": "How would you cut an Azure bill by 30% without hurting production?",
+      "answer": "Start with visibility: group costs by service, resource group and tag, and look at the biggest items. Remove waste first, such as unattached disks, unused public IP addresses and old test environments, after checking with their owners. Next, right-size VMs using several weeks of CPU, memory and network data, and switch off non-production outside working hours. Only then buy reservations or a savings plan for the steady load that is left. Finally, stop it returning with required tags, budgets with alerts and a monthly review. Report the real saving from the next bill, not only the estimate."
+    },
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What is the difference between Entra ID roles and Azure RBAC roles?",
+      "answer": "Entra roles manage the directory: users, groups and app registrations. Azure RBAC roles manage Azure resources at a scope such as a subscription or resource group. They are separate. For example, a User Administrator cannot start a VM without an RBAC role."
+    },
+    {
+      "id": "i2",
+      "level": "INTERMEDIATE",
+      "question": "A VM cannot be reached on port 443. How do you troubleshoot?",
+      "answer": "Work through the path in order. Is the VM running and the app listening on 443? Does the firewall inside the VM allow it? Check the effective NSG rules on both the subnet and the network card, then the effective routes, then the public IP or load balancer and its health probe. Network Watcher’s IP flow verify shows which rule blocks the traffic."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "When would you use a private endpoint instead of a service endpoint?",
+      "answer": "Use a private endpoint when the service needs a private IP, must be reachable from on-premises or peered networks, or must have public access switched off. Mention the private DNS zone, as that is where most problems happen. A service endpoint is simpler and free, but the service keeps its public address."
+    },
+    {
+      "id": "i4",
+      "level": "INTERMEDIATE",
+      "question": "How do you give an app access to a Key Vault without storing a password?",
+      "answer": "Turn on a managed identity for the app and give that identity a narrow role, such as Key Vault Secrets User, on that vault. Azure issues short-lived tokens, so there is no secret to leak or rotate."
+    },
+    {
+      "id": "i5",
+      "level": "ADVANCED",
+      "question": "How would you design a landing zone for several teams?",
+      "answer": "Start with management groups for shared policy, then separate subscriptions by environment or team. Use a hub-and-spoke network with shared firewall and DNS. Assign access to groups, enforce tags and regions with Policy, send logs to a central workspace, and deploy everything from code through a pipeline."
+    },
+    {
+      "id": "i6",
+      "level": "ADVANCED",
+      "question": "The bill doubled this month. What do you do?",
+      "answer": "Open Cost Analysis and group by service, resource and tag to find what changed. Match the date with the activity log and recent deployments. Common causes are VMs left running, unattached disks, large log ingestion and data transfer. Fix the cause, then add a budget, alerts and a Policy so it does not return."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "azq_orphan",
+      "subject": "AZURE",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "The VM is gone but the bill is not",
+      "scenario": "A team deleted a test VM last month, yet its resource group still has a daily charge.",
+      "options": [
+        "Its managed disk was left behind and is still billed",
+        "Azure bills a deleted VM for 90 days",
+        "The empty resource group has a daily fee",
+        "The network security group is charged by the hour"
+      ],
+      "correct": 0,
+      "why": "Deleting a VM can leave its disks and public IP address behind, and both can still be billed. List disks whose state is Unattached, confirm the owner, then delete them. Resource groups and NSGs have no charge of their own.",
+      "checks": "Knowing what is left after a VM is deleted."
+    },
+    {
+      "id": "azq_discount",
+      "subject": "AZURE",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Buy the discount now?",
+      "scenario": "Finance wants a three-year reservation for 20 VMs today. Monitoring shows that half of them are almost idle.",
+      "options": [
+        "Right-size and remove idle VMs first, then reserve the steady load",
+        "Reserve all 20, because the discount is largest",
+        "Move all 20 to Spot VMs, including production",
+        "Reserve all 20 and deallocate the idle ones to get the money back"
+      ],
+      "correct": 0,
+      "why": "A reservation is paid for whether you use it or not. Clean up first so that you commit only to what you will keep running. Spot VMs can be removed by Azure at any time, so they do not suit production that must stay up.",
+      "checks": "Putting cost steps in the right order."
+    },
+    {
+      "id": "azq_rbac",
+      "subject": "AZURE",
+      "type": "QUICK_QUIZ",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Least access for a support team",
+      "scenario": "A support team must view every resource in one resource group and change nothing.",
+      "options": [
+        "Reader on the resource group",
+        "Contributor on the resource group",
+        "Reader on the subscription",
+        "Owner on the resource group with a ReadOnly lock"
+      ],
+      "correct": 0,
+      "why": "Reader at the resource group gives view access exactly where it is needed. The subscription scope would show far more.",
+      "checks": "Choosing the smallest role and the smallest scope."
+    },
+    {
+      "id": "azq_contrib",
+      "subject": "AZURE",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "What Contributor cannot do",
+      "scenario": "A developer with Contributor on a resource group gets an error. Which action caused it?",
+      "options": [
+        "Giving a colleague Reader access to the group",
+        "Creating a storage account",
+        "Deleting a virtual machine",
+        "Changing tags on a web app"
+      ],
+      "correct": 0,
+      "why": "Contributor manages resources but cannot create role assignments. That needs Owner or User Access Administrator.",
+      "checks": "Whether you know the limit of the most common role."
+    },
+    {
+      "id": "azq_lock",
+      "subject": "AZURE",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "The resource group that will not delete",
+      "scenario": "You are an Owner, but deleting an old resource group keeps failing. Permissions look correct.",
+      "options": [
+        "A CanNotDelete lock exists on the group or something in it",
+        "Owners cannot delete resource groups",
+        "The group has no tags",
+        "The group is in another region"
+      ],
+      "correct": 0,
+      "why": "Locks apply to everyone, including Owners. Remove the lock first, after checking why it was added.",
+      "checks": "Knowing that locks and permissions are separate."
+    },
+    {
+      "id": "azq_policy",
+      "subject": "AZURE",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Only approved regions",
+      "scenario": "Nobody, including administrators, should create resources outside two approved regions.",
+      "options": [
+        "Assign an Azure Policy with the deny effect for other locations",
+        "Remove Contributor from everyone",
+        "Add a ReadOnly lock to the subscription",
+        "Create a budget alert"
+      ],
+      "correct": 0,
+      "why": "Policy evaluates what is being created, whoever creates it. RBAC cannot limit regions on its own in this simple way.",
+      "checks": "The difference between RBAC and Policy."
+    },
+    {
+      "id": "azq_redundancy",
+      "subject": "AZURE",
+      "type": "QUICK_QUIZ",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Survive a zone failure",
+      "scenario": "Blob data must stay available if one availability zone fails. It must never leave the region.",
+      "options": [
+        "Zone-redundant storage (ZRS)",
+        "Locally redundant storage (LRS)",
+        "Geo-redundant storage (GRS)",
+        "Read-access geo-redundant storage (RA-GRS)"
+      ],
+      "correct": 0,
+      "why": "ZRS spreads copies over zones in one region. LRS stays in one datacentre, and the GRS options copy data to another region.",
+      "checks": "Matching redundancy to the exact requirement."
+    },
+    {
+      "id": "azq_archive",
+      "subject": "AZURE",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "The blob you cannot open",
+      "scenario": "An auditor needs a file now. The blob exists, but downloading it fails. Its tier is Archive.",
+      "options": [
+        "Rehydrate it to an online tier, which can take hours",
+        "Generate a new SAS token",
+        "Restart the storage account",
+        "Turn on soft delete"
+      ],
+      "correct": 0,
+      "why": "Archive blobs are offline. Change the tier or copy the blob to an online tier, then wait. Plan this before promising fast access.",
+      "checks": "Understanding the trade-off behind cheap storage."
+    },
+    {
+      "id": "azq_subnet",
+      "subject": "AZURE",
+      "type": "QUICK_QUIZ",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "How many addresses are usable?",
+      "scenario": "You create a /28 subnet in Azure. How many addresses can your resources use?",
+      "options": [
+        "11",
+        "14",
+        "16",
+        "13"
+      ],
+      "correct": 0,
+      "why": "A /28 has 16 addresses. Azure reserves 5 in each subnet, leaving 11.",
+      "checks": "Azure reserves more addresses than a traditional network."
+    },
+    {
+      "id": "azq_nsg",
+      "subject": "AZURE",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Why is HTTPS still blocked?",
+      "scenario": "Users cannot reach the web server on 443 even though an allow rule exists.",
+      "code": "Priority 200  Deny   Any    *    Inbound\nPriority 300  Allow  Tcp    443  Inbound",
+      "options": [
+        "The deny rule has a lower number, so it is checked first",
+        "Allow rules always need priority 4096",
+        "NSGs cannot filter TCP",
+        "Azure needs a second allow rule for the reply"
+      ],
+      "correct": 0,
+      "why": "Rules are checked from the lowest number up, and the first match wins. Give the allow rule a number below 200.",
+      "checks": "Reading NSG rules in the right order."
+    },
+    {
+      "id": "azq_peering",
+      "subject": "AZURE",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Spoke cannot reach spoke",
+      "scenario": "Spoke A and Spoke B are each peered with the hub. A VM in A cannot reach a VM in B.",
+      "options": [
+        "Peering is not transitive; route through a hub firewall or peer the spokes",
+        "The hub needs a public IP",
+        "Both spokes must use the same address range",
+        "Peering only works for one day"
+      ],
+      "correct": 0,
+      "why": "Peering links only the two networks involved. Use a network appliance in the hub with user-defined routes, or peer the spokes directly.",
+      "checks": "A core hub-and-spoke fact that many candidates miss."
+    },
+    {
+      "id": "azq_slots",
+      "subject": "AZURE",
+      "type": "QUICK_QUIZ",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Release with a fast way back",
+      "scenario": "A web app on App Service must be released with almost no downtime and a quick rollback.",
+      "options": [
+        "Deploy to a staging slot, test it, then swap",
+        "Stop the app, upload files, start it again",
+        "Delete the app and recreate it",
+        "Scale the plan to zero first"
+      ],
+      "correct": 0,
+      "why": "A swap warms up the new version before sending users to it, and swapping again returns the old one.",
+      "checks": "Safe release habits on Azure."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Cost optimization guide",
+      "url": "https://learn.microsoft.com/en-us/azure/cost-management-billing/costs/cost-mgt-best-practices",
+      "note": "Microsoft's guide to planning, tracking and reducing Azure spending."
+    },
+    {
+      "title": "Example cost audit",
+      "url": "https://github.com/ochubavictor/azure-cost-optimization",
+      "note": "A small real audit: idle VMs, leftover resources and the savings found."
+    },
+    {
+      "title": "AZ-104 study guide",
+      "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-104",
+      "note": "Microsoft’s current list of exam skills."
+    },
+    {
+      "title": "AZ-104 practice assessment",
+      "url": "https://aka.ms/AZ104-PA",
+      "note": "Official practice questions from Microsoft. Needs a sign-in."
+    },
+    {
+      "title": "Azure Administrator certification",
+      "url": "https://learn.microsoft.com/en-us/credentials/certifications/azure-administrator/",
+      "note": "Learning paths and exam booking."
+    },
+    {
+      "title": "AZ-104 official labs",
+      "url": "https://microsoftlearning.github.io/AZ-104-MicrosoftAzureAdministrator/",
+      "note": "Step-by-step labs from Microsoft Learning."
+    },
+    {
+      "title": "Azure account options",
+      "url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
+      "note": "Check the current free offer and its limits."
+    }
+  ]
+}
