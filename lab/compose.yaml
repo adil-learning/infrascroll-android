@@ -1,0 +1,58 @@
+# Only for practice on your own computer. No port is opened to the outside.
+name: infralab
+services:
+  toolbox:
+    build: toolbox
+    hostname: toolbox
+    init: true
+    volumes:
+      - ./missions:/lab/missions:ro
+      - ./run.sh:/lab/run.sh:ro
+      - ./work:/work
+      - keys:/keys
+      - kube:/kube:ro
+      - home:/cache
+
+  web1: &server
+    build: server
+    hostname: web1
+    init: true
+    volumes:
+      - keys:/keys:ro
+    mem_limit: 512m
+  web2:
+    <<: *server
+    hostname: web2
+
+  aws:
+    image: motoserver/moto:5.2.7
+    profiles: [aws]
+    mem_limit: 512m
+
+  docker:
+    image: docker:29-dind
+    profiles: [docker]
+    privileged: true
+    environment:
+      DOCKER_TLS_CERTDIR: ""
+    command: ["--tls=false"]
+    volumes:
+      - dind:/var/lib/docker
+
+  k8s:
+    image: rancher/k3s:v1.37.4-k3s1
+    profiles: [k8s]
+    hostname: k8s
+    privileged: true
+    command: server --disable traefik --disable metrics-server --tls-san k8s --write-kubeconfig /kube/raw --write-kubeconfig-mode 644
+    volumes:
+      - kube:/kube
+      - k3s:/var/lib/rancher/k3s
+    mem_limit: 3g
+
+volumes:
+  keys:
+  kube:
+  home:
+  dind:
+  k3s:

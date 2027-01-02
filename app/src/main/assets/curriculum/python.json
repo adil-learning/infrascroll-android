@@ -1,0 +1,759 @@
+{
+  "id": "python",
+  "order": 13,
+  "title": "Python",
+  "tagline": "Automation and tools for DevOps",
+  "subjects": [
+    "PYTHON"
+  ],
+  "lessons": [
+    {
+      "id": "start",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 10,
+      "title": "Python for somebody who automates",
+      "sections": [
+        {
+          "heading": "Why not only Bash",
+          "body": "Bash is best for starting other programs. As soon as you need JSON, a calculation, an API or a test, Python is shorter and safer. A common rule in teams: more than about 50 lines of Bash, or the first array of arrays, and it becomes Python."
+        },
+        {
+          "heading": "Values and names",
+          "body": "A name points to a value. The type belongs to the value, so you do not declare it. An f-string puts values into text.",
+          "code": "server = \"web1\"        # text, str\ncpu = 73.5             # float\ncores = 4              # int\nhealthy = True         # bool\nowner = None           # no value\n\nprint(f\"{server}: {cpu:.0f}% on {cores} cores\")\n# web1: 74% on 4 cores"
+        },
+        {
+          "heading": "Lists and dictionaries",
+          "body": "A list keeps an order. A dictionary finds a value by its key. Every JSON answer from a cloud API becomes these two, so they are the most important types for you.",
+          "code": "servers = [\"web1\", \"web2\", \"db1\"]\nservers.append(\"db2\")\nprint(servers[0], servers[-1], len(servers))   # web1 db2 4\n\nvm = {\"name\": \"web1\", \"tags\": {\"env\": \"prod\"}}\nprint(vm[\"tags\"][\"env\"])          # prod\nprint(vm.get(\"owner\", \"nobody\"))  # nobody, and no error"
+        },
+        {
+          "heading": "Decisions and loops",
+          "body": "Python uses indentation, four spaces, instead of brackets. A wrong indentation is a syntax error, so configure your editor to write spaces.",
+          "code": "usage = {\"web1\": 91, \"web2\": 40, \"db1\": 85}\n\nfor name, percent in usage.items():\n    if percent >= 90:\n        print(name, \"critical\")\n    elif percent >= 80:\n        print(name, \"warning\")"
+        },
+        {
+          "heading": "Start it",
+          "body": "On Linux use python3, on Windows py or python. Type python3 alone to get a prompt for small experiments, and leave it with exit()."
+        }
+      ],
+      "takeaways": [
+        "Use Python when you need data, an API or tests",
+        "dict.get avoids an error for a missing key",
+        "Indentation is part of the language",
+        "f-strings build text"
+      ]
+    },
+    {
+      "id": "functions",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "Functions, files and modules",
+      "sections": [
+        {
+          "heading": "A function does one thing",
+          "body": "Give it input as arguments and give back a result with return. A function that prints instead of returning cannot be tested or reused. Type hints are notes for people and editors; Python does not enforce them.",
+          "code": "def free_percent(free: int, total: int) -> float:\n    \"\"\"Free space in percent, with one decimal.\"\"\"\n    if total == 0:\n        return 0.0\n    return round(100 * free / total, 1)\n\nprint(free_percent(20, 80))   # 25.0"
+        },
+        {
+          "heading": "Files",
+          "body": "with closes the file, even after an error. Loop over the file object: it reads one line at a time, so a log of 20 GB needs almost no memory. read() would load everything.",
+          "code": "errors = 0\nwith open(\"app.log\", encoding=\"utf-8\") as log:\n    for line in log:\n        if \" ERROR \" in line:\n            errors += 1\nprint(errors)"
+        },
+        {
+          "heading": "Paths",
+          "body": "pathlib works on Windows and Linux, and is easier to read than joined text.",
+          "code": "from pathlib import Path\n\nlogs = Path(\"/var/log\")\nfor file in logs.glob(\"*.log\"):\n    print(file.name, file.stat().st_size)"
+        },
+        {
+          "heading": "Modules and the main guard",
+          "body": "Each file is a module, and import runs it. Code below this guard runs only when you start the file yourself, not when a test imports it.",
+          "code": "def main():\n    print(\"start\")\n\nif __name__ == \"__main__\":\n    main()"
+        }
+      ],
+      "takeaways": [
+        "Return results, do not print them inside functions",
+        "Use with for files and loop over lines",
+        "pathlib for paths",
+        "Put the start of the program behind the main guard"
+      ]
+    },
+    {
+      "id": "errors",
+      "level": "INTERMEDIATE",
+      "module": "Reliable scripts",
+      "minutes": 10,
+      "title": "Errors, exit codes and logging",
+      "sections": [
+        {
+          "heading": "Exceptions",
+          "body": "An error stops the program and travels up until somebody catches it. Catch only what you can handle, and catch the exact type. \"except Exception: pass\" hides the reason for the next outage.",
+          "code": "import json\n\ntry:\n    with open(\"config.json\") as f:\n        config = json.load(f)\nexcept FileNotFoundError:\n    config = {}                       # a good default exists\nexcept json.JSONDecodeError as error:\n    raise SystemExit(f\"config.json is damaged: {error}\")"
+        },
+        {
+          "heading": "The exit code matters",
+          "body": "A pipeline looks only at the exit code. 0 is success, everything else is failure. SystemExit with a text prints it to standard error and ends with 1. An exception that nobody catches also ends with 1."
+        },
+        {
+          "heading": "Logging instead of print",
+          "body": "logging gives a time and a level, and lets you turn on details without changing the code. It writes to standard error by default, so the normal output stays clean for the next program in a pipe.",
+          "code": "import logging\n\nlogging.basicConfig(level=logging.INFO,\n                    format=\"%(asctime)s %(levelname)s %(message)s\")\nlog = logging.getLogger(\"backup\")\nlog.info(\"copied %d files\", 42)\nlog.warning(\"disk almost full\")"
+        },
+        {
+          "heading": "Clean up always",
+          "body": "finally runs after success and after an error. Most of the time a with block is the nicer way, for example tempfile.TemporaryDirectory(), which deletes itself."
+        }
+      ],
+      "takeaways": [
+        "Catch the exact exception, never all of them in silence",
+        "The exit code is the message to the pipeline",
+        "Log to standard error, data to standard output",
+        "with and finally clean up after errors"
+      ]
+    },
+    {
+      "id": "run",
+      "level": "INTERMEDIATE",
+      "module": "Reliable scripts",
+      "minutes": 10,
+      "title": "Start other programs safely",
+      "sections": [
+        {
+          "heading": "subprocess.run",
+          "body": "Give the command as a list. Then no shell is involved, and a file name with a space or a semicolon cannot do harm. check=True turns a failed command into an exception.",
+          "code": "import subprocess\n\nresult = subprocess.run(\n    [\"git\", \"rev-parse\", \"--short\", \"HEAD\"],\n    check=True, capture_output=True, text=True, timeout=30)\nprint(\"version\", result.stdout.strip())"
+        },
+        {
+          "heading": "The dangerous way",
+          "body": "shell=True passes the text to a shell. If a part of the text comes from outside, somebody can run commands on your server. This is called command injection.",
+          "code": "name = \"x; rm -rf /important\"\nsubprocess.run(f\"ls {name}\", shell=True)   # runs both commands!\nsubprocess.run([\"ls\", \"--\", name])         # looks for one strange file"
+        },
+        {
+          "heading": "Ask for JSON",
+          "body": "Most tools can answer with JSON: kubectl -o json, az -o json, aws --output json, docker inspect, terraform show -json. Read that, never the table made for people: its columns change.",
+          "code": "import json, subprocess\n\nout = subprocess.run([\"kubectl\", \"get\", \"pods\", \"-A\", \"-o\", \"json\"],\n                     check=True, capture_output=True, text=True).stdout\nfor pod in json.loads(out)[\"items\"]:\n    for c in pod[\"status\"].get(\"containerStatuses\", []):\n        if c[\"restartCount\"] > 5:\n            print(pod[\"metadata\"][\"name\"], c[\"restartCount\"])"
+        }
+      ],
+      "takeaways": [
+        "A list of arguments, no shell=True",
+        "check=True and timeout for every command",
+        "Read JSON, not tables"
+      ]
+    },
+    {
+      "id": "api",
+      "level": "INTERMEDIATE",
+      "module": "APIs",
+      "minutes": 12,
+      "title": "Talk to an API like a professional",
+      "sections": [
+        {
+          "heading": "The basis",
+          "body": "Most DevOps tools have a REST API. requests is the usual library. raise_for_status turns an answer of 4xx or 5xx into an exception. Without it, your script goes on with an error page as its data.",
+          "code": "import os, requests\n\nsession = requests.Session()\nsession.headers[\"Authorization\"] = f\"Bearer {os.environ['API_TOKEN']}\"\n\nr = session.get(\"https://api.example.com/v1/servers\", timeout=10)\nr.raise_for_status()\nfor server in r.json():\n    print(server[\"name\"])"
+        },
+        {
+          "heading": "Always set a timeout",
+          "body": "requests waits for ever by default. One service that hangs then blocks your job until somebody notices."
+        },
+        {
+          "heading": "Pages",
+          "body": "An API gives 30 or 100 items, and a hint where the next page is. Forgetting this is a classic bug: the script \"deletes old images\" but sees only the first 30.",
+          "code": "url = \"https://api.github.com/repos/python/cpython/releases\"\nnames = []\nwhile url:\n    r = requests.get(url, timeout=10)\n    r.raise_for_status()\n    names += [item[\"tag_name\"] for item in r.json()]\n    url = r.links.get(\"next\", {}).get(\"url\")"
+        },
+        {
+          "heading": "Try again, but with sense",
+          "body": "Repeat after a timeout, 429 or 503, wait longer each time, add a random part, and stop after some attempts. Do not repeat after 400, 401, 403 or 404: the answer will not change. Repeat a POST only if the API can recognise duplicates, for example with an idempotency key."
+        },
+        {
+          "heading": "Tokens",
+          "body": "Read them from the environment or a secret store. Never write them in the code, in the URL or in the log."
+        }
+      ],
+      "takeaways": [
+        "timeout and raise_for_status on every call",
+        "Follow the pages to the end",
+        "Retry 429, 503 and timeouts with growing waits",
+        "Tokens come from the environment"
+      ]
+    },
+    {
+      "id": "project",
+      "level": "INTERMEDIATE",
+      "module": "Projects",
+      "minutes": 10,
+      "title": "Virtual environments and packages",
+      "sections": [
+        {
+          "heading": "One environment for each project",
+          "body": "A virtual environment is a folder with its own packages. Without it, two projects fight about versions, and modern Linux refuses pip install for the system Python with \"externally-managed-environment\".",
+          "code": "python3 -m venv .venv\nsource .venv/bin/activate      # Windows Git Bash: .venv/Scripts/activate\npip install requests\npip freeze > requirements.txt"
+        },
+        {
+          "heading": "Exact versions",
+          "body": "requirements.txt with exact versions gives everybody the same result today and next year. Put it in Git, and .venv in .gitignore. Tools such as uv and Poetry also write a lock file with checksums. uv is popular because it is very fast."
+        },
+        {
+          "heading": "pyproject.toml",
+          "body": "This is the standard file that describes a project: name, Python version, packages, and the settings of tools such as ruff and pytest.",
+          "code": "[project]\nname = \"cleanup\"\nversion = \"1.0.0\"\nrequires-python = \">=3.12\"\ndependencies = [\"requests>=2.32\"]\n\n[project.scripts]\ncleanup = \"cleanup.cli:main\""
+        },
+        {
+          "heading": "In a container",
+          "body": "Copy the requirements first and install them, then copy the code. So a change in the code does not install everything again. Use the -slim image and a user that is not root."
+        }
+      ],
+      "takeaways": [
+        "A .venv for each project, never in Git",
+        "Exact versions in a file in Git",
+        "pyproject.toml describes the project"
+      ]
+    },
+    {
+      "id": "cli",
+      "level": "INTERMEDIATE",
+      "module": "Projects",
+      "minutes": 9,
+      "title": "Write a tool that others can use",
+      "sections": [
+        {
+          "heading": "Arguments",
+          "body": "argparse is included in Python. It makes --help, checks the types and ends with code 2 for wrong input.",
+          "code": "import argparse\n\nparser = argparse.ArgumentParser(description=\"Delete old backups\")\nparser.add_argument(\"folder\")\nparser.add_argument(\"--days\", type=int, default=30)\nparser.add_argument(\"--delete\", action=\"store_true\",\n                    help=\"really delete; without it, only show\")\nargs = parser.parse_args()"
+        },
+        {
+          "heading": "Safe by default",
+          "body": "A tool that deletes or changes something shows first what it would do. The dangerous mode needs an extra word. People will run your tool with the wrong folder; decide today what happens then."
+        },
+        {
+          "heading": "Made for pipes",
+          "body": "Print data to standard output and messages to standard error. Offer --json, so that the next program does not have to read text made for people."
+        },
+        {
+          "heading": "Idempotent",
+          "body": "A second run must not harm. \"Create if it is missing\" is better than \"create\". Then a pipeline can simply repeat a step after a network error."
+        }
+      ],
+      "takeaways": [
+        "argparse gives help and checks for free",
+        "Dry run by default",
+        "Data to stdout, messages to stderr",
+        "A second run must be safe"
+      ]
+    },
+    {
+      "id": "tests",
+      "level": "ADVANCED",
+      "module": "Quality",
+      "minutes": 11,
+      "title": "Tests with pytest",
+      "sections": [
+        {
+          "heading": "Why an operations script needs tests",
+          "body": "The script that cleans up old disks runs at night with many rights. A test is the only time you see it fail without damage.",
+          "code": "# cleanup.py\nfrom datetime import datetime, timedelta\n\ndef too_old(created: datetime, now: datetime, days: int) -> bool:\n    return now - created > timedelta(days=days)"
+        },
+        {
+          "heading": "The shape of a test",
+          "body": "pytest finds files named test_*.py and functions named test_*. A plain assert is enough. parametrize runs one test with many inputs. Always test the border.",
+          "code": "# test_cleanup.py\nfrom datetime import datetime, timedelta\nimport pytest\nfrom cleanup import too_old\n\nNOW = datetime(2027, 1, 31)\n\n@pytest.mark.parametrize(\"age, expected\",\n                         [(29, False), (30, False), (31, True)])\ndef test_too_old(age, expected):\n    assert too_old(NOW - timedelta(days=age), NOW, 30) is expected"
+        },
+        {
+          "heading": "Make code testable",
+          "body": "Notice that now is an argument. If the function read the clock itself, the test would depend on the day. Separate the decision (which disks?) from the action (delete them): the decision is easy to test."
+        },
+        {
+          "heading": "Replace the cloud",
+          "body": "For code that calls an API, put a fake in its place with unittest.mock, or use a library such as moto for AWS. Test in particular what happens when the API answers with an error.",
+          "code": "from unittest.mock import Mock\n\ndef test_deletes_only_old_disks():\n    cloud = Mock()\n    cloud.list_disks.return_value = [{\"id\": \"a\", \"age\": 90}, {\"id\": \"b\", \"age\": 1}]\n    clean(cloud, days=30)\n    cloud.delete_disk.assert_called_once_with(\"a\")"
+        },
+        {
+          "heading": "In the pipeline",
+          "body": "Run ruff check for style and common mistakes, and pytest, on each pull request. Both need seconds."
+        }
+      ],
+      "takeaways": [
+        "Separate the decision from the action",
+        "Give time and clients as arguments",
+        "Test the border and the error case",
+        "ruff and pytest in each pull request"
+      ]
+    },
+    {
+      "id": "cloud",
+      "level": "ADVANCED",
+      "module": "Cloud",
+      "minutes": 11,
+      "title": "Automate a cloud with its SDK",
+      "sections": [
+        {
+          "heading": "boto3 for AWS",
+          "body": "A client has one method for each API call. It finds the credentials itself: environment, profile, or the role of the machine. So the same code runs on your laptop and in production with no key in it.",
+          "code": "import boto3\n\nec2 = boto3.client(\"ec2\", region_name=\"eu-central-1\")\npages = ec2.get_paginator(\"describe_volumes\").paginate(\n    Filters=[{\"Name\": \"status\", \"Values\": [\"available\"]}])\nfor page in pages:\n    for volume in page[\"Volumes\"]:\n        print(volume[\"VolumeId\"], volume[\"Size\"], \"GB is not attached\")"
+        },
+        {
+          "heading": "Azure",
+          "body": "The idea is the same. DefaultAzureCredential tries the environment, workload identity, managed identity and your az login, one after another.",
+          "code": "from azure.identity import DefaultAzureCredential\nfrom azure.mgmt.compute import ComputeManagementClient\n\nclient = ComputeManagementClient(DefaultAzureCredential(), subscription_id)\nfor disk in client.disks.list():\n    if disk.disk_state == \"Unattached\":\n        print(disk.name, disk.disk_size_gb)"
+        },
+        {
+          "heading": "SDK or Terraform?",
+          "body": "Terraform describes what should exist and remembers it. The SDK is for things that happen: a nightly clean-up, a report, a reaction to an event. If you build long-living resources with a script, you will write a bad copy of Terraform."
+        },
+        {
+          "heading": "Rules for dangerous jobs",
+          "body": "Use a role that can delete only what the job is for. Protect with tags: delete only if the tag says so, not \"everything without the tag keep\". Set a maximum: if it wants to delete more than 20 things, stop and ask. Log each deletion."
+        }
+      ],
+      "takeaways": [
+        "The SDK finds the identity, keys never go in the code",
+        "Use paginators",
+        "Terraform for what exists, SDK for what happens",
+        "Limit what a clean-up job can destroy"
+      ]
+    },
+    {
+      "id": "speed",
+      "level": "ADVANCED",
+      "module": "Cloud",
+      "minutes": 10,
+      "title": "Many things at once",
+      "sections": [
+        {
+          "heading": "Waiting or calculating?",
+          "body": "Checking 200 servers one after another takes minutes, and almost all of it is waiting for the network. Waiting can be done in parallel with threads.",
+          "code": "from concurrent.futures import ThreadPoolExecutor\nimport requests\n\ndef check(url):\n    try:\n        return url, requests.get(url, timeout=5).status_code\n    except requests.RequestException as error:\n        return url, type(error).__name__\n\nwith ThreadPoolExecutor(max_workers=20) as pool:\n    for url, result in pool.map(check, urls):\n        print(url, result)"
+        },
+        {
+          "heading": "The GIL",
+          "body": "In normal CPython only one thread runs Python code at a time. It is free while a thread waits for the network or a disk. So threads help with waiting. For heavy calculation use ProcessPoolExecutor. Since Python 3.14, a free-threaded build without the GIL is officially supported, but it is a separate build."
+        },
+        {
+          "heading": "asyncio",
+          "body": "For thousands of connections, asyncio uses one thread and switches at each await. It needs libraries made for it, such as httpx or aiohttp. One normal blocking call stops everything. For a script with fifty calls, threads are simpler."
+        },
+        {
+          "heading": "Be polite",
+          "body": "A limit of 20 workers protects the other side. 200 calls at the same moment can trigger the rate limit or look like an attack."
+        }
+      ],
+      "takeaways": [
+        "Threads for waiting, processes for calculating",
+        "Always limit the number of workers",
+        "Return errors as results, so one failure does not stop the rest"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "report-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 40,
+      "title": "Turn a log into a report",
+      "goal": "Write a real script that reads a damaged log and prints JSON, and let the lab check it.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start the mission. It writes a log file with about 1,200 lines.",
+          "command": "bash lab/lab.sh start python-logs",
+          "expect": "The task and the exact output format"
+        },
+        {
+          "text": "Go in and look at the data first. Never write a parser for a file you have not seen.",
+          "command": "bash lab/lab.sh shell\ncd /work/python-logs\nhead -3 access.log; wc -l access.log; grep -v \"^10\" access.log",
+          "expect": "Some lines are damaged or empty"
+        },
+        {
+          "text": "Write the first version: count the requests only. Save it as report.py and run it.",
+          "command": "python3 report.py access.log",
+          "expect": "A number close to 1,200"
+        },
+        {
+          "text": "Add errors, the rate and the path with the most errors. Use collections.Counter.",
+          "expect": "A JSON object with four keys"
+        },
+        {
+          "text": "Check it.",
+          "command": "bash lab/lab.sh check python-logs",
+          "expect": "Mission complete: 5 of 5."
+        },
+        {
+          "text": "Compare with another solution. Which one would you understand in a year?",
+          "command": "bash lab/lab.sh solution python-logs"
+        }
+      ],
+      "challenge": "Add --top 3 with argparse, so that it prints the three worst paths."
+    },
+    {
+      "id": "retry-lab",
+      "level": "ADVANCED",
+      "minutes": 45,
+      "title": "Survive an unreliable service",
+      "goal": "Make a client that retries with sense, and prove it with tests that somebody else wrote.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start the mission and run the tests before you change anything.",
+          "command": "bash lab/lab.sh start python-retry\nbash lab/lab.sh shell\ncd /work/python-retry\npytest -q",
+          "expect": "Some tests fail"
+        },
+        {
+          "text": "Read test_client.py. Each test name is one rule. Write down which answers must be repeated.",
+          "expect": "503 and timeout: yes. 404: no"
+        },
+        {
+          "text": "Add a timeout of one second first and run only that test.",
+          "command": "pytest -q -k hang",
+          "expect": "It still fails, but after one second instead of three"
+        },
+        {
+          "text": "Add the loop with at most four attempts and a growing wait."
+        },
+        {
+          "text": "Run all tests, leave the shell, and check.",
+          "command": "pytest -q\nexit\nbash lab/lab.sh check python-retry",
+          "expect": "Mission complete: 5 of 5."
+        }
+      ],
+      "challenge": "Read the header Retry-After, if the service sends it, and wait exactly that long. Write the test first."
+    },
+    {
+      "id": "health-lab",
+      "level": "BASIC",
+      "minutes": 30,
+      "title": "Your first useful tool",
+      "goal": "Write a small program that checks web addresses and gives the right exit code to a pipeline.",
+      "needs": "Python 3.10 or newer. No other package",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Make a folder and an environment.",
+          "command": "mkdir health && cd health\npython3 -m venv .venv"
+        },
+        {
+          "text": "Write health.py. It uses only what Python includes.",
+          "command": "cat > health.py <<'EOF'\nimport sys\nimport urllib.request\n\n\ndef status(url):\n    try:\n        with urllib.request.urlopen(url, timeout=5) as r:\n            return r.status\n    except Exception as error:\n        return f\"failed: {error}\"\n\n\ndef main(urls):\n    bad = 0\n    for url in urls:\n        result = status(url)\n        print(url, result)\n        if result != 200:\n            bad += 1\n    return 1 if bad else 0\n\n\nif __name__ == \"__main__\":\n    sys.exit(main(sys.argv[1:]))\nEOF"
+        },
+        {
+          "text": "Try a good address and look at the exit code.",
+          "command": "python3 health.py https://example.com; echo \"code $?\"",
+          "expect": "https://example.com 200, then code 0"
+        },
+        {
+          "text": "Add an address that does not exist.",
+          "command": "python3 health.py https://example.com https://nothing.invalid; echo \"code $?\"",
+          "expect": "One line with failed, then code 1"
+        },
+        {
+          "text": "Use it like a pipeline does.",
+          "command": "python3 health.py https://example.com && echo \"deploy may go on\"",
+          "expect": "deploy may go on"
+        }
+      ],
+      "challenge": "Add the time that each answer took, and a limit: slower than two seconds also counts as bad."
+    }
+  ],
+  "drills": [
+    {
+      "id": "venv",
+      "task": "Create a virtual environment in the folder .venv.",
+      "answers": [
+        "python3 -m venv .venv",
+        "python -m venv .venv",
+        "py -m venv .venv"
+      ],
+      "hint": "The module is called venv",
+      "why": "It gives the project its own packages."
+    },
+    {
+      "id": "install",
+      "task": "Install the packages from requirements.txt.",
+      "answers": [
+        "pip install -r requirements.txt",
+        "python3 -m pip install -r requirements.txt",
+        "python -m pip install -r requirements.txt"
+      ],
+      "hint": "-r reads a file",
+      "why": "Everybody gets the same versions."
+    },
+    {
+      "id": "freeze",
+      "task": "Write all installed packages with their exact versions to requirements.txt.",
+      "answers": [
+        "pip freeze > requirements.txt"
+      ],
+      "hint": "The word is freeze",
+      "why": "Exact versions make the result repeatable."
+    },
+    {
+      "id": "pretty",
+      "task": "A command prints JSON in one long line. Pipe file.json into Python to format it.",
+      "answers": [
+        "cat file.json | python3 -m json.tool",
+        "python3 -m json.tool file.json",
+        "python3 -m json.tool < file.json",
+        "cat file.json | python -m json.tool"
+      ],
+      "hint": "The module is json.tool",
+      "why": "It works on every server with Python, also without jq."
+    },
+    {
+      "id": "pytest-one",
+      "task": "Run only the tests whose name contains \"retry\".",
+      "answers": [
+        "pytest -k retry",
+        "pytest -q -k retry",
+        "python3 -m pytest -k retry"
+      ],
+      "hint": "-k selects by name",
+      "why": "It saves time while you work on one thing."
+    },
+    {
+      "id": "serve",
+      "task": "Share the current folder over HTTP on port 8000, for a quick test.",
+      "answers": [
+        "python3 -m http.server",
+        "python3 -m http.server 8000",
+        "python -m http.server",
+        "python -m http.server 8000"
+      ],
+      "hint": "The module is http.server",
+      "why": "Good for a test of a firewall rule. Never for production."
+    }
+  ],
+  "interview": [
+    {
+      "id": "bash-or-python",
+      "level": "BASIC",
+      "question": "When do you use Python instead of Bash?",
+      "answer": "Bash when I mostly start other programs and the script is short. Python when there is JSON, an API, calculations, error handling or anything I want to test. In practice I move to Python at about 50 lines, because colleagues can read and test it."
+    },
+    {
+      "id": "mutable",
+      "level": "INTERMEDIATE",
+      "question": "What is wrong with def add(item, items=[])?",
+      "answer": "The list is created once, when the function is defined, and is shared by all calls. So the second call sees the items of the first. I use items=None and create a new list inside. It is a known trap, and tools like ruff find it."
+    },
+    {
+      "id": "injection",
+      "level": "INTERMEDIATE",
+      "question": "Why is shell=True dangerous?",
+      "answer": "The text goes through a shell, so characters such as ; or $() in the input become commands. If the input comes from a user or a branch name, it is an injection. I pass a list of arguments, and then no shell is involved."
+    },
+    {
+      "id": "big-log",
+      "level": "INTERMEDIATE",
+      "question": "How do you process a 50 GB log file?",
+      "answer": "Line by line with a loop over the file object, and I keep only counters in memory. For many files I use one process per file. If people ask such questions every day, the log belongs in Loki or Elasticsearch, and not in a script."
+    },
+    {
+      "id": "gil",
+      "level": "ADVANCED",
+      "question": "Explain the GIL. Does it matter for your scripts?",
+      "answer": "In standard CPython one lock lets only one thread run Python code at a time. It is released while waiting for input and output. My scripts mostly wait for APIs, so threads make them much faster. For heavy calculation I use processes."
+    },
+    {
+      "id": "test-cloud",
+      "level": "ADVANCED",
+      "question": "How do you test a script that deletes cloud resources?",
+      "answer": "I separate the decision from the action. The function that chooses what to delete gets plain data and has unit tests, with the border cases. The cloud client is replaced by a fake to check the calls. Then I run with dry run against the real account, with a role that can only read, and compare the list by hand before the first real run."
+    },
+    {
+      "id": "retry",
+      "level": "ADVANCED",
+      "question": "Which errors do you retry, and which never?",
+      "answer": "Timeouts, connection errors, 429 and 502 to 504, with exponential backoff, a random part and a maximum. Not 400, 401, 403, 404, because the same request gives the same answer. For a POST I retry only with an idempotency key, because the first attempt may have worked and only the answer was lost."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "py-default",
+      "subject": "PYTHON",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The list that remembers",
+      "scenario": "The function is called twice with one item each time. What does the second call return?",
+      "code": "def add(item, items=[]):\n    items.append(item)\n    return items\n\nadd(\"a\")\nadd(\"b\")",
+      "options": [
+        "A list with both items",
+        "A list with only the second item",
+        "An error, because a list cannot be a default",
+        "An empty list"
+      ],
+      "correct": 0,
+      "why": "The default list is created once, at the definition. All calls share it.",
+      "checks": "Use None as the default, and create the list inside the function."
+    },
+    {
+      "id": "py-timeout",
+      "subject": "PYTHON",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The nightly job never ends",
+      "scenario": "A job calls requests.get(url) for 300 servers. Since last night it hangs at server 17. CPU is at 0%. What is the cause?",
+      "options": [
+        "requests has no timeout by default, and this server accepts the connection but never answers",
+        "The GIL blocks the network",
+        "The list of servers is too long for Python",
+        "The server sent status 500"
+      ],
+      "correct": 0,
+      "why": "Without timeout=, requests waits for ever for an answer.",
+      "checks": "Look for calls without a timeout. ruff has the rule S113 for it."
+    },
+    {
+      "id": "py-pages",
+      "subject": "PYTHON",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Only 30 images were cleaned",
+      "scenario": "A script should delete all images older than 90 days through a REST API. It always deletes at most a few, although there are thousands. No error. Why?",
+      "options": [
+        "It reads only the first page of the list",
+        "The token can only delete 30 items",
+        "Python stops a loop after 30 items",
+        "The images are locked"
+      ],
+      "correct": 0,
+      "why": "APIs give results in pages. The script never asked for the next page.",
+      "checks": "Compare the number of items you received with the total. Use the next link or a paginator."
+    },
+    {
+      "id": "py-exit",
+      "subject": "PYTHON",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Green pipeline, failed backup",
+      "scenario": "The backup failed, but the pipeline step is green. What is the reason?",
+      "code": "try:\n    run_backup()\nexcept Exception as error:\n    print(\"backup failed\", error)",
+      "options": [
+        "The error was caught and only printed, so the exit code is 0",
+        "Pipelines cannot run Python",
+        "print goes to the wrong log",
+        "The step needs administrator rights"
+      ],
+      "correct": 0,
+      "why": "The pipeline sees only the exit code. After print the script ends normally with 0.",
+      "checks": "End with sys.exit(1) or raise SystemExit(\"reason\")."
+    },
+    {
+      "id": "py-threads",
+      "subject": "PYTHON",
+      "type": "QUICK_QUIZ",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Faster checks",
+      "scenario": "You check 500 web addresses, and each takes about one second of waiting. What helps the most with little work?",
+      "options": [
+        "A ThreadPoolExecutor with a limited number of workers",
+        "A faster CPU",
+        "Rewriting the script in C",
+        "ProcessPoolExecutor with 500 processes"
+      ],
+      "correct": 0,
+      "why": "The time is waiting, and threads can wait at the same time.",
+      "checks": "Look at the CPU while it runs. Near 0% means that it waits."
+    },
+    {
+      "id": "py-secret",
+      "subject": "PYTHON",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Where does the token come from?",
+      "scenario": "A colleague writes TOKEN = \"...\" at the top of a script in a private repository. What do you say?",
+      "options": [
+        "Read it from the environment or a secret store, and replace the token that is now in the history",
+        "Private repositories are safe, so it is fine",
+        "Encode it with base64 first",
+        "Move it to the last line"
+      ],
+      "correct": 0,
+      "why": "Everybody with read access, each clone and each backup has it. Deleting the line does not remove it from the history.",
+      "checks": "Scan with gitleaks, and change each token that was ever committed."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "cleanup-gone-wrong",
+      "level": "ADVANCED",
+      "title": "The clean-up script deleted too much",
+      "situation": "At 02:00 a Python job for old test disks ran. At 08:00 a team reports that the disks of their stopped database servers are gone.",
+      "steps": [
+        {
+          "text": "Stop the schedule first, so that it cannot run again.",
+          "expect": "The job is paused"
+        },
+        {
+          "text": "Read the log of the last run. What was the rule?",
+          "command": "grep -c \"deleted\" cleanup.log",
+          "expect": "212 deleted. Normal nights: about 5"
+        },
+        {
+          "text": "Compare the code with the last version.",
+          "command": "git log -p -3 -- cleanup.py",
+          "expect": "Yesterday: \"tag env = test\" was replaced by \"tag env is not prod\""
+        },
+        {
+          "text": "Check the disks of the team.",
+          "expect": "They had no env tag at all. So \"not prod\" was true for them"
+        },
+        {
+          "text": "Look for a way back: snapshots or soft delete.",
+          "expect": "Nightly snapshots exist. 212 disks can be restored"
+        }
+      ],
+      "rootCause": "The rule changed from \"delete what is marked\" to \"delete what is not protected\". Everything without a tag matched, and nothing stopped a run that was forty times bigger than normal.",
+      "fix": "Restore the disks from the snapshots. Go back to the rule with a positive mark.",
+      "prevention": "A positive tag to delete, a maximum per run, a dry run with a report for a day after each change, a review for the job, and a test with a disk that has no tags.",
+      "interviewAnswer": "I stopped the job before I searched for the cause. The new rule also matched disks with no tag. We restored them from snapshots. Since then, such jobs delete only what is marked, stop above 20 items, and have a test for the missing tag."
+    },
+    {
+      "id": "works-laptop",
+      "level": "INTERMEDIATE",
+      "title": "The script works for me, but not in the pipeline",
+      "situation": "Your report script runs well on your laptop. In the pipeline it ends with ModuleNotFoundError: No module named requests.",
+      "steps": [
+        {
+          "text": "Which Python runs there, and with which packages?",
+          "command": "python3 --version\npython3 -m pip list",
+          "expect": "Python 3.12, no requests"
+        },
+        {
+          "text": "Compare with your laptop.",
+          "command": "pip freeze",
+          "expect": "requests was installed by hand months ago"
+        },
+        {
+          "text": "Is there a list of the packages in Git?",
+          "command": "git ls-files | grep -E \"requirements|pyproject\"",
+          "expect": "Nothing"
+        }
+      ],
+      "rootCause": "The script depended on a package that was only on one laptop. The project did not say so anywhere.",
+      "fix": "Create a virtual environment, install what is needed, and write the exact versions to requirements.txt. Install them in the pipeline.",
+      "prevention": "Start each project with a .venv. Run the tests in a clean container before each merge.",
+      "interviewAnswer": "The pipeline was right: it showed a hidden dependency. I added the exact versions to the repository, and the pipeline installs them in a clean environment on each run."
+    }
+  ],
+  "resources": [
+    {
+      "title": "The Python tutorial",
+      "url": "https://docs.python.org/3/tutorial/",
+      "note": "The official start, if you want to read more."
+    },
+    {
+      "title": "pytest documentation",
+      "url": "https://docs.pytest.org/en/stable/",
+      "note": "Fixtures, parameters and more."
+    }
+  ]
+}

@@ -1,0 +1,646 @@
+{
+  "id": "career",
+  "order": 18,
+  "title": "Get hired",
+  "tagline": "From your projects to a job offer",
+  "subjects": [
+    "CAREER"
+  ],
+  "lessons": [
+    {
+      "id": "market",
+      "level": "BASIC",
+      "module": "Plan",
+      "minutes": 9,
+      "title": "What companies look for",
+      "sections": [
+        {
+          "heading": "The words in the ads",
+          "body": "DevOps engineer, platform engineer, cloud engineer, site reliability engineer (SRE), build and release engineer, infrastructure engineer. The tasks overlap a lot, so search for all of them. SRE asks for more programming and on-call work. Platform engineers build tools for other developers."
+        },
+        {
+          "heading": "What appears most often",
+          "body": "Counts of job ads show the same group again and again: a cloud (AWS most of all, then Azure), Kubernetes, CI/CD, Terraform and Python, on a base of Linux and networks. That is why your plan has this order. Look at twenty ads in your own region and make your own count: it beats every article."
+        },
+        {
+          "heading": "Read an ad correctly",
+          "body": "It is a wish list. If you have about 60% of it, apply. The first three points and everything that is repeated are important. \"Ten years of Kubernetes\" means that they want experience, not a number."
+        },
+        {
+          "heading": "The first job is the hardest",
+          "body": "Many people come from support, system administration, testing or development. A job as cloud support engineer, system administrator or junior cloud engineer is a real first step. In a year inside, you learn more than in two years of courses."
+        },
+        {
+          "heading": "Be honest",
+          "body": "Say \"I did this in a project of my own\". Interviewers ask three questions deeper, and an invented year of experience falls apart. An honest \"I have not used it, but I would start like this\" wins trust."
+        }
+      ],
+      "takeaways": [
+        "Search for all job titles, not only DevOps",
+        "Count the skills in twenty ads of your region",
+        "Apply when you have about 60%",
+        "Your own projects count, if you call them that"
+      ]
+    },
+    {
+      "id": "portfolio",
+      "level": "BASIC",
+      "module": "Show it",
+      "minutes": 11,
+      "title": "A portfolio that somebody reads",
+      "sections": [
+        {
+          "heading": "Three good projects, not thirty",
+          "body": "People look at your GitHub page for about two minutes. Pin three projects that run. Courses that you copied do not count, and recruiters know the common ones."
+        },
+        {
+          "heading": "What makes a project good",
+          "body": "It solves a complete task, from the code to the alert. It has a README, a picture of the architecture, a green pipeline, small commits with clear messages, and no secret in the history."
+        },
+        {
+          "heading": "The README that works",
+          "body": "One sentence: what is it? A picture of the architecture. How to start it in three commands. Three decisions, and why you made them. What broke, and how you found the reason. What you would do next, and what it costs."
+        },
+        {
+          "heading": "The most valuable part",
+          "body": "Write about a problem: \"The pipeline took 14 minutes. I measured it, and dependency downloads took 9. With a cache it is 4.\" This is a story for the interview, and nobody can copy it."
+        },
+        {
+          "heading": "You already have one",
+          "body": "This app: an Android project with GitHub Actions, a Jenkins pipeline, tests and releases on a real phone. Describe it as a project: two pipelines for the same product, compared."
+        }
+      ],
+      "takeaways": [
+        "Three projects that run",
+        "Explain decisions, not only tools",
+        "Write down problems and numbers",
+        "A clean history without secrets"
+      ]
+    },
+    {
+      "id": "cv",
+      "level": "BASIC",
+      "module": "Show it",
+      "minutes": 10,
+      "title": "CV and LinkedIn",
+      "sections": [
+        {
+          "heading": "One page",
+          "body": "Name, contact, a summary of two lines, skills in groups, projects or work, education, certificates. No photo or birthday where that is not usual. A simple layout in one column, because programs read it before people do."
+        },
+        {
+          "heading": "The formula for each line",
+          "body": "I did X, with Y, and the result was Z. A number makes it believable.",
+          "code": "Weak:   Responsible for CI/CD with Jenkins.\nStrong: Built a Jenkins and a GitHub Actions pipeline for an\n        Android app. Tests run on every pull request.\n        Reduced build time from 14 to 4 minutes with caching."
+        },
+        {
+          "heading": "No experience yet?",
+          "body": "Put \"Projects\" above \"Work experience\". Take useful parts from your other jobs: support teaches you to stay calm with an angry customer, which helps in every incident."
+        },
+        {
+          "heading": "Adapt it",
+          "body": "Use the words of the ad, if they are true for you. If the ad says \"Azure DevOps\" and you wrote only \"CI/CD\", the filter may not find you. It takes ten minutes for each application and brings much more than fifty equal ones."
+        },
+        {
+          "heading": "LinkedIn",
+          "body": "Headline: what you do, not \"looking for work\". Example: \"DevOps engineer: Azure, Kubernetes, Terraform\". Once a week write five sentences about something you repaired. That is enough."
+        }
+      ],
+      "takeaways": [
+        "Did X, with Y, result Z",
+        "Projects before work, if they are stronger",
+        "Use the true words of the ad",
+        "Ten good applications beat a hundred equal ones"
+      ]
+    },
+    {
+      "id": "certs",
+      "level": "INTERMEDIATE",
+      "module": "Plan",
+      "minutes": 9,
+      "title": "Certificates: which, when and why",
+      "sections": [
+        {
+          "heading": "What they can do",
+          "body": "A certificate opens the first door, above all in big companies and consulting. It does not replace projects. One cloud certificate plus one practical one is enough for the start."
+        },
+        {
+          "heading": "A good order for you",
+          "body": "First AZ-104, Azure Administrator: you already learn for it here. Then Terraform Associate: cheap and quick after the Terraform topic. Then CKA, the Kubernetes administrator: a practical exam in a real cluster, highly valued. With AWS in many ads, the AWS Solutions Architect Associate is a good fourth."
+        },
+        {
+          "heading": "AZ-400 ends",
+          "body": "Microsoft retires the DevOps Engineer Expert certificate with exam AZ-400 on February 1, 2027. Do not start to learn for it now. The knowledge about pipelines stays useful. Look at the Microsoft Learn page for its successor."
+        },
+        {
+          "heading": "Check before you pay",
+          "body": "Exams change their version, content and price. Look at the official page on the day when you book, and use the official list of topics as your plan."
+        },
+        {
+          "heading": "No dumps",
+          "body": "Collections of real exam questions break the rules, and you can lose the certificate. And in the interview the first deeper question shows it. Practise with tasks that you build yourself."
+        },
+        {
+          "heading": "CKA needs speed",
+          "body": "Two hours, in a terminal, with the Kubernetes documentation open. Practise with the missions of the lab until you write YAML with kubectl create --dry-run=client -o yaml and not from memory."
+        }
+      ],
+      "takeaways": [
+        "AZ-104, Terraform Associate, CKA is a strong row",
+        "AZ-400 is retired on February 1, 2027",
+        "Read the official page before you book",
+        "Practise by hand, never with dumps"
+      ]
+    },
+    {
+      "id": "apply",
+      "level": "INTERMEDIATE",
+      "module": "Interview",
+      "minutes": 9,
+      "title": "Applying with a system",
+      "sections": [
+        {
+          "heading": "A list",
+          "body": "Company, job, date, contact, state, next step. Without a list you forget to ask after a week, and that one friendly question brings many answers."
+        },
+        {
+          "heading": "A weekly rhythm",
+          "body": "For example ten good applications, two messages to people who work there, one meetup or online group. Learning goes on beside it, or you lose your rhythm."
+        },
+        {
+          "heading": "Messages to people",
+          "body": "Short and specific. Not \"please give me a job\", but one real question about their work. Many jobs are filled through somebody who knows somebody.",
+          "code": "Hi Maya, I saw your talk about moving to Argo CD.\nI do the same in a small project and had trouble with\nsecrets in Git. Did you choose SOPS or an external store,\nand would you do it again? Thank you, Sam"
+        },
+        {
+          "heading": "Read the numbers",
+          "body": "No answer to 30 applications: the CV is the problem. First talks, but no second: practise explaining. Technical rounds, but no offer: look at the topics you failed and repair them. Each stage has its own medicine."
+        },
+        {
+          "heading": "Watch out for fraud",
+          "body": "Nobody serious asks for money, for a copy of your passport before a contract, or asks you to run an unknown program from a \"test project\". Look at code from a task before you run it, and run it in a container."
+        }
+      ],
+      "takeaways": [
+        "Keep a list and ask after a week",
+        "Ask people real questions",
+        "The stage where it ends shows what to improve",
+        "Never pay, and never run unknown code outside a container"
+      ]
+    },
+    {
+      "id": "interview",
+      "level": "INTERMEDIATE",
+      "module": "Interview",
+      "minutes": 12,
+      "title": "The interview, round by round",
+      "sections": [
+        {
+          "heading": "The usual rounds",
+          "body": "A call with HR: who you are, salary, start date. A technical talk. A practical task or a system design. A talk with the team. Ask at the beginning what comes."
+        },
+        {
+          "heading": "\"Tell me about yourself\"",
+          "body": "Ninety seconds: where you come from, what you can do today with one proof, why this job. Practise it aloud until it is boring for you."
+        },
+        {
+          "heading": "Technical questions",
+          "body": "Say the short answer first, then how it works, then an example. Think aloud. If you do not know it: \"I have not used it. I know that it solves X. I would first look at Y.\" Never invent."
+        },
+        {
+          "heading": "Troubleshooting questions",
+          "body": "\"The website is slow. What do you do?\" They want to see your method. Ask: since when, for everybody, what changed? Then go from outside to inside: DNS, load balancer, app, database. Say what you expect from each command. First bring it back, then search for the cause."
+        },
+        {
+          "heading": "Questions about people",
+          "body": "Use STAR: situation, task, action, result. Prepare five stories: a mistake, a conflict, a hard problem, something you improved, something you learned quickly. For a mistake, tell what you changed afterwards."
+        },
+        {
+          "heading": "Your questions",
+          "body": "How do you deploy today? What happened in the last incident? How does on-call work, and how often does the phone ring? What should I have done after three months? The answers also show you whether you want to work there."
+        }
+      ],
+      "takeaways": [
+        "Short answer, how it works, example",
+        "Method before tools in troubleshooting",
+        "Five stories with STAR",
+        "Ask about on-call and the last incident"
+      ]
+    },
+    {
+      "id": "design",
+      "level": "ADVANCED",
+      "module": "Interview",
+      "minutes": 12,
+      "title": "System design for DevOps roles",
+      "sections": [
+        {
+          "heading": "The task",
+          "body": "\"Design the delivery for a shop with 20 services.\" There is no single right answer. They watch how you ask, decide and explain."
+        },
+        {
+          "heading": "Five steps",
+          "body": "Ask: users, budget, team, rules, how much failure is allowed? Draw the large picture. Go deep in one or two parts. Name what can fail. Say what you would do first and what later."
+        },
+        {
+          "heading": "A skeleton that fits often",
+          "body": "Git with pull requests. A pipeline that tests, scans, builds once and signs. A registry. Argo CD brings the version from Git into test, staging and production. Kubernetes in several zones, managed database, secrets in a central store. Terraform for everything below. Metrics, logs and traces with SLO alerts. Gradual releases with an automatic way back."
+        },
+        {
+          "heading": "Show trade-offs",
+          "body": "\"With three developers I would not use Kubernetes, but a container service. With 20 teams I would.\" A sentence like this is worth more than ten product names."
+        },
+        {
+          "heading": "Typical deeper questions",
+          "body": "How does the database change with a rolling update? How do you go back? What if a region fails? How do you limit who can deploy? What does it cost? Prepare an answer to each of them for your own project."
+        }
+      ],
+      "takeaways": [
+        "Ask before you draw",
+        "Name trade-offs, also against your favourite tool",
+        "Say what fails, and how you notice",
+        "Prepare the questions for your own project"
+      ]
+    },
+    {
+      "id": "offer",
+      "level": "ADVANCED",
+      "module": "Start",
+      "minutes": 9,
+      "title": "The offer and your first 90 days",
+      "sections": [
+        {
+          "heading": "Salary",
+          "body": "Find the range for your city and level before the first call. If they ask early: \"What range did you plan for this job?\" If you have to say a number, say a range with reasons. Ask for time to read an offer. A friendly question about more is normal."
+        },
+        {
+          "heading": "Look at everything",
+          "body": "On-call pay, budget for learning, home office, size of the team. A team where you learn from good people is worth more in the first job than a little more money."
+        },
+        {
+          "heading": "The first 30 days",
+          "body": "Listen, and write down what is missing in the documentation: you are the last person who still sees it. Get access, follow one change from the commit to production, and meet the people."
+        },
+        {
+          "heading": "Until day 60",
+          "body": "Repair small things that annoy everybody. One finished small thing brings more trust than a big plan."
+        },
+        {
+          "heading": "Until day 90",
+          "body": "Take a piece of your own, and join on-call together with somebody. Ask your manager after each month: what should I do more, what less?"
+        },
+        {
+          "heading": "Never",
+          "body": "Do not change production alone to be quick. Do not hide a mistake: say it at once, and everybody helps. Everybody in this job has broken production once. What people remember is how you handled it."
+        }
+      ],
+      "takeaways": [
+        "Know the range before you talk",
+        "Listen first, then repair small things",
+        "Say mistakes at once"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "market-lab",
+      "level": "BASIC",
+      "minutes": 45,
+      "title": "Count twenty job ads",
+      "goal": "Find out what your own region really wants, and adapt your plan to it.",
+      "needs": "A browser and a table or paper",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Open a job portal and search for DevOps, cloud engineer and platform engineer in your region."
+        },
+        {
+          "text": "Take twenty ads. Make a mark for each tool that they name.",
+          "expect": "A list with counts"
+        },
+        {
+          "text": "Sort it. Compare the first ten with the topics in this app.",
+          "expect": "You see two or three gaps"
+        },
+        {
+          "text": "Write down the three skills that you will learn next, and one that you will leave out on purpose."
+        },
+        {
+          "text": "Save the five ads that fit you best. You will use them for your CV."
+        }
+      ],
+      "challenge": "Repeat it after three months. What has changed, in the market and in you?"
+    },
+    {
+      "id": "readme-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 60,
+      "title": "Make this app your first portfolio project",
+      "goal": "Write a README that explains your two pipelines to a stranger in two minutes.",
+      "needs": "Your repository of this app",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Look at your repository like somebody who sees it for the first time. What is missing?"
+        },
+        {
+          "text": "Write one sentence about what it is, and add a screenshot."
+        },
+        {
+          "text": "Draw the way from commit to phone. GitHub shows Mermaid diagrams by itself.",
+          "command": "```mermaid\nflowchart LR\n  A[Commit] --> B[GitHub Actions: tests and APK]\n  A --> C[Jenkins: tests and APK]\n  C --> D[Phone]\n```"
+        },
+        {
+          "text": "Write three decisions with reasons. For example: why two pipelines? Why do the tests run before the build?"
+        },
+        {
+          "text": "Write about one real problem and how you found its cause. Use numbers."
+        },
+        {
+          "text": "Check that no secret is in the history.",
+          "command": "gitleaks git -v .",
+          "expect": "no leaks found"
+        },
+        {
+          "text": "Open a pull request, read it as a stranger, and merge it.",
+          "expect": "Your repository explains itself"
+        }
+      ],
+      "challenge": "Ask a friend without IT knowledge to read it for two minutes. What did they understand?"
+    },
+    {
+      "id": "mock-lab",
+      "level": "ADVANCED",
+      "minutes": 60,
+      "title": "A mock interview with yourself",
+      "goal": "Answer aloud, record it, and improve it.",
+      "needs": "A phone that can record",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Record yourself: \"Tell me about yourself\", at most 90 seconds."
+        },
+        {
+          "text": "Open the interview tab of this app. Answer ten questions aloud before you look at the answer."
+        },
+        {
+          "text": "Take one scenario from this app. Explain step by step what you would do, and why."
+        },
+        {
+          "text": "Listen to the recording. Count the words that say nothing, and the places where you guessed."
+        },
+        {
+          "text": "Write down three weak topics, and plan them for the next week.",
+          "expect": "A short list, not a bad feeling"
+        },
+        {
+          "text": "Do the mission \"final-incident\" in the lab with a clock, and explain aloud while you work.",
+          "command": "bash lab/lab.sh start final-incident",
+          "expect": "A good time for the first try: 30 minutes"
+        }
+      ],
+      "challenge": "Do it again after two weeks, with a friend who may interrupt you with \"why?\"."
+    }
+  ],
+  "drills": [
+    {
+      "id": "leaks",
+      "task": "Before you make a repository public: search its history for secrets with gitleaks.",
+      "answers": [
+        "gitleaks git",
+        "gitleaks git .",
+        "gitleaks git -v",
+        "gitleaks git -v ."
+      ],
+      "hint": "gitleaks git",
+      "why": "A secret in a portfolio project is the worst first impression."
+    },
+    {
+      "id": "public",
+      "task": "Make the current repository public with the GitHub command line.",
+      "answers": [
+        "gh repo edit --visibility public --accept-visibility-change-consequences",
+        "gh repo edit --accept-visibility-change-consequences --visibility public"
+      ],
+      "hint": "gh repo edit, with --visibility and a long option that accepts the result",
+      "why": "First search for secrets. Then publish."
+    },
+    {
+      "id": "dryrun",
+      "task": "Exam speed: write the YAML of a deployment web with the image nginx to the screen, without creating it.",
+      "answers": [
+        "kubectl create deployment web --image=nginx --dry-run=client -o yaml",
+        "kubectl create deploy web --image=nginx --dry-run=client -o yaml",
+        "kubectl create deployment web --image nginx --dry-run=client -o yaml"
+      ],
+      "hint": "--dry-run=client -o yaml",
+      "why": "In the CKA you save minutes with it."
+    }
+  ],
+  "interview": [
+    {
+      "id": "about",
+      "level": "BASIC",
+      "question": "Tell me about yourself.",
+      "answer": "Three parts in 90 seconds. Past: one sentence about where I come from. Present: what I can do, with one proof, such as \"I run two pipelines for my own Android app and repaired 28 broken systems in my lab\". Future: why this team. I stop there and let them ask."
+    },
+    {
+      "id": "why-devops",
+      "level": "BASIC",
+      "question": "Why do you want to work in DevOps?",
+      "answer": "A good answer has a small true story. For example: I had to do the same release by hand each time, made a mistake, and then automated it. I liked that one evening of work saved everybody time for ever. And I like to find out why things break."
+    },
+    {
+      "id": "no-exp",
+      "level": "INTERMEDIATE",
+      "question": "You have no professional experience with Kubernetes. Why should we take you?",
+      "answer": "That is right, and I say so openly. I have run a cluster in my lab, repaired broken deployments, written network policies and a chart, and I can show you the repository. What I miss is production with real load. I learn quickly, and I know how to find a cause in a method, not by luck."
+    },
+    {
+      "id": "mistake",
+      "level": "INTERMEDIATE",
+      "question": "Tell me about a mistake you made.",
+      "answer": "Choose a real one with an effect. Say what happened, how you noticed, how you told the others, and what you changed so that it cannot happen again. Do not blame others, and do not choose \"I work too much\"."
+    },
+    {
+      "id": "conflict",
+      "level": "INTERMEDIATE",
+      "question": "A developer wants to deploy on Friday evening. What do you do?",
+      "answer": "I ask what is behind it, and what happens if it waits until Monday. If it is urgent, we do it together with a small change, a tested way back and somebody who watches it. If not, Monday morning is better. In the long run I want deployments to be so small and safe that the day does not matter."
+    },
+    {
+      "id": "prio",
+      "level": "ADVANCED",
+      "question": "Three things are on fire at the same time. How do you decide?",
+      "answer": "Effect on users first: how many, how bad, does it grow? I take the largest, and give the others to somebody or say openly that they wait. I tell people in one sentence what I do now and when the next news comes. Silence makes a second problem."
+    },
+    {
+      "id": "first90",
+      "level": "ADVANCED",
+      "question": "What will you do in your first 90 days?",
+      "answer": "First I listen and follow one change from the commit to production. I write down what I do not understand, and improve the documentation with it. Then I repair some small things that disturb the team. After three months I want to own one part and do on-call with a colleague."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "car-60",
+      "subject": "CAREER",
+      "type": "QUICK_QUIZ",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Should you apply?",
+      "scenario": "A job ad lists ten points. You have six of them, among them the first three. What do you do?",
+      "options": [
+        "Apply, and show the six with proofs",
+        "Wait until you have all ten",
+        "Apply and say that you have all ten",
+        "Ask them to change the ad"
+      ],
+      "correct": 0,
+      "why": "An ad is a wish list, and the first points matter most.",
+      "checks": "Prepare an honest sentence for each missing point: what do you know, and how would you learn it?"
+    },
+    {
+      "id": "car-cv",
+      "subject": "CAREER",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The better line",
+      "scenario": "Which line belongs in a CV?",
+      "options": [
+        "Cut the build time from 14 to 4 minutes with dependency caching in GitHub Actions",
+        "Responsible for various DevOps tasks",
+        "Expert in Docker, Kubernetes, AWS, Azure, GCP, Jenkins and 20 other tools",
+        "Hard-working team player with a passion for technology"
+      ],
+      "correct": 0,
+      "why": "It says what you did, with what, and with which result.",
+      "checks": "Use the formula: did X, with Y, result Z."
+    },
+    {
+      "id": "car-dontknow",
+      "subject": "CAREER",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "You do not know the answer",
+      "scenario": "The interviewer asks about Istio. You have never used it. What is the best answer?",
+      "options": [
+        "\"I have not used it. I know a service mesh handles traffic and encryption between services. I would start with...\"",
+        "Talk about something else for a long time",
+        "\"I used it in many projects\"",
+        "\"That is not important for this job\""
+      ],
+      "correct": 0,
+      "why": "Honest, with what you do know and a way forward. The next question would show an invention.",
+      "checks": "Then read about it the same evening: the question may come again in the next interview."
+    },
+    {
+      "id": "car-slow",
+      "subject": "CAREER",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "\"The website is slow\"",
+      "scenario": "The interviewer says only this sentence. What is your best first step?",
+      "options": [
+        "Ask since when, for whom, and what changed",
+        "Restart the servers",
+        "Add more servers",
+        "Look at the database index"
+      ],
+      "correct": 0,
+      "why": "They test your method. Each other answer is a guess.",
+      "checks": "Say aloud what you expect from each check, and what you would do with each result."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "no-answers",
+      "level": "BASIC",
+      "title": "Forty applications, no interview",
+      "situation": "A friend sent forty applications in a month and got only refusals. They ask you for help.",
+      "steps": [
+        {
+          "text": "Look at the place where it stops.",
+          "expect": "Before the first talk. So the CV or the choice of jobs is the problem, not the knowledge"
+        },
+        {
+          "text": "Read the CV for 30 seconds, then look away. What do you remember?",
+          "expect": "A list of 35 tools. No project, no number"
+        },
+        {
+          "text": "Compare it with three of the ads.",
+          "expect": "The same CV everywhere. The words of the ads are missing"
+        },
+        {
+          "text": "Look at the jobs themselves.",
+          "expect": "Half of them wanted a senior with eight years"
+        }
+      ],
+      "rootCause": "A CV without proof, sent unchanged to jobs on the wrong level.",
+      "fix": "Three projects with results above everything else, ten tools instead of 35, the words of each ad if they are true, and jobs on the right level.",
+      "prevention": "Keep a list with the stage of each application, and look at it every two weeks. Change one thing at a time.",
+      "interviewAnswer": "I treat it like an incident: where does the request stop? It stopped before the first talk, so learning more Kubernetes would not have helped. We changed the CV and the choice of jobs, and then measured again."
+    },
+    {
+      "id": "live-task",
+      "level": "ADVANCED",
+      "title": "The practical round",
+      "situation": "You share your screen. \"Here is a server. The website does not work. You have 30 minutes.\" You are nervous.",
+      "steps": [
+        {
+          "text": "Say what you do first, and repeat the task in your own words.",
+          "expect": "The interviewer nods, and you have won time"
+        },
+        {
+          "text": "Look from outside.",
+          "command": "curl -v http://server/",
+          "expect": "502 Bad Gateway. Say aloud what this means"
+        },
+        {
+          "text": "Look at the log of the proxy.",
+          "command": "sudo tail /var/log/nginx/error.log",
+          "expect": "connect() failed: connection refused, port 8080"
+        },
+        {
+          "text": "Is the app running, and on which port?",
+          "command": "sudo ss -tlnp",
+          "expect": "Nothing on 8080"
+        },
+        {
+          "text": "Look at its log.",
+          "command": "sudo journalctl -u shop -n 30",
+          "expect": "Permission denied: /var/lib/shop"
+        },
+        {
+          "text": "Repair it with the smallest change, and test from outside again.",
+          "command": "curl -i http://server/",
+          "expect": "200"
+        }
+      ],
+      "rootCause": "The task itself is easy. What fails is usually the silence: candidates type for ten minutes, and nobody knows what they think.",
+      "fix": "Go from outside to inside, read each error aloud, say your guess, test it, and then repair.",
+      "prevention": "Practise with the missions of the lab, aloud and with a clock. Ten times is enough to become calm.",
+      "interviewAnswer": "I explain my steps while I work: I see a 502, so the proxy is alive and the app is not reachable. I check the port, then the log of the app. At the end I say what I would improve, so that we notice it before the customers."
+    }
+  ],
+  "resources": [
+    {
+      "title": "CKA: official page",
+      "url": "https://training.linuxfoundation.org/certification/certified-kubernetes-administrator-cka/",
+      "note": "Current version, price and topics."
+    },
+    {
+      "title": "HashiCorp: Terraform Associate",
+      "url": "https://developer.hashicorp.com/certifications/infrastructure-automation",
+      "note": "Current version and topics."
+    },
+    {
+      "title": "AWS certifications",
+      "url": "https://aws.amazon.com/certification/",
+      "note": "Exam guides and prices."
+    }
+  ]
+}

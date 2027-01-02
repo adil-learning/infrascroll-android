@@ -1,7 +1,9 @@
 package com.infrascroll.app.algorithm
 
 import com.infrascroll.app.model.Drill
+import com.infrascroll.app.model.LearningPath
 import com.infrascroll.app.model.Lesson
+import com.infrascroll.app.model.PathWeek
 import com.infrascroll.app.model.Topic
 
 /** [progress] runs from 0 to 1 within the current level. */
@@ -13,6 +15,8 @@ object LearningRules {
     const val LAB_XP = 40
     const val SCENARIO_XP = 25
     const val DRILL_XP = 5
+    const val MISSION_XP = 50
+    const val PROJECT_XP = 200
     private const val XP_PER_LEVEL = 250
 
     fun levelFor(totalXp: Int): XpLevel {
@@ -30,12 +34,24 @@ object LearningRules {
         return if (ids.isEmpty()) 0f else ids.count { it in completed } / ids.size.toFloat()
     }
 
-    /** The next unread lesson, from the topic where the learner has read most but not finished. */
-    fun nextLesson(topics: List<Topic>, completed: Set<String>): Pair<Topic, Lesson>? = topics
-        .mapNotNull { topic ->
-            topic.lessons.find { topic.progressId(it.id) !in completed }?.let { topic to it }
-        }
-        .maxByOrNull { (topic, _) -> topic.lessons.count { topic.progressId(it.id) in completed } }
+    /** The first unread lesson of the plan. Lessons read out of order are skipped. */
+    fun nextLesson(path: LearningPath, topics: List<Topic>, completed: Set<String>): Pair<Topic, Lesson>? =
+        path.weeks.asSequence().flatMap { it.items }.filter { it !in completed }
+            .firstNotNullOfOrNull { lesson(topics, it) }
+
+    /** The topic and lesson with this progress id, or null if it is a lab or scenario. */
+    fun lesson(topics: List<Topic>, progressId: String): Pair<Topic, Lesson>? {
+        val topic = topics.find { it.id == progressId.substringBefore('/') } ?: return null
+        return topic.lessons.find { it.id == progressId.substringAfter('/') }?.let { topic to it }
+    }
+
+    /** The first week with an unread lesson. After the last lesson, the first week with something open. */
+    fun currentWeek(path: LearningPath, topics: List<Topic>, completed: Set<String>): PathWeek? =
+        path.weeks.find { week -> week.items.any { it !in completed && lesson(topics, it) != null } }
+            ?: path.weeks.find { week -> week.progressIds.any { it !in completed } }
+
+    fun completion(week: PathWeek, completed: Set<String>): Float =
+        week.progressIds.count { it in completed } / week.progressIds.size.toFloat()
 
     /** Forgives spacing and the curly quotes that phone keyboards insert, but nothing else. */
     fun isCorrect(drill: Drill, typed: String): Boolean =

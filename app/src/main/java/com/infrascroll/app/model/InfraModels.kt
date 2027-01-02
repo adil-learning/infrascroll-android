@@ -19,7 +19,12 @@ enum class SubjectTrack(
     BASH("Bash Scripting", "SH", true),
     DOCKER("Docker", "DKR", true),
     KUBERNETES("Kubernetes", "K8S", true),
-    OBSERVABILITY("Observability", "OBS", true)
+    OBSERVABILITY("Observability", "OBS", true),
+    PYTHON("Python", "PY", true),
+    ANSIBLE("Ansible", "ANS", true),
+    AWS("AWS", "AWS", true),
+    DEVSECOPS("DevSecOps", "SEC", true),
+    CAREER("Get hired", "JOB", true)
 }
 
 enum class CardType(val label: String) {
@@ -39,11 +44,12 @@ enum class Difficulty(val level: Int, val label: String) {
 enum class InterviewPillar(val title: String) {
     STATE_AND_RECOVERY("State Surgery & Drift"),
     HCP_GOVERNANCE("HCP Workspaces & Policy"),
-    AZURE_ARCHITECTURE("Azure IaC & Identity"),
+    AZURE_ARCHITECTURE("Cloud Design & Identity"),
     CICD_AUTOMATION("Pipelines & OIDC"),
     LINUX_AND_NET("Linux & Network Plumbing"),
     CONTAINERS("Docker & Kubernetes"),
-    OBSERVABILITY("Observability & Alerts")
+    OBSERVABILITY("Observability & Alerts"),
+    SECURITY("DevSecOps")
 }
 
 data class LearningCard(

@@ -986,11 +986,6 @@
       "title": "Azure DevOps Labs",
       "url": "https://www.azuredevopslabs.com/",
       "note": "Free guided labs from Microsoft."
-    },
-    {
-      "title": "AZ-400 study guide",
-      "url": "https://learn.microsoft.com/en-us/credentials/certifications/resources/study-guides/az-400",
-      "note": "What the DevOps Engineer Expert exam covers."
     }
   ]
 }

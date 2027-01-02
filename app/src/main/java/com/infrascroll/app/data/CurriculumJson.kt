@@ -8,9 +8,14 @@ import com.infrascroll.app.model.InterviewQuestion
 import com.infrascroll.app.model.Lab
 import com.infrascroll.app.model.LabStep
 import com.infrascroll.app.model.LearningCard
+import com.infrascroll.app.model.LearningPath
 import com.infrascroll.app.model.Lesson
 import com.infrascroll.app.model.LessonSection
 import com.infrascroll.app.model.Level
+import com.infrascroll.app.model.Mission
+import com.infrascroll.app.model.PathPhase
+import com.infrascroll.app.model.PathWeek
+import com.infrascroll.app.model.Project
 import com.infrascroll.app.model.Resource
 import com.infrascroll.app.model.Scenario
 import com.infrascroll.app.model.SubjectTrack
@@ -18,7 +23,7 @@ import com.infrascroll.app.model.Topic
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Reads one topic file. A missing field or an unknown value fails, so the unit tests catch it. */
+/** Reads the topic files and the plan. A missing field or an unknown value fails, so the unit tests catch it. */
 object CurriculumJson {
 
     fun parseTopic(text: String): Topic {
@@ -55,6 +60,39 @@ object CurriculumJson {
             quiz = root.objects("quiz", ::card)
         )
     }
+
+    fun parsePath(text: String): LearningPath {
+        var number = 0
+        return LearningPath(
+            JSONObject(text).objects("phases") { phase ->
+                PathPhase(
+                    title = phase.getString("title"),
+                    result = phase.getString("result"),
+                    weeks = phase.objects("weeks") { week(it, ++number) }
+                )
+            }
+        )
+    }
+
+    private fun week(json: JSONObject, number: Int) = PathWeek(
+        number = number,
+        title = json.getString("title"),
+        goal = json.getString("goal"),
+        items = json.getJSONArray("items").strings(),
+        missions = json.objects("missions") {
+            Mission(it.getString("id"), it.getString("title"), Level.valueOf(it.getString("level")))
+        },
+        project = if (json.has("project")) project(json.getJSONObject("project")) else null
+    )
+
+    private fun project(json: JSONObject) = Project(
+        id = json.getString("id"),
+        title = json.getString("title"),
+        goal = json.getString("goal"),
+        steps = json.getJSONArray("steps").strings(),
+        done = json.getString("done"),
+        say = json.getString("say")
+    )
 
     private fun lesson(json: JSONObject) = Lesson(
         id = json.getString("id"),

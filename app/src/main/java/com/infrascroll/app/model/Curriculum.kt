@@ -1,7 +1,11 @@
 package com.infrascroll.app.model
 
 /** Learning content. It is loaded from the JSON files in assets/curriculum. */
-data class Curriculum(val topics: List<Topic> = emptyList(), val cards: List<LearningCard> = emptyList()) {
+data class Curriculum(
+    val topics: List<Topic> = emptyList(),
+    val cards: List<LearningCard> = emptyList(),
+    val path: LearningPath = LearningPath()
+) {
     fun topic(id: String): Topic? = topics.find { it.id == id }
 }
 

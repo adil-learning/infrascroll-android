@@ -50,11 +50,12 @@ private val InterviewPillar.shortName: String
     get() = when (this) {
         InterviewPillar.STATE_AND_RECOVERY -> "State"
         InterviewPillar.HCP_GOVERNANCE -> "HCP"
-        InterviewPillar.AZURE_ARCHITECTURE -> "Azure"
+        InterviewPillar.AZURE_ARCHITECTURE -> "Cloud"
         InterviewPillar.CICD_AUTOMATION -> "CI/CD"
         InterviewPillar.LINUX_AND_NET -> "Linux & Net"
         InterviewPillar.CONTAINERS -> "Containers"
         InterviewPillar.OBSERVABILITY -> "Observe"
+        InterviewPillar.SECURITY -> "Security"
     }
 
 @Composable
