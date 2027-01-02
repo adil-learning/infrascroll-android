@@ -16,6 +16,9 @@ object ProgressRules {
     private const val XP_PER_LEVEL = 10
     private const val XP_FOR_TRYING = 2
 
+    fun xpFor(card: LearningCard, wasCorrect: Boolean): Int =
+        if (wasCorrect) card.difficulty.level * XP_PER_LEVEL else XP_FOR_TRYING
+
     fun recordAnswer(
         progress: UserProgress,
         card: LearningCard,
@@ -37,8 +40,7 @@ object ProgressRules {
         val updatedDay = day.copy(
             cardsCompleted = day.cardsCompleted + 1,
             scenariosSolved = day.scenariosSolved + if (wasCorrect && isScenario) 1 else 0,
-            xpEarned = day.xpEarned +
-                if (wasCorrect) card.difficulty.level * XP_PER_LEVEL else XP_FOR_TRYING
+            xpEarned = day.xpEarned + xpFor(card, wasCorrect)
         )
 
         return progress.copy(
