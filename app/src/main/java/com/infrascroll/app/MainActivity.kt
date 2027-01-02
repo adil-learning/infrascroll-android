@@ -1,22 +1,18 @@
 package com.infrascroll.app
 
 import android.Manifest
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.ui.Modifier
 import com.infrascroll.app.reminder.ReminderWorker
+import com.infrascroll.app.ui.InfraApp
 import com.infrascroll.app.ui.InfraViewModel
-import com.infrascroll.app.ui.home.PreviewScreen
 import com.infrascroll.app.ui.theme.InfraScrollTheme
 
 class MainActivity : ComponentActivity() {
@@ -29,23 +25,21 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         ReminderWorker.schedule(this)
         if (savedInstanceState == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             askForNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
         setContent {
-            InfraScrollTheme {
-                val state by viewModel.state.collectAsState()
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    PreviewScreen(
-                        state = state,
-                        onAnswer = viewModel::submitAnswer,
-                        onRestart = viewModel::refreshFeed,
-                        modifier = Modifier.padding(innerPadding)
-                    )
-                }
-            }
+            InfraScrollTheme { InfraApp(viewModel) }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewModel.refreshSummary()
     }
 }

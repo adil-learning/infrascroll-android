@@ -11,8 +11,8 @@ import com.infrascroll.app.data.ProgressRepository
 import com.infrascroll.app.data.SeedCurriculum
 import com.infrascroll.app.model.CardProgress
 import com.infrascroll.app.model.DailyActivity
+import com.infrascroll.app.model.FeedFilter
 import com.infrascroll.app.model.LearningCard
-import com.infrascroll.app.model.SubjectTrack
 import com.infrascroll.app.model.UserProgress
 import com.infrascroll.app.model.withProgress
 import java.io.IOException
@@ -27,13 +27,18 @@ import kotlinx.coroutines.launch
 
 data class InfraUiState(
     val isLoading: Boolean = true,
-    val selectedTrack: SubjectTrack? = null,
+    val filter: FeedFilter = FeedFilter.All,
+    /** Every card with its saved progress. */
+    val cards: List<LearningCard> = emptyList(),
+    /** Goes up each time the feed is rebuilt. */
+    val feedNumber: Int = 0,
     val feed: List<LearningCard> = emptyList(),
     /** The option chosen for each card in this feed, by card id. */
     val answers: Map<String, Int> = emptyMap(),
     val streakDays: Int = 0,
     val dueCount: Int = 0,
     val today: DailyActivity = DailyActivity(""),
+    val activity: Map<String, DailyActivity> = emptyMap(),
     val storageFailed: Boolean = false
 )
 
@@ -50,9 +55,21 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
         refreshFeed()
     }
 
-    fun selectTrack(track: SubjectTrack?) {
-        _state.update { it.copy(selectedTrack = track) }
+    fun selectFilter(filter: FeedFilter) {
+        _state.update { it.copy(filter = filter) }
         refreshFeed()
+    }
+
+    /** Updates the streak and due cards, for example when the app is reopened the next day. */
+    fun refreshSummary() {
+        viewModelScope.launch {
+            try {
+                val progress = repository.load()
+                _state.update { it.withSummary(progress) }
+            } catch (e: IOException) {
+                reportStorageFailure(e)
+            }
+        }
     }
 
     /** Builds a new feed order and clears the answers shown on screen. Saved progress stays. */
@@ -63,10 +80,14 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
                 val cards = curriculum.map { it.withProgress(progress.cards[it.id]) }
                 _state.update { current ->
                     val feed = FeedRecommendationEngine
-                        .buildPersonalizedFeed(cards, current.selectedTrack)
+                        .buildPersonalizedFeed(cards.filter { current.filter.matches(it) }, null)
                         .map { AnswerShuffler.shuffle(it) }
-                    current.copy(isLoading = false, feed = feed, answers = emptyMap())
-                        .withSummary(progress)
+                    current.copy(
+                        isLoading = false,
+                        feed = feed,
+                        feedNumber = current.feedNumber + 1,
+                        answers = emptyMap()
+                    ).withSummary(progress)
                 }
             } catch (e: IOException) {
                 reportStorageFailure(e)
@@ -122,11 +143,12 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
     private fun InfraUiState.withSummary(progress: UserProgress): InfraUiState {
         val today = LocalDate.now()
         val nowMs = System.currentTimeMillis()
+        val cards = curriculum.map { it.withProgress(progress.cards[it.id]) }
         return copy(
+            cards = cards,
+            activity = progress.activity,
             streakDays = ProgressRules.currentStreak(progress, today),
-            dueCount = curriculum.count {
-                FeedRecommendationEngine.isDue(it.withProgress(progress.cards[it.id]), nowMs)
-            },
+            dueCount = cards.count { FeedRecommendationEngine.isDue(it, nowMs) },
             today = progress.activity[today.toString()] ?: DailyActivity(today.toString())
         )
     }
