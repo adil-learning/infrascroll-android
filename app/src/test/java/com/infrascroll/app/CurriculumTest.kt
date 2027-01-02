@@ -7,6 +7,8 @@ import com.infrascroll.app.data.CourseJson
 import com.infrascroll.app.data.CurriculumJson
 import com.infrascroll.app.data.CurriculumSource
 import com.infrascroll.app.data.ProgressJson
+import com.infrascroll.app.model.Concept
+import com.infrascroll.app.model.ConceptStatus
 import com.infrascroll.app.model.CourseTopic
 import com.infrascroll.app.model.Level
 import com.infrascroll.app.model.UserProgress
@@ -33,7 +35,7 @@ class CurriculumTest {
     private val coursesFolder = File("src/main/assets/courses")
     private val courses = coursesFolder.listFiles()!!
         .map { CourseJson.parseOutline(File(it, "course.json").readText()) }
-    private val course = courses.single()
+    private val course = courses.first { it.id == "az104" }
     private val curriculum = CurriculumSource.build(topics, paths, courses)
     private val azure = curriculum.topic("azure")!!
     private val today = LocalDate.of(2027, 1, 2)
@@ -209,20 +211,22 @@ class CurriculumTest {
     fun `the course keeps the modules and topics of the syllabus`() {
         assertEquals((1..5).toList(), course.modules.map { it.number })
         assertEquals(listOf(5, 5, 6, 7, 6), course.modules.map { it.topics.size })
-        // Each point of the syllabus has its own lesson, in the same order.
         assertEquals(listOf(10, 10, 8, 11, 7), course.modules[0].topics.map { it.concepts.size })
-        course.topics.filter { it.id != null }.forEach { topic ->
-            assertEquals(topic.title, topic.points, topic.concepts.map { it.syllabus })
+        assertTrue(course.modules[0].concepts.all { it.status == ConceptStatus.READY })
+        courses.flatMap { it.topics }.filter { it.hasLessons }.forEach { topic ->
             // The outline and the file with the lessons must list the same concepts.
-            assertEquals(topic.title, topic.concepts.map { it.id }, lessonsOf(topic).lessons.map { it.conceptId })
+            val ready = topic.concepts.filter { it.status == ConceptStatus.READY }.map { it.id }
+            assertEquals(topic.title, ready, lessonsOf(topic).lessons.map { it.conceptId })
             assertTrue(topic.title, lessonsOf(topic).case.solution.isNotEmpty())
         }
-        assertUnique("course pages", course.concepts.map { it.id } + course.topics.mapNotNull { it.id })
+        courses.forEach { course ->
+            assertUnique("pages in ${course.id}", course.concepts.map { it.id } + course.topics.map { it.id })
+        }
     }
 
     @Test
     fun `every concept is a complete lesson`() {
-        course.topics.filter { it.id != null }.flatMap { lessonsOf(it).lessons }.forEach { concept ->
+        courses.flatMap { it.topics }.filter { it.hasLessons }.flatMap { lessonsOf(it).lessons }.forEach { concept ->
             val texts = with(concept) { listOf(simple, why, diagram, security, powershell, cli, case.design) }
             texts.forEach { assertTrue(concept.conceptId, it.length > 30) }
             assertTrue(concept.conceptId, concept.lab.steps.size >= 4 && concept.how.size >= 3)
@@ -241,11 +245,54 @@ class CurriculumTest {
     fun `no id that a phone may have saved has disappeared`() {
         val ids = topics.flatMap { it.progressIds } + paths.flatMap { it.weeks }.flatMap { it.progressIds } +
             courses.flatMap { it.concepts }.map { it.progressId } +
-            courses.flatMap { it.topics }.filter { it.id != null }.map { it.testId }
+            courses.flatMap { it.topics }.map { it.testId }
         val saved = File("src/test/resources/saved-ids.txt").readLines()
 
         assertEquals(601, saved.size)
         assertEquals(emptyList<String>(), saved - ids.toSet())
+    }
+
+    @Test
+    fun `the three learning paths hold every concept of both documents`() {
+        assertEquals(listOf("az104", "devops", "gethired"), curriculum.courses.map { it.id })
+        assertEquals(listOf(262, 364, 31), curriculum.courses.map { it.concepts.size })
+        assertEquals(listOf(29, 70, 6), curriculum.courses.map { it.topics.size })
+        assertEquals(listOf(5, 12, 1), curriculum.courses.map { it.modules.size })
+        courses.forEach { course ->
+            assertTrue(course.id, curriculum.topic(course.styleTopic) != null && course.rules.isNotEmpty())
+            // The same point twice in one topic would mean a doubled import.
+            course.topics.forEach { topic -> assertUnique(topic.title, topic.concepts.map { it.syllabus }) }
+            course.modules.mapNotNull { it.topicId }.forEach { assertTrue(it, curriculum.topic(it) != null) }
+        }
+    }
+
+    @Test
+    fun `concepts lead to lessons that exist`() {
+        courses.flatMap { it.concepts }.forEach { concept ->
+            val links = concept.covers + concept.related
+            links.forEach { assertTrue("${concept.id} to $it", LearningRules.lesson(topics, it) != null) }
+            assertUnique("links in ${concept.id}", links)
+            if (concept.status == ConceptStatus.READY) assertTrue(concept.id, links.isEmpty())
+        }
+    }
+
+    @Test
+    fun `a concept counts as done when its lessons are read, and a draft never counts`() {
+        fun concept(id: String, minutes: Int? = null, covers: List<String> = emptyList()) =
+            Concept(id, id, id, minutes, covers, emptyList(), "c")
+
+        val ready = concept("a", minutes = 5)
+        val covered = concept("b", covers = listOf("git/model", "git/undo"))
+        val draft = concept("d")
+        val all = listOf(ready, covered, draft)
+
+        assertFalse(LearningRules.isDone(covered, setOf("git/model")))
+        assertTrue(LearningRules.isDone(covered, setOf("git/model", "git/undo")))
+        assertFalse(LearningRules.isDone(draft, setOf("c/d")))
+        assertEquals(0.5f, LearningRules.completion(all, setOf("c/a")), 0f)
+        assertEquals(0f, LearningRules.completion(listOf(draft), emptySet()), 0f)
+        assertEquals("1 of 2 concepts done  ·  1 still to be written", LearningRules.summary(all, setOf("c/a")))
+        assertEquals("1 still to be written", LearningRules.summary(listOf(draft), emptySet()))
     }
 
     @Test

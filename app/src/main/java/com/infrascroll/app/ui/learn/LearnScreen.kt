@@ -75,21 +75,25 @@ fun LearnScreen(
                 ContinueCard(topic, lesson) { onOpenLesson(topic.id, lesson.id) }
             }
         }
+        item(span = fullWidth) { SectionTitle("Learning paths") }
         items(state.courses, key = { "course/${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { course ->
             CourseCard(course, state.completed) { onOpenCourse(course.id) }
         }
-        item(span = fullWidth) {
-            Text(
-                "Topics",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-        }
+        item(span = fullWidth) { SectionTitle("Topics") }
         items(state.topics, key = { it.id }) { topic ->
             TopicCard(topic, LearningRules.completion(topic, state.completed)) { onOpenTopic(topic.id) }
         }
     }
+}
+
+@Composable
+private fun SectionTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(top = 6.dp)
+    )
 }
 
 @Composable
@@ -171,15 +175,11 @@ private fun WeekCard(week: PathWeek, state: InfraUiState, onOpenWeek: () -> Unit
 
 @Composable
 private fun CourseCard(course: Course, completed: Set<String>, onClick: () -> Unit) {
-    val style = topicStyle("azure")
+    val style = topicStyle(course.styleTopic)
     val concepts = course.concepts
     Panel(onClick = onClick) {
-        Text("Exam course", color = style.accent, style = MaterialTheme.typography.labelLarge)
         Text(course.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(
-            "${concepts.count { it.progressId in completed }} of ${concepts.size} concepts done  ·  offline",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
+        Text(LearningRules.summary(concepts, completed), color = MaterialTheme.colorScheme.onSurfaceVariant)
         GradientBar(LearningRules.completion(concepts, completed), style.brush)
     }
 }

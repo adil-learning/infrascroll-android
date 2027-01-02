@@ -1,8 +1,10 @@
 {
  "id": "az104",
- "title": "AZ-104 knowledge base",
- "skills": "17 April 2026",
- "checked": "2 January 2027",
+ "order": 1,
+ "title": "Azure Administration · AZ-104",
+ "unit": "Module",
+ "styleTopic": "azure",
+ "about": "Everything here works without internet. Exam outline: 17 April 2026. Facts checked: 2 January 2027.",
  "modules": [
   {
    "number": 1,
@@ -369,6 +371,79 @@
       "Secure transfer required, minimum TLS and infrastructure encryption concepts",
       "Storage account networking: public network access, firewall and virtual network rules",
       "Storage account creation, configuration, keys and endpoints"
+     ],
+     "id": "storageaccounts",
+     "concepts": [
+      {
+       "id": "storageaccounts-azure-storage-services-blob",
+       "title": "Azure Storage services: Blob, Files, Queue and Table overview",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-storage-account-types-supported",
+       "title": "Storage account types and supported services",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-performance-tiers-account-configuration",
+       "title": "Performance tiers and account configuration options",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-redundancy-lrs-zrs-grs",
+       "title": "Redundancy: LRS, ZRS, GRS, RA-GRS, GZRS and RA-GZRS",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-primary-secondary-endpoints-read",
+       "title": "Primary and secondary endpoints; read access to the secondary region",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-durability-availability-recovery-trade",
+       "title": "Durability, availability and recovery trade-offs",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-encryption-at-rest-microsoft",
+       "title": "Encryption at rest, Microsoft-managed keys and customer-managed key concepts",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-secure-transfer-required-minimum",
+       "title": "Secure transfer required, minimum TLS and infrastructure encryption concepts",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-storage-account-networking-public",
+       "title": "Storage account networking: public network access, firewall and virtual network rules",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storageaccounts-storage-account-creation-configuration",
+       "title": "Storage account creation, configuration, keys and endpoints",
+       "related": [
+        "azure/storage"
+       ]
+      }
      ]
     },
     {
@@ -385,6 +460,79 @@
       "Blob metadata, index tags and organisation",
       "Static website hosting concepts and limitations",
       "Upload, download, list and manage blobs"
+     ],
+     "id": "blob",
+     "concepts": [
+      {
+       "id": "blob-storage-accounts-containers-blobs",
+       "title": "Storage accounts, containers and blobs; hierarchy and naming",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-block-blobs-append-blobs",
+       "title": "Block blobs, append blobs and page blobs: intended use cases",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-hot-cool-cold-archive",
+       "title": "Hot, Cool, Cold and Archive access tiers; retrieval and rehydration considerations",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-lifecycle-management-policies-rule",
+       "title": "Lifecycle management policies and rule conditions",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-blob-versioning-snapshots-change",
+       "title": "Blob versioning, snapshots and change feed concepts",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-soft-delete-blobs-containers",
+       "title": "Soft delete for blobs and containers",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-object-replication-prerequisites-use",
+       "title": "Object replication prerequisites and use cases",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-blob-metadata-index-tags",
+       "title": "Blob metadata, index tags and organisation",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-static-website-hosting-limitations",
+       "title": "Static website hosting concepts and limitations",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "blob-upload-download-list-manage",
+       "title": "Upload, download, list and manage blobs",
+       "related": [
+        "azure/storage"
+       ]
+      }
      ]
     },
     {
@@ -400,6 +548,72 @@
       "Cloud tiering and local cache concepts",
       "Snapshots, soft delete and restore considerations",
       "Troubleshoot access, connectivity, identity and sync conflicts"
+     ],
+     "id": "files",
+     "concepts": [
+      {
+       "id": "files-azure-file-shares-share",
+       "title": "Azure file shares and share-level configuration",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "files-smb-nfs-protocol-applicable",
+       "title": "SMB and NFS protocol fundamentals and applicable limitations",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "files-identity-based-access-authentication",
+       "title": "Identity-based access and authentication options",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "files-share-level-rbac-directory",
+       "title": "Share-level RBAC versus directory/file permissions",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "files-mount-azure-files-from",
+       "title": "Mount Azure Files from Windows and Linux",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "files-azure-file-sync-cloud",
+       "title": "Azure File Sync: cloud endpoint, server endpoint and sync groups",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "files-cloud-tiering-local-cache",
+       "title": "Cloud tiering and local cache concepts",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "files-snapshots-soft-delete-restore",
+       "title": "Snapshots, soft delete and restore considerations",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "files-troubleshoot-access-connectivity-identity",
+       "title": "Troubleshoot access, connectivity, identity and sync conflicts",
+       "related": [
+        "azure/storage"
+       ]
+      }
      ]
     },
     {
@@ -415,6 +629,72 @@
       "Managed identities and secure application access",
       "Private endpoints, private DNS and service endpoints",
       "Defence in depth: disable anonymous access where not required, restrict network paths and monitor access"
+     ],
+     "id": "storagesecurity",
+     "concepts": [
+      {
+       "id": "storagesecurity-storage-account-access-keys",
+       "title": "Storage account access keys and key rotation",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storagesecurity-shared-access-signatures-sas",
+       "title": "Shared Access Signatures (SAS): account, service and user delegation SAS",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storagesecurity-sas-permissions-start-expiry",
+       "title": "SAS permissions, start/expiry time, protocol and IP restrictions",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storagesecurity-stored-access-policies-supported",
+       "title": "Stored access policies where supported",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storagesecurity-microsoft-entra-authentication-azure",
+       "title": "Microsoft Entra authentication and Azure RBAC for storage data",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storagesecurity-management-plane-data-plane",
+       "title": "Management plane versus data plane permissions",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storagesecurity-managed-identities-secure-application",
+       "title": "Managed identities and secure application access",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storagesecurity-private-endpoints-private-dns",
+       "title": "Private endpoints, private DNS and service endpoints",
+       "related": [
+        "azure/storage"
+       ]
+      },
+      {
+       "id": "storagesecurity-defence-depth-disable-anonymous",
+       "title": "Defence in depth: disable anonymous access where not required, restrict network paths and monitor access",
+       "related": [
+        "azure/storage"
+       ]
+      }
      ]
     },
     {
@@ -428,6 +708,37 @@
       "Azure CLI storage commands",
       "Storage metrics, diagnostic settings and logging",
       "Common upload/download, authorisation, firewall and DNS failures"
+     ],
+     "id": "storagetools",
+     "concepts": [
+      {
+       "id": "storagetools-azure-portal-storage-browser",
+       "title": "Azure portal storage browser"
+      },
+      {
+       "id": "storagetools-azure-storage-explorer",
+       "title": "Azure Storage Explorer"
+      },
+      {
+       "id": "storagetools-azcopy-copy-sync-authentication",
+       "title": "AzCopy: copy, sync, authentication and job management"
+      },
+      {
+       "id": "storagetools-azure-powershell-storage-cmdlets",
+       "title": "Azure PowerShell storage cmdlets"
+      },
+      {
+       "id": "storagetools-azure-cli-storage-commands",
+       "title": "Azure CLI storage commands"
+      },
+      {
+       "id": "storagetools-storage-metrics-diagnostic-settings",
+       "title": "Storage metrics, diagnostic settings and logging"
+      },
+      {
+       "id": "storagetools-common-upload-download-authorisation",
+       "title": "Common upload/download, authorisation, firewall and DNS failures"
+      }
      ]
     }
    ]
@@ -461,6 +772,86 @@
       "Redeploy, restart, stop/deallocate and resize operations",
       "Azure Spot VMs and eviction concepts",
       "VM status, provisioning state and common deployment failures"
+     ],
+     "id": "vm",
+     "concepts": [
+      {
+       "id": "vm-azure-vm-components-vm",
+       "title": "Azure VM components: VM resource, disks, NIC, public IP, NSG and VNet",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-vm-sizing-families-vcpu",
+       "title": "VM sizing, families, vCPU, memory, temporary disk and workload fit",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-marketplace-images-custom-images",
+       "title": "Marketplace images, custom images and Azure Compute Gallery concepts",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-windows-linux-vm-deployment",
+       "title": "Windows and Linux VM deployment options",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-availability-zones-regional-availability",
+       "title": "Availability Zones and regional availability considerations",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-vm-size-selection-quotas",
+       "title": "VM size selection, quotas and capacity considerations",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-boot-diagnostics-serial-console",
+       "title": "Boot diagnostics, serial console and VM agent",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-vm-extensions-configuration-tasks",
+       "title": "VM extensions and configuration tasks",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-redeploy-restart-stop-deallocate",
+       "title": "Redeploy, restart, stop/deallocate and resize operations",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-azure-spot-vms-eviction",
+       "title": "Azure Spot VMs and eviction concepts",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "vm-vm-status-provisioning-state",
+       "title": "VM status, provisioning state and common deployment failures",
+       "related": [
+        "azure/compute"
+       ]
+      }
      ]
     },
     {
@@ -477,6 +868,79 @@
       "Snapshots and disk restore workflows",
       "Shared disks and applicable workload constraints",
       "Troubleshoot disk performance and capacity"
+     ],
+     "id": "disks",
+     "concepts": [
+      {
+       "id": "disks-os-disk-temporary-disk",
+       "title": "OS disk, temporary disk and data disks",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-managed-disks-disk-resource",
+       "title": "Managed disks and disk resource lifecycle",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-standard-hdd-standard-ssd",
+       "title": "Standard HDD, Standard SSD, Premium SSD and Ultra Disk concepts",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-disk-size-iops-throughput",
+       "title": "Disk size, IOPS, throughput and performance limits",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-disk-caching-options-workload",
+       "title": "Disk caching options and workload impact",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-disk-encryption-encryption-at",
+       "title": "Disk encryption and encryption at host concepts",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-attach-initialise-format-mount",
+       "title": "Attach, initialise, format, mount and detach data disks",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-snapshots-disk-restore-workflows",
+       "title": "Snapshots and disk restore workflows",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-shared-disks-applicable-workload",
+       "title": "Shared disks and applicable workload constraints",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "disks-troubleshoot-disk-performance-capacity",
+       "title": "Troubleshoot disk performance and capacity",
+       "related": [
+        "azure/compute"
+       ]
+      }
      ]
     },
     {
@@ -492,6 +956,72 @@
       "Autoscale rules, metrics, schedules and capacity limits",
       "Maintenance, planned events and availability considerations",
       "Design for failure and avoid single points of failure"
+     ],
+     "id": "availability",
+     "concepts": [
+      {
+       "id": "availability-availability-sets-fault-domains",
+       "title": "Availability Sets, fault domains and update domains",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "availability-availability-zones-zone-resilient",
+       "title": "Availability Zones and zone-resilient architecture",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "availability-availability-sets-availability-zones",
+       "title": "Availability Sets versus Availability Zones",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "availability-vertical-scaling-horizontal-scaling",
+       "title": "Vertical scaling versus horizontal scaling",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "availability-virtual-machine-scale-sets",
+       "title": "Virtual Machine Scale Sets and instance management",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "availability-uniform-flexible-orchestration",
+       "title": "Uniform and flexible orchestration concepts",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "availability-autoscale-rules-metrics-schedules",
+       "title": "Autoscale rules, metrics, schedules and capacity limits",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "availability-maintenance-planned-events-availability",
+       "title": "Maintenance, planned events and availability considerations",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "availability-design-failure-avoid-single",
+       "title": "Design for failure and avoid single points of failure",
+       "related": [
+        "azure/compute"
+       ]
+      }
      ]
     },
     {
@@ -508,6 +1038,79 @@
       "Networking: access restrictions, VNet integration and private endpoint concepts",
       "Backup and restore capabilities and limitations",
       "Monitoring, logs and troubleshooting common deployment issues"
+     ],
+     "id": "appservice",
+     "concepts": [
+      {
+       "id": "appservice-app-service-overview-supported",
+       "title": "App Service overview and supported application types",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-app-service-plans-pricing",
+       "title": "App Service Plans: pricing tier, OS, region, scale and capacity",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-web-app-creation-deployment",
+       "title": "Web App creation and deployment options",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-application-settings-connection-strings",
+       "title": "Application settings, connection strings and environment configuration",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-deployment-slots-slot-settings",
+       "title": "Deployment slots, slot settings and swap operations",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-custom-domains-managed-certificates",
+       "title": "Custom domains, managed certificates and TLS bindings",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-scale-up-scale-out",
+       "title": "Scale up versus scale out; autoscale concepts",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-networking-access-restrictions-vnet",
+       "title": "Networking: access restrictions, VNet integration and private endpoint concepts",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-backup-restore-capabilities-limitations",
+       "title": "Backup and restore capabilities and limitations",
+       "related": [
+        "azure/compute"
+       ]
+      },
+      {
+       "id": "appservice-monitoring-logs-troubleshooting-common",
+       "title": "Monitoring, logs and troubleshooting common deployment issues",
+       "related": [
+        "azure/compute"
+       ]
+      }
      ]
     },
     {
@@ -522,6 +1125,73 @@
       "Container logs, health and troubleshooting",
       "When to use VMs, ACI, Container Apps or AKS at a high level",
       "AKS is an adjacent learning area; distinguish its broader scope from AZ-104 core administration"
+     ],
+     "id": "containers",
+     "concepts": [
+      {
+       "id": "containers-container-image-container-registry",
+       "title": "Container fundamentals: image, container, registry, runtime and port",
+       "related": [
+        "azure/aks",
+        "docker/what"
+       ]
+      },
+      {
+       "id": "containers-azure-container-registry-acr",
+       "title": "Azure Container Registry (ACR): registry, repositories, images and access",
+       "related": [
+        "azure/aks",
+        "docker/what"
+       ]
+      },
+      {
+       "id": "containers-azure-container-instances-aci",
+       "title": "Azure Container Instances (ACI): container groups, networking and restart policies",
+       "related": [
+        "azure/aks",
+        "docker/what"
+       ]
+      },
+      {
+       "id": "containers-azure-container-apps-environment",
+       "title": "Azure Container Apps: environment, revisions, ingress and scaling fundamentals",
+       "related": [
+        "azure/aks",
+        "docker/what"
+       ]
+      },
+      {
+       "id": "containers-image-pull-authentication-managed",
+       "title": "Image pull authentication and managed identity concepts",
+       "related": [
+        "azure/aks",
+        "docker/what"
+       ]
+      },
+      {
+       "id": "containers-container-logs-health-troubleshooting",
+       "title": "Container logs, health and troubleshooting",
+       "related": [
+        "azure/aks",
+        "docker/what"
+       ]
+      },
+      {
+       "id": "containers-use-vms-aci-container",
+       "title": "When to use VMs, ACI, Container Apps or AKS at a high level",
+       "related": [
+        "azure/aks",
+        "docker/what"
+       ]
+      },
+      {
+       "id": "containers-aks-adjacent-learning-area",
+       "title": "AKS is an adjacent learning area; distinguish its broader scope from AZ-104 core administration",
+       "related": [
+        "azure/aks",
+        "docker/what"
+       ]
+      }
      ]
     },
     {
@@ -536,6 +1206,65 @@
       "Parameter files and environment-specific configuration",
       "Idempotency, repeatability and version control",
       "Use managed identities and secure parameter handling where appropriate"
+     ],
+     "id": "iac",
+     "concepts": [
+      {
+       "id": "iac-declarative-imperative-infrastructure-management",
+       "title": "Declarative versus imperative infrastructure management",
+       "related": [
+        "azure/bicep"
+       ]
+      },
+      {
+       "id": "iac-arm-templates-json-structure",
+       "title": "ARM templates: JSON structure, parameters, variables, resources and outputs",
+       "related": [
+        "azure/bicep"
+       ]
+      },
+      {
+       "id": "iac-bicep-resource-declarations-parameters",
+       "title": "Bicep: resource declarations, parameters, variables, modules and outputs",
+       "related": [
+        "azure/bicep"
+       ]
+      },
+      {
+       "id": "iac-deployment-scopes-incremental-complete",
+       "title": "Deployment scopes and incremental versus complete deployment considerations",
+       "related": [
+        "azure/bicep"
+       ]
+      },
+      {
+       "id": "iac-template-validation-what-if",
+       "title": "Template validation, what-if and deployment history",
+       "related": [
+        "azure/bicep"
+       ]
+      },
+      {
+       "id": "iac-parameter-files-environment-specific",
+       "title": "Parameter files and environment-specific configuration",
+       "related": [
+        "azure/bicep"
+       ]
+      },
+      {
+       "id": "iac-idempotency-repeatability-version-control",
+       "title": "Idempotency, repeatability and version control",
+       "related": [
+        "azure/bicep"
+       ]
+      },
+      {
+       "id": "iac-use-managed-identities-secure",
+       "title": "Use managed identities and secure parameter handling where appropriate",
+       "related": [
+        "azure/bicep"
+       ]
+      }
      ]
     }
    ]
@@ -567,6 +1296,81 @@
       "Reserved Azure subnet addresses and address planning",
       "VNet and subnet creation, modification and validation",
       "Overlapping address spaces and why they prevent some connectivity designs"
+     ],
+     "id": "vnet",
+     "concepts": [
+      {
+       "id": "vnet-vnet-purpose-address-spaces",
+       "title": "VNet purpose, address spaces and subnet design",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      },
+      {
+       "id": "vnet-ipv4-cidr-notation-subnet",
+       "title": "IPv4, CIDR notation, subnet masks and usable address planning",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      },
+      {
+       "id": "vnet-private-public-ip-addressing",
+       "title": "Private and public IP addressing",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      },
+      {
+       "id": "vnet-static-dynamic-private-ip",
+       "title": "Static and dynamic private IP allocation concepts",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      },
+      {
+       "id": "vnet-nic-configuration-ip-configurations",
+       "title": "NIC configuration and IP configurations",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      },
+      {
+       "id": "vnet-subnet-delegation-service-specific",
+       "title": "Subnet delegation and service-specific subnet requirements",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      },
+      {
+       "id": "vnet-reserved-azure-subnet-addresses",
+       "title": "Reserved Azure subnet addresses and address planning",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      },
+      {
+       "id": "vnet-vnet-subnet-creation-modification",
+       "title": "VNet and subnet creation, modification and validation",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      },
+      {
+       "id": "vnet-overlapping-address-spaces-why",
+       "title": "Overlapping address spaces and why they prevent some connectivity designs",
+       "related": [
+        "azure/network",
+        "networking/subnetting"
+       ]
+      }
      ]
     },
     {
@@ -582,6 +1386,81 @@
       "Connectivity testing between peered VNets",
       "Hub-and-spoke network topology fundamentals",
       "Common peering failures: address overlap, permissions and configuration mismatch"
+     ],
+     "id": "peering",
+     "concepts": [
+      {
+       "id": "peering-vnet-peering-architecture-prerequisites",
+       "title": "VNet peering architecture and prerequisites",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "peering-regional-global-vnet-peering",
+       "title": "Regional and global VNet peering",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "peering-peering-status-connected-state",
+       "title": "Peering status and connected state",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "peering-allow-virtual-network-access",
+       "title": "Allow virtual network access, forwarded traffic and gateway transit options",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "peering-use-remote-gateways-gateway",
+       "title": "Use remote gateways and gateway transit concepts",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "peering-peering-not-transitive-implications",
+       "title": "Peering is not transitive: implications and alternatives",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "peering-connectivity-testing-between-peered",
+       "title": "Connectivity testing between peered VNets",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "peering-hub-spoke-network-topology",
+       "title": "Hub-and-spoke network topology fundamentals",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "peering-common-peering-failures-address",
+       "title": "Common peering failures: address overlap, permissions and configuration mismatch",
+       "related": [
+        "azure/network",
+        "azure/hybrid"
+       ]
+      }
      ]
     },
     {
@@ -597,6 +1476,72 @@
       "NSG flow logs: current supported approach and transition considerations",
       "ASG use cases and constraints",
       "Security layering and least-exposure design"
+     ],
+     "id": "nsg",
+     "concepts": [
+      {
+       "id": "nsg-nsg-purpose-association-subnet",
+       "title": "NSG purpose and association with subnet or NIC",
+       "related": [
+        "azure/network"
+       ]
+      },
+      {
+       "id": "nsg-inbound-outbound-security-rules",
+       "title": "Inbound and outbound security rules",
+       "related": [
+        "azure/network"
+       ]
+      },
+      {
+       "id": "nsg-source-destination-protocol-port",
+       "title": "Source, destination, protocol, port, action and priority",
+       "related": [
+        "azure/network"
+       ]
+      },
+      {
+       "id": "nsg-default-nsg-rules-rule",
+       "title": "Default NSG rules and rule evaluation",
+       "related": [
+        "azure/network"
+       ]
+      },
+      {
+       "id": "nsg-service-tags-application-security",
+       "title": "Service tags and application security groups",
+       "related": [
+        "azure/network"
+       ]
+      },
+      {
+       "id": "nsg-effective-security-rules-rule",
+       "title": "Effective security rules and rule troubleshooting",
+       "related": [
+        "azure/network"
+       ]
+      },
+      {
+       "id": "nsg-nsg-flow-logs-current",
+       "title": "NSG flow logs: current supported approach and transition considerations",
+       "related": [
+        "azure/network"
+       ]
+      },
+      {
+       "id": "nsg-asg-use-cases-constraints",
+       "title": "ASG use cases and constraints",
+       "related": [
+        "azure/network"
+       ]
+      },
+      {
+       "id": "nsg-security-layering-least-exposure",
+       "title": "Security layering and least-exposure design",
+       "related": [
+        "azure/network"
+       ]
+      }
      ]
     },
     {
@@ -612,6 +1557,81 @@
       "Network Virtual Appliances (NVAs) and forwarding concepts",
       "IP forwarding on NICs and appliances",
       "Effective routes and route diagnostics"
+     ],
+     "id": "routing",
+     "concepts": [
+      {
+       "id": "routing-system-routes-route-selection",
+       "title": "System routes and route selection",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      },
+      {
+       "id": "routing-user-defined-routes-udrs",
+       "title": "User Defined Routes (UDRs) and route tables",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      },
+      {
+       "id": "routing-next-hop-types-next",
+       "title": "Next-hop types and next-hop troubleshooting",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      },
+      {
+       "id": "routing-longest-prefix-match-route",
+       "title": "Longest-prefix match and route priority concepts",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      },
+      {
+       "id": "routing-forced-tunnelling-default-route",
+       "title": "Forced tunnelling and default route design",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      },
+      {
+       "id": "routing-azure-firewall-network-application",
+       "title": "Azure Firewall fundamentals and network/application rules",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      },
+      {
+       "id": "routing-network-virtual-appliances-nvas",
+       "title": "Network Virtual Appliances (NVAs) and forwarding concepts",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      },
+      {
+       "id": "routing-ip-forwarding-nics-appliances",
+       "title": "IP forwarding on NICs and appliances",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      },
+      {
+       "id": "routing-effective-routes-route-diagnostics",
+       "title": "Effective routes and route diagnostics",
+       "related": [
+        "azure/hybrid",
+        "networking/packets"
+       ]
+      }
      ]
     },
     {
@@ -628,6 +1648,89 @@
       "Service endpoints versus private endpoints",
       "Public network access restrictions for PaaS services",
       "Troubleshoot name resolution, routing and endpoint connectivity"
+     ],
+     "id": "dns",
+     "concepts": [
+      {
+       "id": "dns-dns-resolution-azure-provided",
+       "title": "DNS resolution fundamentals and Azure-provided DNS",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-custom-dns-server-configuration",
+       "title": "Custom DNS server configuration for VNets",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-private-dns-zones-records",
+       "title": "Private DNS zones, records and VNet links",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-private-dns-resolution-common",
+       "title": "Private DNS resolution and common failure modes",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-azure-private-link-private",
+       "title": "Azure Private Link and private endpoints",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-private-endpoint-network-interface",
+       "title": "Private endpoint network interface and private IP",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-private-endpoint-dns-zone",
+       "title": "Private endpoint DNS zone integration",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-service-endpoints-private-endpoints",
+       "title": "Service endpoints versus private endpoints",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-public-network-access-restrictions",
+       "title": "Public network access restrictions for PaaS services",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      },
+      {
+       "id": "dns-troubleshoot-name-resolution-routing",
+       "title": "Troubleshoot name resolution, routing and endpoint connectivity",
+       "related": [
+        "azure/hybrid",
+        "networking/dns"
+       ]
+      }
      ]
     },
     {
@@ -642,6 +1745,65 @@
       "Application Gateway: Layer 7 overview, listeners, routing and WAF concepts",
       "Load Balancer versus Application Gateway: selection criteria",
       "Traffic distribution and availability design"
+     ],
+     "id": "loadbalancing",
+     "concepts": [
+      {
+       "id": "loadbalancing-azure-load-balancer-layer",
+       "title": "Azure Load Balancer: Layer 4 concepts and use cases",
+       "related": [
+        "azure/loadbalance"
+       ]
+      },
+      {
+       "id": "loadbalancing-public-internal-load-balancer",
+       "title": "Public versus internal Load Balancer",
+       "related": [
+        "azure/loadbalance"
+       ]
+      },
+      {
+       "id": "loadbalancing-frontend-ip-backend-pool",
+       "title": "Frontend IP, backend pool, health probe and load-balancing rule",
+       "related": [
+        "azure/loadbalance"
+       ]
+      },
+      {
+       "id": "loadbalancing-inbound-nat-rules-outbound",
+       "title": "Inbound NAT rules and outbound connectivity concepts",
+       "related": [
+        "azure/loadbalance"
+       ]
+      },
+      {
+       "id": "loadbalancing-health-probe-behaviour-backend",
+       "title": "Health probe behaviour and backend health troubleshooting",
+       "related": [
+        "azure/loadbalance"
+       ]
+      },
+      {
+       "id": "loadbalancing-application-gateway-layer-7",
+       "title": "Application Gateway: Layer 7 overview, listeners, routing and WAF concepts",
+       "related": [
+        "azure/loadbalance"
+       ]
+      },
+      {
+       "id": "loadbalancing-load-balancer-application-gateway",
+       "title": "Load Balancer versus Application Gateway: selection criteria",
+       "related": [
+        "azure/loadbalance"
+       ]
+      },
+      {
+       "id": "loadbalancing-traffic-distribution-availability-design",
+       "title": "Traffic distribution and availability design",
+       "related": [
+        "azure/loadbalance"
+       ]
+      }
      ]
     },
     {
@@ -657,6 +1819,72 @@
       "Network Watcher tools: IP Flow Verify, Next Hop, Connection Troubleshoot and Connection Monitor",
       "Packet capture and diagnostic workflow",
       "Connectivity troubleshooting sequence: DNS, routes, NSG/firewall, listener and application"
+     ],
+     "id": "hybridaccess",
+     "concepts": [
+      {
+       "id": "hybridaccess-azure-bastion-purpose-browser",
+       "title": "Azure Bastion purpose and browser-based VM access",
+       "related": [
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "hybridaccess-bastion-deployment-prerequisites-subnet",
+       "title": "Bastion deployment prerequisites and subnet requirements",
+       "related": [
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "hybridaccess-vpn-gateway-overview-gateway",
+       "title": "VPN Gateway overview and gateway subnet",
+       "related": [
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "hybridaccess-site-site-point-site",
+       "title": "Site-to-Site and Point-to-Site VPN concepts",
+       "related": [
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "hybridaccess-expressroute-overview-private-connectivity",
+       "title": "ExpressRoute overview and private connectivity concepts",
+       "related": [
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "hybridaccess-hybrid-dns-routing-considerations",
+       "title": "Hybrid DNS and routing considerations",
+       "related": [
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "hybridaccess-network-watcher-tools-ip",
+       "title": "Network Watcher tools: IP Flow Verify, Next Hop, Connection Troubleshoot and Connection Monitor",
+       "related": [
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "hybridaccess-packet-capture-diagnostic-workflow",
+       "title": "Packet capture and diagnostic workflow",
+       "related": [
+        "azure/hybrid"
+       ]
+      },
+      {
+       "id": "hybridaccess-connectivity-troubleshooting-sequence-dns",
+       "title": "Connectivity troubleshooting sequence: DNS, routes, NSG/firewall, listener and application",
+       "related": [
+        "azure/hybrid"
+       ]
+      }
      ]
     }
    ]
@@ -689,6 +1917,79 @@
       "Resource-specific tables versus Azure Diagnostics mode",
       "Workbooks, dashboards and insights",
       "Understand monitoring cost and data ingestion considerations"
+     ],
+     "id": "monitor",
+     "concepts": [
+      {
+       "id": "monitor-azure-monitor-architecture-data",
+       "title": "Azure Monitor architecture and data sources",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-metrics-logs-traces-activity",
+       "title": "Metrics versus logs versus traces and activity records",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-platform-metrics-guest-os",
+       "title": "Platform metrics, guest OS metrics and resource logs",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-diagnostic-settings-destination-options",
+       "title": "Diagnostic settings and destination options",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-azure-monitor-agent-ama",
+       "title": "Azure Monitor Agent (AMA) and Data Collection Rules (DCRs)",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-log-analytics-workspaces-data",
+       "title": "Log Analytics workspaces and data retention concepts",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-azure-activity-log-subscription",
+       "title": "Azure Activity Log and subscription-level events",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-resource-specific-tables-azure",
+       "title": "Resource-specific tables versus Azure Diagnostics mode",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-workbooks-dashboards-insights",
+       "title": "Workbooks, dashboards and insights",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "monitor-understand-monitoring-cost-data",
+       "title": "Understand monitoring cost and data ingestion considerations",
+       "related": [
+        "azure/monitor"
+       ]
+      }
      ]
     },
     {
@@ -703,6 +2004,65 @@
       "Query VM, activity and resource diagnostic data",
       "Use query results for investigation and alerting",
       "Troubleshoot missing data: agent, DCR, permissions, destination and ingestion delay"
+     ],
+     "id": "kql",
+     "concepts": [
+      {
+       "id": "kql-workspace-table-schema-time",
+       "title": "Workspace, table, schema, time range and query scope",
+       "related": [
+        "azure/kql"
+       ]
+      },
+      {
+       "id": "kql-kql-pipeline-basic-operators",
+       "title": "KQL pipeline and basic operators",
+       "related": [
+        "azure/kql"
+       ]
+      },
+      {
+       "id": "kql-project-extend-summarize-count",
+       "title": "where, project, extend, summarize, count and sort",
+       "related": [
+        "azure/kql"
+       ]
+      },
+      {
+       "id": "kql-time-filtering-binning",
+       "title": "Time filtering and binning",
+       "related": [
+        "azure/kql"
+       ]
+      },
+      {
+       "id": "kql-join-lookup",
+       "title": "Join and lookup fundamentals",
+       "related": [
+        "azure/kql"
+       ]
+      },
+      {
+       "id": "kql-query-vm-activity-resource",
+       "title": "Query VM, activity and resource diagnostic data",
+       "related": [
+        "azure/kql"
+       ]
+      },
+      {
+       "id": "kql-use-query-results-investigation",
+       "title": "Use query results for investigation and alerting",
+       "related": [
+        "azure/kql"
+       ]
+      },
+      {
+       "id": "kql-troubleshoot-missing-data-agent",
+       "title": "Troubleshoot missing data: agent, DCR, permissions, destination and ingestion delay",
+       "related": [
+        "azure/kql"
+       ]
+      }
      ]
     },
     {
@@ -717,6 +2077,65 @@
       "Stateful and stateless alert behaviour where applicable",
       "Alert testing, firing history and troubleshooting",
       "Avoid noisy alerts through meaningful thresholds and dimensions"
+     ],
+     "id": "alerts",
+     "concepts": [
+      {
+       "id": "alerts-metric-alerts-log-search",
+       "title": "Metric alerts, log search alerts and Activity Log alerts",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "alerts-alert-rule-scope-condition",
+       "title": "Alert rule scope, condition, evaluation and severity",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "alerts-static-dynamic-thresholds",
+       "title": "Static and dynamic thresholds",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "alerts-action-groups-email-sms",
+       "title": "Action Groups: email, SMS, webhook and supported action types",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "alerts-alert-processing-rules-suppression",
+       "title": "Alert processing rules and suppression/routing concepts",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "alerts-stateful-stateless-alert-behaviour",
+       "title": "Stateful and stateless alert behaviour where applicable",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "alerts-alert-testing-firing-history",
+       "title": "Alert testing, firing history and troubleshooting",
+       "related": [
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "alerts-avoid-noisy-alerts-through",
+       "title": "Avoid noisy alerts through meaningful thresholds and dimensions",
+       "related": [
+        "azure/monitor"
+       ]
+      }
      ]
     },
     {
@@ -729,6 +2148,33 @@
       "Activity Log correlation with service and resource events",
       "Azure Advisor recommendations",
       "Build an incident triage sequence using platform, resource and guest-level evidence"
+     ],
+     "id": "health",
+     "concepts": [
+      {
+       "id": "health-azure-service-health-service",
+       "title": "Azure Service Health: service issues, planned maintenance and health advisories"
+      },
+      {
+       "id": "health-resource-health-individual-resource",
+       "title": "Resource Health: individual resource availability status"
+      },
+      {
+       "id": "health-azure-status-tenant-subscription",
+       "title": "Azure Status versus tenant/subscription-specific health views"
+      },
+      {
+       "id": "health-activity-log-correlation-service",
+       "title": "Activity Log correlation with service and resource events"
+      },
+      {
+       "id": "health-azure-advisor-recommendations",
+       "title": "Azure Advisor recommendations"
+      },
+      {
+       "id": "health-build-incident-triage-sequence",
+       "title": "Build an incident triage sequence using platform, resource and guest-level evidence"
+      }
      ]
     },
     {
@@ -745,6 +2191,89 @@
       "Soft delete, immutability and multi-user authorisation concepts where supported",
       "Backup exclusions, limitations and common failure causes",
       "Test restores and recovery validation"
+     ],
+     "id": "backup",
+     "concepts": [
+      {
+       "id": "backup-backup-purpose-recovery-objectives",
+       "title": "Backup purpose, recovery objectives and shared responsibility",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-recovery-services-vault-backup",
+       "title": "Recovery Services vault versus Backup vault: service support and use cases",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-vault-configuration-redundancy-security",
+       "title": "Vault configuration, redundancy and security settings",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-backup-policies-schedules-retention",
+       "title": "Backup policies, schedules, retention and backup frequency",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-azure-vm-backup-application",
+       "title": "Azure VM backup and application-consistent versus crash-consistent concepts",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-backup-jobs-alerts-reports",
+       "title": "Backup jobs, alerts, reports and monitoring",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-restore-vm-disks-files",
+       "title": "Restore VM, disks and files; recovery point selection",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-soft-delete-immutability-multi",
+       "title": "Soft delete, immutability and multi-user authorisation concepts where supported",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-backup-exclusions-limitations-common",
+       "title": "Backup exclusions, limitations and common failure causes",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      },
+      {
+       "id": "backup-test-restores-recovery-validation",
+       "title": "Test restores and recovery validation",
+       "related": [
+        "azure/recovery",
+        "azure/monitor"
+       ]
+      }
      ]
     },
     {
@@ -761,9 +2290,89 @@
       "Replication health, alerts and troubleshooting",
       "Difference between backup and disaster recovery",
       "Document recovery validation and operational runbooks"
+     ],
+     "id": "siterecovery",
+     "concepts": [
+      {
+       "id": "siterecovery-disaster-recovery-dr-architecture",
+       "title": "Disaster Recovery (DR) architecture and use cases",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-replication-policy-recovery-points",
+       "title": "Replication policy and recovery points",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-rpo-rto-definitions-business",
+       "title": "RPO and RTO: definitions and business meaning",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-recovery-plans-grouping-runbook",
+       "title": "Recovery plans, grouping and runbook concepts",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-test-failover-planned-failover",
+       "title": "Test failover, planned failover and unplanned failover",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-failback-reprotection",
+       "title": "Failback and reprotection concepts",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-target-region-networking-capacity",
+       "title": "Target region, networking and capacity considerations",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-replication-health-alerts-troubleshooting",
+       "title": "Replication health, alerts and troubleshooting",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-difference-between-backup-disaster",
+       "title": "Difference between backup and disaster recovery",
+       "related": [
+        "azure/recovery"
+       ]
+      },
+      {
+       "id": "siterecovery-document-recovery-validation-operational",
+       "title": "Document recovery validation and operational runbooks",
+       "related": [
+        "azure/recovery"
+       ]
+      }
      ]
     }
    ]
   }
+ ],
+ "rules": [
+  "Use one resource group for each lab, for example rg-lab-..., and delete it at the end.",
+  "Look at the price before you create something, and choose the smallest size.",
+  "Create a budget before your first lab (Module 1, Cost management).",
+  "Never open RDP or SSH to the whole internet.",
+  "Use test data and test users only. No passwords or keys in notes."
  ]
 }

@@ -2,6 +2,7 @@ package com.infrascroll.app.algorithm
 
 import com.infrascroll.app.model.Concept
 import com.infrascroll.app.model.ConceptLesson
+import com.infrascroll.app.model.ConceptStatus
 import com.infrascroll.app.model.Drill
 import com.infrascroll.app.model.LearningPath
 import com.infrascroll.app.model.Lesson
@@ -60,8 +61,29 @@ object LearningRules {
     fun completion(path: LearningPath, completed: Set<String>): Float =
         share(path.weeks.flatMap { it.progressIds }, completed)
 
-    fun completion(concepts: List<Concept>, completed: Set<String>): Float =
-        share(concepts.map { it.progressId }, completed)
+    /** A point that other lessons explain is done as soon as all of them are read. */
+    fun isDone(concept: Concept, completed: Set<String>): Boolean = when (concept.status) {
+        ConceptStatus.READY -> concept.progressId in completed
+        ConceptStatus.COVERED -> completed.containsAll(concept.covers)
+        ConceptStatus.DRAFT -> false
+    }
+
+    /** Drafts don't count, because nobody can finish them yet. */
+    fun completion(concepts: List<Concept>, completed: Set<String>): Float {
+        val open = concepts.filter { it.status != ConceptStatus.DRAFT }
+        return if (open.isEmpty()) 0f else open.count { isDone(it, completed) } / open.size.toFloat()
+    }
+
+    /** For example "3 of 31 concepts done  ·  5 still to be written". */
+    fun summary(concepts: List<Concept>, completed: Set<String>): String {
+        val drafts = concepts.count { it.status == ConceptStatus.DRAFT }
+        val done = "${concepts.count { isDone(it, completed) }} of ${concepts.size - drafts} concepts done"
+        return when (drafts) {
+            0 -> done
+            concepts.size -> "$drafts still to be written"
+            else -> "$done  ·  $drafts still to be written"
+        }
+    }
 
     /** One question from each concept, in random order. */
     fun test(lessons: List<ConceptLesson>, random: Random): List<Pair<ConceptLesson, Question>> =

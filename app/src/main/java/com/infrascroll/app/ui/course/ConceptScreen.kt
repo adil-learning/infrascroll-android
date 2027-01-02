@@ -101,7 +101,7 @@ fun ConceptScreen(
 @Composable
 private fun Learn(concept: Concept, lesson: ConceptLesson) {
     PageTitle(concept.title)
-    Muted("${concept.minutes} min  ·  In the syllabus: ${concept.syllabus}")
+    Muted("${concept.minutes ?: 0} min  ·  In the syllabus: ${concept.syllabus}")
     Text(lesson.simple, style = MaterialTheme.typography.bodyLarge)
     Heading("Why companies need it")
     Text(lesson.why, style = MaterialTheme.typography.bodyLarge)
