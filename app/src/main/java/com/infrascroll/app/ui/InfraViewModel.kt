@@ -1,0 +1,138 @@
+package com.infrascroll.app.ui
+
+import android.app.Application
+import android.util.Log
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.infrascroll.app.algorithm.AnswerShuffler
+import com.infrascroll.app.algorithm.FeedRecommendationEngine
+import com.infrascroll.app.algorithm.ProgressRules
+import com.infrascroll.app.data.ProgressRepository
+import com.infrascroll.app.data.SeedCurriculum
+import com.infrascroll.app.model.CardProgress
+import com.infrascroll.app.model.DailyActivity
+import com.infrascroll.app.model.LearningCard
+import com.infrascroll.app.model.SubjectTrack
+import com.infrascroll.app.model.UserProgress
+import com.infrascroll.app.model.withProgress
+import java.io.IOException
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class InfraUiState(
+    val isLoading: Boolean = true,
+    val selectedTrack: SubjectTrack? = null,
+    val feed: List<LearningCard> = emptyList(),
+    /** The option chosen for each card in this feed, by card id. */
+    val answers: Map<String, Int> = emptyMap(),
+    val streakDays: Int = 0,
+    val dueCount: Int = 0,
+    val today: DailyActivity = DailyActivity(""),
+    val storageFailed: Boolean = false
+)
+
+/** Holds what the screens show. Android keeps it alive when the phone rotates. */
+class InfraViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val repository = ProgressRepository.get(application)
+    private val curriculum = SeedCurriculum.getInitialCards()
+
+    private val _state = MutableStateFlow(InfraUiState())
+    val state: StateFlow<InfraUiState> = _state.asStateFlow()
+
+    init {
+        refreshFeed()
+    }
+
+    fun selectTrack(track: SubjectTrack?) {
+        _state.update { it.copy(selectedTrack = track) }
+        refreshFeed()
+    }
+
+    /** Builds a new feed order and clears the answers shown on screen. Saved progress stays. */
+    fun refreshFeed() {
+        viewModelScope.launch {
+            try {
+                val progress = repository.load()
+                val cards = curriculum.map { it.withProgress(progress.cards[it.id]) }
+                _state.update { current ->
+                    val feed = FeedRecommendationEngine
+                        .buildPersonalizedFeed(cards, current.selectedTrack)
+                        .map { AnswerShuffler.shuffle(it) }
+                    current.copy(isLoading = false, feed = feed, answers = emptyMap())
+                        .withSummary(progress)
+                }
+            } catch (e: IOException) {
+                reportStorageFailure(e)
+            }
+        }
+    }
+
+    /** Only the first answer to each card in a feed counts. */
+    fun submitAnswer(cardId: String, optionIndex: Int, dwellTimeMs: Long) {
+        val card = _state.value.feed.find { it.id == cardId } ?: return
+        if (cardId in _state.value.answers || optionIndex !in card.options.indices) return
+
+        _state.update { it.copy(answers = it.answers + (cardId to optionIndex)) }
+        save { progress ->
+            ProgressRules.recordAnswer(
+                progress = progress,
+                card = card,
+                wasCorrect = optionIndex == card.correctOptionIndex,
+                dwellTimeMs = dwellTimeMs,
+                nowMs = System.currentTimeMillis(),
+                zone = ZoneId.systemDefault()
+            )
+        }
+    }
+
+    fun toggleBookmark(cardId: String) {
+        if (curriculum.none { it.id == cardId }) return
+        save { progress ->
+            val card = progress.cards[cardId] ?: CardProgress()
+            progress.copy(
+                cards = progress.cards + (cardId to card.copy(isBookmarked = !card.isBookmarked))
+            )
+        }
+    }
+
+    private fun save(change: (UserProgress) -> UserProgress) {
+        // UNDISPATCHED starts the save at once, so closing the screen can't cancel it first.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            try {
+                val progress = repository.update(change)
+                _state.update { current ->
+                    current.copy(
+                        feed = current.feed.map { it.withProgress(progress.cards[it.id]) },
+                        storageFailed = false
+                    ).withSummary(progress)
+                }
+            } catch (e: IOException) {
+                reportStorageFailure(e)
+            }
+        }
+    }
+
+    private fun InfraUiState.withSummary(progress: UserProgress): InfraUiState {
+        val today = LocalDate.now()
+        val nowMs = System.currentTimeMillis()
+        return copy(
+            streakDays = ProgressRules.currentStreak(progress, today),
+            dueCount = curriculum.count {
+                FeedRecommendationEngine.isDue(it.withProgress(progress.cards[it.id]), nowMs)
+            },
+            today = progress.activity[today.toString()] ?: DailyActivity(today.toString())
+        )
+    }
+
+    private fun reportStorageFailure(e: IOException) {
+        Log.e("InfraViewModel", "Could not read or save progress", e)
+        _state.update { it.copy(isLoading = false, storageFailed = true) }
+    }
+}

@@ -55,10 +55,7 @@ object FeedRecommendationEngine {
             return 85.0 + Random.nextDouble(0.0, 15.0)
         }
 
-        val hoursSinceReview = max(1.0, (nowMs - card.lastReviewedEpochMs) / 3_600_000.0)
-        val stabilityHours = max(6.0, card.masteryScore * 168.0)
-        val retention = exp(-hoursSinceReview / stabilityHours)
-        val urgencyToReview = (1.0 - retention) * 60.0
+        val urgencyToReview = (1.0 - estimatedRetention(card, nowMs)) * 60.0
 
         val errorBoost = card.timesWrong * 18.0
         val avgDwellSec = (card.totalDwellMs / max(1, card.timesSeen)) / 1000.0
@@ -69,6 +66,17 @@ object FeedRecommendationEngine {
         return (urgencyToReview + errorBoost + hesitationBoost - masterySuppression) +
             Random.nextDouble(0.0, 8.0)
     }
+
+    /** How likely the card is still remembered, from 1.0 (fresh) down towards 0.0 (forgotten). */
+    private fun estimatedRetention(card: LearningCard, nowMs: Long): Double {
+        val hoursSinceReview = max(1.0, (nowMs - card.lastReviewedEpochMs) / 3_600_000.0)
+        val stabilityHours = max(6.0, card.masteryScore * 168.0)
+        return exp(-hoursSinceReview / stabilityHours)
+    }
+
+    /** A card is due once it was seen before and is more likely forgotten than remembered. */
+    fun isDue(card: LearningCard, nowMs: Long): Boolean =
+        card.timesSeen > 0 && estimatedRetention(card, nowMs) < 0.5
 
     fun recordInteraction(
         card: LearningCard,

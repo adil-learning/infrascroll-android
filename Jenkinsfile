@@ -22,6 +22,17 @@ pipeline {
             }
         }
 
+        stage('Run Unit Tests') {
+            steps {
+                bat 'gradlew.bat testDebugUnitTest --no-daemon --stacktrace'
+            }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'app/build/test-results/testDebugUnitTest/*.xml'
+                }
+            }
+        }
+
         stage('Build Debug APK') {
             steps {
                 bat 'gradlew.bat assembleDebug --no-daemon --stacktrace'
