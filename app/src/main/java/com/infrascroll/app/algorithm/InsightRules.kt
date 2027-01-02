@@ -29,11 +29,11 @@ object InsightRules {
     }
 
     /** Colour strength for one day, from 0 (nothing) to 4 (busy). */
-    fun heatmapLevel(cardsCompleted: Int): Int = when {
-        cardsCompleted <= 0 -> 0
-        cardsCompleted < 3 -> 1
-        cardsCompleted < 6 -> 2
-        cardsCompleted < 10 -> 3
+    fun heatmapLevel(itemsDone: Int): Int = when {
+        itemsDone <= 0 -> 0
+        itemsDone < 3 -> 1
+        itemsDone < 6 -> 2
+        itemsDone < 10 -> 3
         else -> 4
     }
 }

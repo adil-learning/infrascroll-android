@@ -39,7 +39,7 @@ object ReminderPolicy {
         }
 
         val today = Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate().toString()
-        val practisedToday = (progress.activity[today]?.cardsCompleted ?: 0) > 0
+        val practisedToday = (progress.activity[today]?.itemsDone ?: 0) > 0
         val hasNewCards = current.any { it.timesSeen == 0 }
         return if (!practisedToday && hasNewCards) "A new scenario is waiting for you." else null
     }

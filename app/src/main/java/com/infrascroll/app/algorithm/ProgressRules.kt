@@ -49,10 +49,30 @@ object ProgressRules {
         )
     }
 
+    /** Marks a lesson, lab or drill as done. It only earns XP the first time. */
+    fun completeItem(
+        progress: UserProgress,
+        itemId: String,
+        xp: Int,
+        today: LocalDate
+    ): UserProgress {
+        if (itemId in progress.completed) return progress
+        val date = today.toString()
+        val day = progress.activity[date] ?: DailyActivity(date)
+        val updatedDay = day.copy(
+            lessonsCompleted = day.lessonsCompleted + 1,
+            xpEarned = day.xpEarned + xp
+        )
+        return progress.copy(
+            completed = progress.completed + itemId,
+            activity = progress.activity + (date to updatedDay)
+        )
+    }
+
     /** Days in a row with activity. Today still counts as open, so it can't break the streak yet. */
     fun currentStreak(progress: UserProgress, today: LocalDate): Int {
         fun isActive(day: LocalDate) =
-            (progress.activity[day.toString()]?.cardsCompleted ?: 0) > 0
+            (progress.activity[day.toString()]?.itemsDone ?: 0) > 0
 
         var day = if (isActive(today)) today else today.minusDays(1)
         var streak = 0

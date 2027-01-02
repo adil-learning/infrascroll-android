@@ -36,7 +36,7 @@ fun FeedScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                "InfraScroll",
+                "Practice feed",
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -45,7 +45,7 @@ fun FeedScreen(
                 style = MaterialTheme.typography.labelLarge
             )
         }
-        StoriesBar(state.cards, state.filter, onSelectFilter)
+        StoriesBar(state.topics, state.cards, state.filter, onSelectFilter)
 
         // A new feed starts again from its first card.
         key(state.feedNumber) {

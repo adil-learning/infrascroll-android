@@ -1,0 +1,333 @@
+{
+  "id": "linux",
+  "order": 5,
+  "title": "Linux",
+  "tagline": "The system under every cloud",
+  "subjects": [
+    "LINUX"
+  ],
+  "lessons": [
+    {
+      "id": "files",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 8,
+      "title": "Files, users and permissions",
+      "sections": [
+        {
+          "heading": "Where things live",
+          "body": "/etc holds settings, /var/log holds logs, /home holds user files, /usr/bin holds programs, and /tmp holds temporary files. Almost everything is shown as a file, even devices."
+        },
+        {
+          "heading": "Reading permissions",
+          "body": "rwx means read, write and execute, shown for the owner, the group and everyone else. As numbers, r is 4, w is 2 and x is 1. So 640 means the owner can read and write, the group can read, and others get nothing.",
+          "code": "-rw-r----- 1 root adm 1024 Jan  2 app.log\nchmod 640 app.log\nchown root:adm app.log"
+        },
+        {
+          "heading": "Folders are different",
+          "body": "On a folder, x means you may enter it, and w means you may create or delete files in it. You can delete a file you cannot read if you can write to its folder."
+        },
+        {
+          "heading": "Avoid 777",
+          "body": "chmod 777 lets everyone change the file. It hides the real problem, which is usually the wrong owner or group."
+        }
+      ],
+      "takeaways": [
+        "r=4, w=2, x=1",
+        "x on a folder means enter",
+        "Fix ownership instead of using 777"
+      ]
+    },
+    {
+      "id": "services",
+      "level": "INTERMEDIATE",
+      "module": "Running systems",
+      "minutes": 9,
+      "title": "Processes, services and logs",
+      "sections": [
+        {
+          "heading": "Processes and signals",
+          "body": "Every running program has a process ID. kill sends a signal: TERM politely asks it to stop, and KILL ends it at once with no clean-up. Try TERM first.",
+          "code": "ps aux --sort=-%mem | head\nkill 1234\nkill -9 1234"
+        },
+        {
+          "heading": "systemd",
+          "body": "Most servers use systemd to run services. start runs a service now, and enable makes it start at boot. You often want both.",
+          "code": "systemctl status nginx\nsudo systemctl enable --now nginx"
+        },
+        {
+          "heading": "Logs",
+          "body": "journalctl reads logs collected by systemd. Filter by service and time so that you do not drown in text.",
+          "code": "journalctl -u nginx --since \"10 min ago\"\njournalctl -u nginx -f"
+        }
+      ],
+      "takeaways": [
+        "TERM before KILL",
+        "start is now; enable is at boot",
+        "journalctl -u shows one service"
+      ]
+    },
+    {
+      "id": "trouble",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Troubleshooting a slow or broken server",
+      "sections": [
+        {
+          "heading": "The first minute",
+          "body": "Look at load, memory, disk and recent errors before you change anything. Load average counts running and waiting tasks, so compare it with the number of CPU cores.",
+          "code": "uptime\nfree -h\ndf -h\ndmesg -T | tail"
+        },
+        {
+          "heading": "Disk full",
+          "body": "df shows full file systems, and du finds large folders. If the two disagree, a deleted file may still be open in a process. Restart that process to free the space. Also check df -i, because a disk can run out of inodes while it still has space.",
+          "code": "du -xh /var | sort -h | tail\nsudo lsof +L1"
+        },
+        {
+          "heading": "High load, low CPU",
+          "body": "This often means that tasks are waiting for disk or network storage. Look at the wa column in vmstat.",
+          "code": "vmstat 1 5"
+        },
+        {
+          "heading": "Change one thing",
+          "body": "Write down what you saw, make one change, and check the result. Several changes at once hide the real cause."
+        }
+      ],
+      "takeaways": [
+        "Observe before you change",
+        "Compare load with the number of cores",
+        "Deleted but open files still use disk",
+        "Full inodes look like a full disk"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "explore-lab",
+      "level": "BASIC",
+      "minutes": 20,
+      "title": "Practise safely in a container",
+      "goal": "Use a throwaway Linux machine to learn permissions.",
+      "needs": "Docker Desktop, which must be running.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Start a container. Everything inside disappears when you exit.",
+          "command": "docker run -it --rm ubuntu bash"
+        },
+        {
+          "text": "Create a user and a private file.",
+          "command": "useradd -m sam\necho \"secret\" > /tmp/note.txt\nchmod 600 /tmp/note.txt\nls -l /tmp/note.txt",
+          "expect": "-rw------- 1 root root"
+        },
+        {
+          "text": "Try to read it as the other user.",
+          "command": "su sam -c \"cat /tmp/note.txt\"",
+          "expect": "Permission denied"
+        },
+        {
+          "text": "Share it with a group instead of everyone.",
+          "command": "groupadd readers\nusermod -aG readers sam\nchgrp readers /tmp/note.txt\nchmod 640 /tmp/note.txt\nsu sam -c \"cat /tmp/note.txt\"",
+          "expect": "secret"
+        },
+        {
+          "text": "Leave. The container is removed.",
+          "command": "exit"
+        }
+      ],
+      "challenge": "Why is 640 with a group better than 644 here?"
+    },
+    {
+      "id": "disk-lab",
+      "level": "ADVANCED",
+      "minutes": 20,
+      "title": "Find the space that du cannot see",
+      "goal": "Recreate the deleted-but-open file problem.",
+      "needs": "Docker Desktop, which must be running.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Start a container.",
+          "command": "docker run -it --rm ubuntu bash"
+        },
+        {
+          "text": "Inside the container, install the tool.",
+          "command": "apt-get update -qq && apt-get install -y -qq lsof"
+        },
+        {
+          "text": "Create a large log and hold it open.",
+          "command": "fallocate -l 300M /tmp/big.log\ntail -f /tmp/big.log > /dev/null &\nsleep 1"
+        },
+        {
+          "text": "Delete it, then compare.",
+          "command": "rm /tmp/big.log\ndu -sh /tmp\nlsof +L1",
+          "expect": "du shows little, but lsof shows tail still holding a deleted 300 MB file."
+        },
+        {
+          "text": "Free the space and leave.",
+          "command": "kill %1\nlsof +L1\nexit"
+        }
+      ],
+      "challenge": "What would you do if the process was a production database?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "chmod",
+      "task": "Let the owner read and write key.pem, and nobody else do anything.",
+      "answers": [
+        "chmod 600 key.pem",
+        "chmod u=rw,go= key.pem"
+      ],
+      "hint": "4 + 2 for the owner and 0 for the rest.",
+      "why": "SSH refuses private keys that other people can read."
+    },
+    {
+      "id": "follow",
+      "task": "Follow the live logs of the nginx service.",
+      "answers": [
+        "journalctl -u nginx -f",
+        "journalctl -f -u nginx",
+        "journalctl -fu nginx",
+        "sudo journalctl -u nginx -f",
+        "sudo journalctl -fu nginx"
+      ],
+      "hint": "journalctl, a unit, and follow.",
+      "why": "Use this while you restart a service to see errors as they happen."
+    },
+    {
+      "id": "df",
+      "task": "Show free disk space in readable units.",
+      "answers": [
+        "df -h"
+      ],
+      "hint": "Two letters for disk free.",
+      "why": "df looks at file systems, and du adds up files."
+    },
+    {
+      "id": "port",
+      "task": "List listening TCP ports with their process.",
+      "answers": [
+        "ss -ltnp",
+        "sudo ss -ltnp",
+        "ss -tlnp",
+        "sudo ss -tlnp",
+        "ss -tnlp",
+        "ss -lntp",
+        "sudo ss -lntp"
+      ],
+      "hint": "ss with listening, tcp, numbers and process.",
+      "why": "It is the quickest way to see whether an app is really listening."
+    },
+    {
+      "id": "enable",
+      "task": "Start nginx now and at every boot, using one command.",
+      "answers": [
+        "systemctl enable --now nginx",
+        "sudo systemctl enable --now nginx"
+      ],
+      "hint": "enable, with an option for right away.",
+      "why": "Forgetting enable is why services vanish after a reboot."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What does chmod 750 mean?",
+      "answer": "The owner gets 7, which is read, write and execute. The group gets 5, which is read and execute. Others get 0, which is nothing."
+    },
+    {
+      "id": "i2",
+      "level": "INTERMEDIATE",
+      "question": "The disk is full, but du does not show where. Why?",
+      "answer": "A process may hold a deleted file open, which lsof +L1 reveals. Other causes are files hidden under a mount point, reserved blocks, or running out of inodes, which df -i shows."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "Load average is 20 but CPU use is low. What is happening?",
+      "answer": "Linux load also counts tasks waiting in uninterruptible sleep, usually for disk or network storage. I would check I/O wait with vmstat, find the blocked processes, and look at storage health."
+    },
+    {
+      "id": "i4",
+      "level": "ADVANCED",
+      "question": "A server is slow. Talk me through the first five minutes.",
+      "answer": "Ask what changed and who is affected. Then check load, memory, disk, network and errors with quick read-only commands. Narrow it to one resource and one process, compare with normal values, and make a single reversible change. Keep notes and tell people what is going on."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "lnxq_boot",
+      "subject": "LINUX",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "LINUX_AND_NET",
+      "title": "The site vanished after a reboot",
+      "scenario": "nginx worked yesterday. After the server restarted, it is not running, but it starts fine by hand.",
+      "options": [
+        "It was started but never enabled",
+        "The disk is full",
+        "Port 80 was deleted",
+        "Linux removes nginx when it reboots"
+      ],
+      "correct": 0,
+      "why": "start runs it now. enable makes it run at boot. Use systemctl enable --now for both.",
+      "checks": "Understanding start and enable."
+    },
+    {
+      "id": "lnxq_inode",
+      "subject": "LINUX",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "LINUX_AND_NET",
+      "title": "No space left, but the disk is 40% full",
+      "scenario": "An app cannot create files. df -h shows plenty of free space.",
+      "options": [
+        "Inodes have run out; check df -i",
+        "The CPU is overheating",
+        "The app needs chmod 777",
+        "Swap is turned off"
+      ],
+      "correct": 0,
+      "why": "Each file uses an inode. Millions of tiny files can use them all while space remains.",
+      "checks": "Knowing the less obvious kind of full disk."
+    },
+    {
+      "id": "lnxq_sig",
+      "subject": "LINUX",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "LINUX_AND_NET",
+      "title": "Why not start with kill -9?",
+      "scenario": "A database process is hanging. Why send TERM before KILL?",
+      "options": [
+        "TERM lets it save data and clean up; KILL does not",
+        "KILL only works for root",
+        "TERM is always faster",
+        "KILL restarts the process"
+      ],
+      "correct": 0,
+      "why": "KILL cannot be caught, so the program has no chance to finish writes or release locks.",
+      "checks": "Care with production data."
+    }
+  ],
+  "resources": [
+    {
+      "title": "The Linux Command Line",
+      "url": "https://linuxcommand.org/tlcl.php",
+      "note": "A full beginner’s book, free as a PDF."
+    },
+    {
+      "title": "OverTheWire Bandit",
+      "url": "https://overthewire.org/wargames/bandit/",
+      "note": "Learn Linux commands by solving puzzles."
+    },
+    {
+      "title": "Linux man pages",
+      "url": "https://www.man7.org/linux/man-pages/",
+      "note": "The reference for every command."
+    }
+  ]
+}

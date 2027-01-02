@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,9 +23,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.infrascroll.app.algorithm.InsightRules
+import com.infrascroll.app.algorithm.LearningRules
 import com.infrascroll.app.model.DailyActivity
 import com.infrascroll.app.ui.InfraUiState
+import com.infrascroll.app.ui.common.GradientBar
 import com.infrascroll.app.ui.theme.Correct
+import com.infrascroll.app.ui.theme.topicStyle
 import java.time.LocalDate
 import kotlin.math.roundToInt
 
@@ -48,22 +50,22 @@ fun ProgressScreen(state: InfraUiState) {
             Stat("Total XP", state.activity.values.sumOf { it.xpEarned }, Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Stat("Answered today", state.today.cardsCompleted, Modifier.weight(1f))
+            Stat("Done today", state.today.itemsDone, Modifier.weight(1f))
             Stat("Due for review", state.dueCount, Modifier.weight(1f))
         }
 
         Text("Last $HEATMAP_WEEKS weeks", style = MaterialTheme.typography.titleMedium)
         Heatmap(state.activity)
 
-        Text("Mastery by topic", style = MaterialTheme.typography.titleMedium)
-        state.cards.groupBy { it.subject }.forEach { (subject, cards) ->
-            val mastery = InsightRules.readiness(cards)
+        Text("Lessons, labs and commands finished", style = MaterialTheme.typography.titleMedium)
+        state.topics.forEach { topic ->
+            val done = LearningRules.completion(topic, state.completed)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(subject.displayName)
-                    Text("${(mastery * 100).roundToInt()}%")
+                    Text(topic.title)
+                    Text("${(done * 100).roundToInt()}%")
                 }
-                LinearProgressIndicator(progress = { mastery }, modifier = Modifier.fillMaxWidth())
+                GradientBar(done, topicStyle(topic.id).brush)
             }
         }
     }
@@ -95,7 +97,7 @@ private fun Stat(label: String, value: Int, modifier: Modifier = Modifier) {
 private fun Heatmap(activity: Map<String, DailyActivity>) {
     val weeks = InsightRules.heatmapWeeks(LocalDate.now(), HEATMAP_WEEKS)
     val days = weeks.flatten().filterNotNull()
-    val activeDays = days.count { (activity[it.toString()]?.cardsCompleted ?: 0) > 0 }
+    val activeDays = days.count { (activity[it.toString()]?.itemsDone ?: 0) > 0 }
     Row(
         Modifier.fillMaxWidth().clearAndSetSemantics {
             contentDescription = "You practised on $activeDays of the last ${days.size} days"
@@ -106,7 +108,7 @@ private fun Heatmap(activity: Map<String, DailyActivity>) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 week.forEach { day ->
                     val level = day?.let {
-                        InsightRules.heatmapLevel(activity[it.toString()]?.cardsCompleted ?: 0)
+                        InsightRules.heatmapLevel(activity[it.toString()]?.itemsDone ?: 0)
                     }
                     val color = when (level) {
                         null -> Color.Transparent

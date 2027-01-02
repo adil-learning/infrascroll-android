@@ -3,6 +3,7 @@ package com.infrascroll.app.data
 import com.infrascroll.app.model.CardProgress
 import com.infrascroll.app.model.DailyActivity
 import com.infrascroll.app.model.UserProgress
+import org.json.JSONArray
 import org.json.JSONObject
 
 /** Turns saved progress into JSON text and back. */
@@ -32,12 +33,14 @@ object ProgressJson {
                     .put("cards", day.cardsCompleted)
                     .put("scenarios", day.scenariosSolved)
                     .put("xp", day.xpEarned)
+                    .put("lessons", day.lessonsCompleted)
             )
         }
         return JSONObject()
             .put("version", VERSION)
             .put("cards", cards)
             .put("activity", activity)
+            .put("completed", JSONArray(progress.completed.sorted()))
             .toString()
     }
 
@@ -64,9 +67,14 @@ object ProgressJson {
                     dateIso = date,
                     cardsCompleted = day.getInt("cards"),
                     scenariosSolved = day.getInt("scenarios"),
-                    xpEarned = day.getInt("xp")
+                    xpEarned = day.getInt("xp"),
+                    lessonsCompleted = day.optInt("lessons")
                 )
-            }
+            },
+            // Progress saved before lessons existed has no "completed" list.
+            completed = root.optJSONArray("completed")
+                ?.let { list -> (0 until list.length()).map { list.getString(it) }.toSet() }
+                .orEmpty()
         )
     }
 }

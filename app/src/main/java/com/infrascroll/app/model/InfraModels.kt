@@ -12,7 +12,11 @@ enum class SubjectTrack(
     GITHUB_ACTIONS("GitHub & Actions", "GHA", false),
     GITLAB_CI("GitLab CI/CD", "GLB", false),
     LINUX("Linux Internals", "LNX", false),
-    NETWORKING("Cloud Networking", "NET", false)
+    NETWORKING("Cloud Networking", "NET", false),
+    AZURE("Azure Administrator", "AZ", true),
+    GIT("Git", "GIT", true),
+    SDLC("SDLC & DevOps", "SDLC", true),
+    BASH("Bash Scripting", "SH", true)
 }
 
 enum class CardType(val label: String) {
@@ -62,5 +66,9 @@ data class DailyActivity(
     val dateIso: String,
     val cardsCompleted: Int = 0,
     val scenariosSolved: Int = 0,
-    val xpEarned: Int = 0
-)
+    val xpEarned: Int = 0,
+    /** Lessons, labs and drills finished that day. */
+    val lessonsCompleted: Int = 0
+) {
+    val itemsDone: Int get() = cardsCompleted + lessonsCompleted
+}

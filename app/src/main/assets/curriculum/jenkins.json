@@ -1,0 +1,291 @@
+{
+  "id": "jenkins",
+  "order": 4,
+  "title": "Jenkins",
+  "tagline": "Pipelines you run yourself",
+  "subjects": [
+    "JENKINS"
+  ],
+  "lessons": [
+    {
+      "id": "basics",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 7,
+      "title": "Controller, agents and jobs",
+      "sections": [
+        {
+          "heading": "What Jenkins is",
+          "body": "Jenkins is an automation server that you host. It runs jobs such as build, test and deploy. You control it fully, and you also have to patch it, back it up and secure it."
+        },
+        {
+          "heading": "Controller and agents",
+          "body": "The controller stores settings and schedules work. Agents do the work. Real builds should run on agents, because a build on the controller could read its secrets or slow it down."
+        },
+        {
+          "heading": "Workspace and artifacts",
+          "body": "Each job gets a workspace folder for its files. An artifact is a result worth keeping, such as your APK. The workspace can be wiped at any time, so archive what matters."
+        }
+      ],
+      "takeaways": [
+        "The controller schedules; agents build",
+        "You own patching, backup and security",
+        "Archive results, because workspaces are temporary"
+      ]
+    },
+    {
+      "id": "pipeline",
+      "level": "INTERMEDIATE",
+      "module": "Pipeline as code",
+      "minutes": 10,
+      "title": "Writing a Jenkinsfile",
+      "sections": [
+        {
+          "heading": "The shape",
+          "body": "A declarative pipeline says where to run, which stages to run, and what to do afterwards. Keeping it in Git means that changes are reviewed like any other code.",
+          "code": "pipeline {\n  agent any\n  stages {\n    stage('Test') {\n      steps { bat 'gradlew.bat testDebugUnitTest' }\n    }\n  }\n  post {\n    always { junit 'app/build/test-results/**/*.xml' }\n    failure { echo 'Read the first error, not the last.' }\n  }\n}"
+        },
+        {
+          "heading": "sh or bat",
+          "body": "Use sh on Linux agents and bat on Windows agents. A non-zero exit code fails the stage, and later stages are skipped."
+        },
+        {
+          "heading": "Starting builds",
+          "body": "A webhook tells Jenkins about a push at once. GitHub cannot reach a Jenkins that runs only on your laptop, so there you can poll Git on a schedule or click Build Now.",
+          "code": "triggers { pollSCM('H/5 * * * *') }"
+        }
+      ],
+      "takeaways": [
+        "Pipeline → stages → steps → post",
+        "A non-zero exit code fails the stage",
+        "Webhooks push; polling asks again and again"
+      ]
+    },
+    {
+      "id": "secure",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 10,
+      "title": "Credentials, shared libraries and scale",
+      "sections": [
+        {
+          "heading": "Use credentials safely",
+          "body": "Store secrets in Jenkins credentials and load them only where they are needed. Use single quotes in sh, so that the shell reads the secret rather than Groovy putting it into the command text.",
+          "code": "withCredentials([string(credentialsId: 'api-token', variable: 'TOKEN')]) {\n  sh 'curl -H \"Authorization: Bearer $TOKEN\" https://api.example.com'\n}"
+        },
+        {
+          "heading": "Do not repeat yourself",
+          "body": "A shared library holds pipeline code used by many teams. Version it, because one bad change can break every pipeline."
+        },
+        {
+          "heading": "Scale and stay safe",
+          "body": "Use short-lived agents, such as containers, so every build starts clean. Keep few plugins, update them, and manage settings with Configuration as Code so the server can be rebuilt."
+        }
+      ],
+      "takeaways": [
+        "Single quotes keep secrets out of Groovy strings",
+        "Version shared libraries",
+        "Short-lived agents give clean, repeatable builds"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "first-pipeline",
+      "level": "BASIC",
+      "minutes": 20,
+      "title": "Build a pipeline and break it",
+      "goal": "Write a small pipeline, make it fail, and read the log.",
+      "needs": "Your Jenkins on Windows.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "In Jenkins choose New Item, name it lab-pipeline, pick Pipeline, and press OK. Paste this into the Pipeline script box and save.",
+          "command": "pipeline {\n  agent any\n  stages {\n    stage('Build') { steps { bat 'echo building > app.txt' } }\n    stage('Test')  { steps { bat 'findstr building app.txt' } }\n  }\n  post {\n    success { archiveArtifacts 'app.txt' }\n    failure { echo 'Something broke' }\n  }\n}"
+        },
+        {
+          "text": "Click Build Now and open Console Output.",
+          "expect": "Finished: SUCCESS, and app.txt is listed as an artifact."
+        },
+        {
+          "text": "Change the word after findstr to missing, save and build again.",
+          "command": "stage('Test')  { steps { bat 'findstr missing app.txt' } }",
+          "expect": "The Test stage fails because findstr returns exit code 1."
+        },
+        {
+          "text": "Find the first line in the log that shows a problem. Fix the word and build again.",
+          "expect": "Finished: SUCCESS"
+        }
+      ],
+      "challenge": "Why was the artifact not archived in the failed build?"
+    },
+    {
+      "id": "param-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 20,
+      "title": "Add a choice and an approval",
+      "goal": "Ask for an environment, and pause before production.",
+      "needs": "The lab-pipeline job.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Replace the script with this one and save.",
+          "command": "pipeline {\n  agent any\n  parameters { choice(name: 'ENV', choices: ['dev', 'prod'], description: 'Where to deploy') }\n  stages {\n    stage('Plan') { steps { echo \"Planning for ${params.ENV}\" } }\n    stage('Approve') {\n      when { expression { params.ENV == 'prod' } }\n      steps { timeout(time: 5, unit: 'MINUTES') { input 'Deploy to production?' } }\n    }\n    stage('Deploy') { steps { echo \"Deployed to ${params.ENV}\" } }\n  }\n}"
+        },
+        {
+          "text": "Click Build Now once, so that Jenkins learns about the parameter. Then use Build with Parameters and choose dev.",
+          "expect": "The Approve stage is skipped."
+        },
+        {
+          "text": "Run it again with prod and answer the question.",
+          "expect": "The build waits for you before Deploy."
+        }
+      ],
+      "challenge": "What happens if nobody answers within five minutes, and is that a good default?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "sh",
+      "task": "Write the step that runs \"make test\" on a Linux agent.",
+      "answers": [
+        "sh 'make test'",
+        "sh \"make test\""
+      ],
+      "hint": "Two letters, then the command in quotes.",
+      "why": "On Windows the step would be bat."
+    },
+    {
+      "id": "agent",
+      "task": "Write the line that lets a pipeline run on any available agent.",
+      "answers": [
+        "agent any"
+      ],
+      "hint": "Two words.",
+      "why": "Use a label instead when you need certain tools."
+    },
+    {
+      "id": "junit",
+      "task": "Write the step that publishes test results from reports/*.xml.",
+      "answers": [
+        "junit 'reports/*.xml'",
+        "junit \"reports/*.xml\""
+      ],
+      "hint": "The step has the name of the Java test framework.",
+      "why": "Jenkins then shows failed tests and trends."
+    },
+    {
+      "id": "archive",
+      "task": "Write the step that keeps app.apk as a build result.",
+      "answers": [
+        "archiveArtifacts 'app.apk'",
+        "archiveArtifacts \"app.apk\"",
+        "archiveArtifacts artifacts: 'app.apk'",
+        "archiveArtifacts artifacts: \"app.apk\""
+      ],
+      "hint": "archive + Artifacts.",
+      "why": "Archived files stay after the workspace is cleaned."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "Declarative or scripted pipeline?",
+      "answer": "Declarative has a fixed structure, is easier to read, and is checked before it runs. Scripted is full Groovy and more flexible. I start with declarative and move complex logic to a shared library."
+    },
+    {
+      "id": "i2",
+      "level": "INTERMEDIATE",
+      "question": "A build passes on your laptop but fails in Jenkins. Why?",
+      "answer": "Compare the environment: tool versions, environment variables, the user account, missing files that were never committed, and leftovers in the workspace. Read the first error, then reproduce it in a clean container or folder."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "How do you manage secrets in Jenkins?",
+      "answer": "Use the credentials store or an external vault, limit credentials to a folder, and load them with withCredentials for the shortest time. Masking in logs helps, but it is not a security boundary. Use short-lived cloud credentials where possible."
+    },
+    {
+      "id": "i4",
+      "level": "ADVANCED",
+      "question": "How would you make Jenkins reliable for 50 teams?",
+      "answer": "Run no builds on the controller, use short-lived agents, and keep settings in Configuration as Code. Back up and test restores, stage plugin updates, give teams folders with limited permissions, and offer versioned shared libraries."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "jnkq_branch",
+      "subject": "JENKINS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Couldn’t find any revision to build",
+      "scenario": "A new Jenkins job fails at checkout. The repository’s main branch is called main.",
+      "code": "git fetch ... refs/heads/master\nERROR: Couldn't find any revision to build",
+      "options": [
+        "The job looks for master; set the branch specifier to */main",
+        "Gradle is out of date",
+        "The agent has no memory left",
+        "The Jenkinsfile needs a license"
+      ],
+      "correct": 0,
+      "why": "Many jobs default to */master. Set the branch specifier to match the repository.",
+      "checks": "Reading the first error. This happened in this very project."
+    },
+    {
+      "id": "jnkq_quotes",
+      "subject": "JENKINS",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "A secret might leak here",
+      "scenario": "Jenkins warns about this step. What is the safest fix?",
+      "code": "withCredentials([string(credentialsId: 't', variable: 'TOKEN')]) {\n  sh \"curl -H 'X-Token: ${TOKEN}' https://api.example.com\"\n}",
+      "options": [
+        "Use single quotes so the shell reads TOKEN itself",
+        "Print TOKEN first to check it",
+        "Store TOKEN in the Jenkinsfile",
+        "Use echo off"
+      ],
+      "correct": 0,
+      "why": "With double quotes, Groovy puts the secret into the command text, where it can be seen or misused. Single quotes leave it to the shell.",
+      "checks": "Practical secret handling."
+    },
+    {
+      "id": "jnkq_controller",
+      "subject": "JENKINS",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Why not build on the controller?",
+      "scenario": "A colleague wants to run all builds on the Jenkins controller to save money.",
+      "options": [
+        "Builds could read its secrets or overload it, so use agents",
+        "Controllers cannot run commands at all",
+        "Git only works on agents",
+        "Artifacts can only be stored on agents"
+      ],
+      "correct": 0,
+      "why": "Build code runs with the access of the machine it runs on. Keep it away from the server that holds every credential.",
+      "checks": "Security thinking, not only setup."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Jenkins tutorials",
+      "url": "https://www.jenkins.io/doc/tutorials/",
+      "note": "Official guided tutorials."
+    },
+    {
+      "title": "Pipeline handbook",
+      "url": "https://www.jenkins.io/doc/book/pipeline/",
+      "note": "How pipelines work, in depth."
+    },
+    {
+      "title": "Pipeline syntax",
+      "url": "https://www.jenkins.io/doc/book/pipeline/syntax/",
+      "note": "Every directive with examples."
+    }
+  ]
+}

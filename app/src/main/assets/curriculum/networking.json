@@ -1,0 +1,298 @@
+{
+  "id": "networking",
+  "order": 6,
+  "title": "Networking",
+  "tagline": "How systems talk to each other",
+  "subjects": [
+    "NETWORKING"
+  ],
+  "lessons": [
+    {
+      "id": "basics",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "IP addresses, subnets and ports",
+      "sections": [
+        {
+          "heading": "Addresses and ports",
+          "body": "An IP address finds a machine. A port finds a program on it: 22 for SSH, 53 for DNS, 80 for HTTP, 443 for HTTPS. A connection needs both."
+        },
+        {
+          "heading": "Reading CIDR",
+          "body": "The number after the slash is how many bits are fixed. An IPv4 address has 32 bits, so /24 leaves 8 bits, or 256 addresses. Each step up halves the size: /25 is 128 and /26 is 64.",
+          "code": "10.0.0.0/16  = 65,536 addresses\n10.0.1.0/24  = 256\n10.0.1.0/26  = 64"
+        },
+        {
+          "heading": "Private ranges",
+          "body": "10.0.0.0/8, 172.16.0.0/12 and 192.168.0.0/16 are private and are not routed on the internet. NAT lets many private machines share a public address for outgoing traffic."
+        }
+      ],
+      "takeaways": [
+        "IP finds the machine; port finds the program",
+        "/24 = 256, and each step halves it",
+        "Overlapping ranges cannot be joined easily"
+      ]
+    },
+    {
+      "id": "dns",
+      "level": "INTERMEDIATE",
+      "module": "Core services",
+      "minutes": 9,
+      "title": "DNS, TCP and TLS",
+      "sections": [
+        {
+          "heading": "DNS turns names into addresses",
+          "body": "Your computer asks a resolver, which finds the answer and caches it for a time called the TTL. A and AAAA records point to addresses. A CNAME points to another name. Lower the TTL before a planned change.",
+          "code": "dig example.com A +short\nnslookup example.com"
+        },
+        {
+          "heading": "TCP opens a conversation",
+          "body": "The client sends SYN, the server answers SYN-ACK, and the client sends ACK. \"Connection refused\" means something answered no, usually because nothing is listening. A timeout often means packets are being dropped, perhaps by a firewall."
+        },
+        {
+          "heading": "TLS adds trust",
+          "body": "The server proves its name with a certificate, and both sides agree on keys. Common failures are an expired certificate, the wrong name, or a missing intermediate certificate.",
+          "code": "openssl s_client -connect example.com:443 -servername example.com"
+        }
+      ],
+      "takeaways": [
+        "Refused means nothing is listening; timeout suggests dropped traffic",
+        "TTL controls how long old answers last",
+        "Most TLS problems are expiry, name or chain"
+      ]
+    },
+    {
+      "id": "design",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Load balancing and troubleshooting",
+      "sections": [
+        {
+          "heading": "Layer 4 or layer 7",
+          "body": "A layer 4 load balancer forwards connections by address and port, so it is fast and simple. A layer 7 one understands HTTP. It can route by path, end TLS and add a web firewall."
+        },
+        {
+          "heading": "Health checks decide",
+          "body": "A load balancer only sends traffic to healthy targets. If every target looks unhealthy, check the probe first: its path, port, expected status and firewall rule."
+        },
+        {
+          "heading": "Troubleshoot in order",
+          "body": "Go step by step: does the name resolve, is there a route, is the port open, does TLS work, and does the app answer? Each test rules out one layer.",
+          "code": "dig app.example.com +short\nnc -vz app.example.com 443\ncurl -v https://app.example.com/health"
+        },
+        {
+          "heading": "502, 503 and 504",
+          "body": "502 means that the proxy got a bad answer from the app. 503 means that no service is available. 504 means that the app was too slow to answer."
+        }
+      ],
+      "takeaways": [
+        "L4 sees ports; L7 sees HTTP",
+        "Check the health probe first",
+        "Test one layer at a time",
+        "502 bad answer, 503 unavailable, 504 too slow"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "trace-lab",
+      "level": "BASIC",
+      "minutes": 15,
+      "title": "Follow one web request",
+      "goal": "See DNS, TCP, TLS and HTTP happen one by one.",
+      "needs": "Git Bash on your laptop.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Ask DNS for the address.",
+          "command": "nslookup example.com",
+          "expect": "One or more IP addresses."
+        },
+        {
+          "text": "Make the request and watch each step.",
+          "command": "curl -v https://example.com -o /dev/null",
+          "expect": "Look for: Connected to, the TLS lines, then a line starting with < HTTP."
+        },
+        {
+          "text": "Measure the time of each step.",
+          "command": "curl -s -o /dev/null -w \"dns %{time_namelookup}\\nconnect %{time_connect}\\ntls %{time_appconnect}\\ntotal %{time_total}\\n\" https://example.com",
+          "expect": "Four times in seconds, each including the steps before it."
+        },
+        {
+          "text": "Compare two kinds of failure.",
+          "command": "curl -m 5 http://localhost:9\ncurl -m 5 http://10.255.255.1",
+          "expect": "The first fails with code 7, could not connect. The second usually fails with code 28, timed out."
+        }
+      ],
+      "challenge": "A user says \"the site is down\". Which of these four steps would you test first?"
+    },
+    {
+      "id": "subnet-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 15,
+      "title": "Plan subnets by hand",
+      "goal": "Split a network without a calculator, then check with Python.",
+      "needs": "Python on your laptop.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "On paper: split 10.50.0.0/24 into four equal subnets. Write each range before you continue."
+        },
+        {
+          "text": "Check your answer.",
+          "command": "python -c \"import ipaddress as i; [print(s, s.num_addresses) for s in i.ip_network('10.50.0.0/24').subnets(new_prefix=26)]\"",
+          "expect": "10.50.0.0/26, .64/26, .128/26 and .192/26, each with 64 addresses."
+        },
+        {
+          "text": "On paper: does 10.50.0.100 belong to the same /26 as 10.50.0.130? Then check.",
+          "command": "python -c \"import ipaddress as i; n=i.ip_network('10.50.0.64/26'); print(i.ip_address('10.50.0.100') in n, i.ip_address('10.50.0.130') in n)\"",
+          "expect": "True False"
+        }
+      ],
+      "challenge": "In Azure, how many addresses in each /26 could your resources use?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "dig",
+      "task": "Look up only the address of example.com using dig.",
+      "answers": [
+        "dig example.com +short",
+        "dig +short example.com",
+        "dig example.com a +short",
+        "dig +short example.com a",
+        "dig example.com A +short",
+        "dig +short example.com A"
+      ],
+      "hint": "dig, the name and a short option.",
+      "why": "+short removes everything except the answer."
+    },
+    {
+      "id": "nc",
+      "task": "Test whether port 443 is open on example.com using nc.",
+      "answers": [
+        "nc -vz example.com 443",
+        "nc -zv example.com 443",
+        "nc -v -z example.com 443",
+        "nc -z -v example.com 443"
+      ],
+      "hint": "Two options: verbose, and scan without sending data.",
+      "why": "It tests the network path without needing the app to answer."
+    },
+    {
+      "id": "head",
+      "task": "Fetch only the response headers of https://example.com.",
+      "answers": [
+        "curl -I https://example.com",
+        "curl --head https://example.com"
+      ],
+      "hint": "curl with a capital letter.",
+      "why": "It is quick for checking status codes and redirects."
+    },
+    {
+      "id": "size",
+      "task": "How many addresses are in a /26? Type the number.",
+      "answers": [
+        "64"
+      ],
+      "hint": "32 minus 26 leaves 6 bits.",
+      "why": "2 to the power of 6 is 64."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What happens when you type a URL in a browser?",
+      "answer": "The name is resolved with DNS, a TCP connection opens to the address on port 443, TLS checks the certificate and agrees on keys, and the browser sends an HTTP request. The server answers and the browser draws the page. Mention caches, proxies and load balancers for extra depth. HTTP/3 uses QUIC over UDP instead of TCP."
+    },
+    {
+      "id": "i2",
+      "level": "INTERMEDIATE",
+      "question": "Connection refused or timeout: what does each tell you?",
+      "answer": "Refused means that the machine was reached, and nothing accepted the connection on that port. A timeout means that no answer came back, so I would check firewalls, routes and the address."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between an A record and a CNAME?",
+      "answer": "An A record maps a name to an IPv4 address. A CNAME maps a name to another name, which is then resolved. A CNAME cannot normally sit at the root of a domain beside its other records, so providers offer alias records."
+    },
+    {
+      "id": "i4",
+      "level": "ADVANCED",
+      "question": "Users get random 502 errors behind a load balancer. How do you investigate?",
+      "answer": "Check whether the errors come from one backend or all. Compare the load balancer logs with app logs at the same time. Look for crashes, restarts, and idle timeouts where the app closes connections before the load balancer does. Then check probes and recent releases."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "netq_refused",
+      "subject": "NETWORKING",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "LINUX_AND_NET",
+      "title": "Refused, not timed out",
+      "scenario": "curl to a server returns \"connection refused\" at once. What is most likely?",
+      "options": [
+        "Nothing is listening on that port",
+        "DNS returned no address",
+        "The certificate has expired",
+        "The TTL is too long"
+      ],
+      "correct": 0,
+      "why": "A quick refusal means that the server was reached. Check that the app is running, and listening on the right address and port.",
+      "checks": "Reading errors precisely."
+    },
+    {
+      "id": "netq_ttl",
+      "subject": "NETWORKING",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "LINUX_AND_NET",
+      "title": "Half the users see the old site",
+      "scenario": "You changed a DNS record. An hour later, some users still reach the old server.",
+      "options": [
+        "Resolvers cached the old answer until its TTL ends",
+        "DNS changes need a reboot",
+        "The users must clear their disks",
+        "Port 53 is closed for everyone"
+      ],
+      "correct": 0,
+      "why": "Lower the TTL well before a change, wait for the old value to expire, then switch.",
+      "checks": "Planning DNS changes."
+    },
+    {
+      "id": "netq_overlap",
+      "subject": "NETWORKING",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "LINUX_AND_NET",
+      "title": "Two networks that cannot join",
+      "scenario": "Your company buys another one. Both use 10.0.0.0/16, and you must connect them.",
+      "options": [
+        "Overlapping addresses make routing ambiguous, so renumber or use NAT",
+        "Nothing special, just connect them",
+        "Change the TTL to zero",
+        "Use a CNAME between the networks"
+      ],
+      "correct": 0,
+      "why": "A router cannot tell which 10.0.1.5 you mean. Plan address ranges centrally to avoid this.",
+      "checks": "Thinking ahead about address planning."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Cloudflare Learning Center",
+      "url": "https://www.cloudflare.com/learning/",
+      "note": "Clear articles on DNS, TLS and HTTP."
+    },
+    {
+      "title": "Azure networking overview",
+      "url": "https://learn.microsoft.com/en-us/azure/networking/fundamentals/networking-overview",
+      "note": "How these ideas map to Azure services."
+    }
+  ]
+}
