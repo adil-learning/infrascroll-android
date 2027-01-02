@@ -16,7 +16,9 @@ enum class SubjectTrack(
     AZURE("Azure Administrator", "AZ", true),
     GIT("Git", "GIT", true),
     SDLC("SDLC & DevOps", "SDLC", true),
-    BASH("Bash Scripting", "SH", true)
+    BASH("Bash Scripting", "SH", true),
+    DOCKER("Docker", "DKR", true),
+    KUBERNETES("Kubernetes", "K8S", true)
 }
 
 enum class CardType(val label: String) {
@@ -38,7 +40,8 @@ enum class InterviewPillar(val title: String) {
     HCP_GOVERNANCE("HCP Workspaces & Policy"),
     AZURE_ARCHITECTURE("Azure IaC & Identity"),
     CICD_AUTOMATION("Pipelines & OIDC"),
-    LINUX_AND_NET("Linux & Network Plumbing")
+    LINUX_AND_NET("Linux & Network Plumbing"),
+    CONTAINERS("Docker & Kubernetes")
 }
 
 data class LearningCard(

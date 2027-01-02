@@ -20,6 +20,7 @@ data class Topic(
     val lessons: List<Lesson>,
     val labs: List<Lab>,
     val drills: List<Drill>,
+    val scenarios: List<Scenario>,
     val interview: List<InterviewQuestion>,
     val resources: List<Resource>,
     val quiz: List<LearningCard>
@@ -28,7 +29,8 @@ data class Topic(
     fun progressId(itemId: String): String = "$id/$itemId"
 
     val progressIds: List<String>
-        get() = (lessons.map { it.id } + labs.map { it.id } + drills.map { it.id }).map(::progressId)
+        get() = (lessons.map { it.id } + labs.map { it.id } + drills.map { it.id } +
+            scenarios.map { it.id }).map(::progressId)
 }
 
 data class Lesson(
@@ -64,6 +66,20 @@ data class Drill(
     val answers: List<String>,
     val hint: String,
     val why: String
+)
+
+/** A production incident, opened step by step so the learner can think before each finding. */
+data class Scenario(
+    val id: String,
+    val level: Level,
+    val title: String,
+    val situation: String,
+    /** For each step, [LabStep.expect] is what the investigation found. */
+    val steps: List<LabStep>,
+    val rootCause: String,
+    val fix: String,
+    val prevention: String,
+    val interviewAnswer: String
 )
 
 data class InterviewQuestion(

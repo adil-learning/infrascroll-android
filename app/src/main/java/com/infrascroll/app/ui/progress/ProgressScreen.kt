@@ -57,7 +57,7 @@ fun ProgressScreen(state: InfraUiState) {
         Text("Last $HEATMAP_WEEKS weeks", style = MaterialTheme.typography.titleMedium)
         Heatmap(state.activity)
 
-        Text("Lessons, labs and commands finished", style = MaterialTheme.typography.titleMedium)
+        Text("Finished in each topic", style = MaterialTheme.typography.titleMedium)
         state.topics.forEach { topic ->
             val done = LearningRules.completion(topic, state.completed)
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

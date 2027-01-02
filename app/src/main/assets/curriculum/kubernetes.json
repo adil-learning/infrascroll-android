@@ -1,0 +1,983 @@
+{
+  "id": "kubernetes",
+  "order": 4,
+  "title": "Kubernetes",
+  "tagline": "Run and repair containers at scale",
+  "subjects": [
+    "KUBERNETES"
+  ],
+  "lessons": [
+    {
+      "id": "arch",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 11,
+      "title": "How a cluster works",
+      "sections": [
+        {
+          "heading": "You describe, it repairs",
+          "body": "You tell Kubernetes what you want, for example three copies of this app. Controllers compare that with reality all the time and fix the difference. This is called a reconcile loop, and it explains almost everything else."
+        },
+        {
+          "heading": "The control plane",
+          "body": "The API server is the only door: every request goes through it. etcd stores the state of the cluster. The scheduler chooses a node for each new pod. The controller manager runs the loops that keep things as described. In AKS, EKS and GKE the cloud provider runs this part for you."
+        },
+        {
+          "heading": "The nodes",
+          "body": "Each node has a kubelet, which starts the containers it is told to run and reports their health. A container runtime such as containerd runs them. kube-proxy, or a network plugin that replaces it, sends Service traffic to the right pods."
+        },
+        {
+          "heading": "What happens after kubectl apply",
+          "body": "kubectl sends the YAML to the API server, which checks who you are, whether you may do it, and whether policies allow it, then saves it in etcd. The Deployment controller creates a ReplicaSet, which creates pods. The scheduler picks nodes. The kubelet pulls the image and starts the containers. Interviewers love this question.",
+          "code": "kubectl get nodes -o wide\nkubectl get pods -A\nkubectl api-resources | head"
+        }
+      ],
+      "takeaways": [
+        "Everything is a loop from actual to desired state",
+        "Only the API server talks to etcd",
+        "The scheduler decides; the kubelet does",
+        "Learn the kubectl apply story by heart"
+      ]
+    },
+    {
+      "id": "pods",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 10,
+      "title": "Pods, Deployments and Services",
+      "sections": [
+        {
+          "heading": "The pod is the unit",
+          "body": "A pod is one or more containers that share an address and can share files. Most pods have one app container. Pods are temporary: when one dies it is replaced by a new pod with a new address, not repaired."
+        },
+        {
+          "heading": "Deployments manage pods",
+          "body": "You rarely create a pod yourself. A Deployment keeps the number of copies you ask for, and replaces them gradually when the version changes.",
+          "code": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: web\nspec:\n  replicas: 3\n  selector:\n    matchLabels: {app: web}\n  template:\n    metadata:\n      labels: {app: web}\n    spec:\n      containers:\n        - name: web\n          image: nginx:1.29-alpine\n          ports:\n            - containerPort: 80"
+        },
+        {
+          "heading": "A Service gives a stable address",
+          "body": "A Service has a fixed name and address, and sends traffic to all ready pods whose labels match its selector. ClusterIP is only reachable inside the cluster. NodePort opens a port on every node. LoadBalancer asks the cloud for a public or private load balancer.",
+          "code": "apiVersion: v1\nkind: Service\nmetadata:\n  name: web\nspec:\n  selector: {app: web}\n  ports:\n    - port: 80\n      targetPort: 80"
+        },
+        {
+          "heading": "Labels are the glue",
+          "body": "The Deployment and the Service both find pods by label. One typing mistake in a label means a Service with no pods behind it, and no error message."
+        }
+      ],
+      "takeaways": [
+        "Pods are replaced, not repaired",
+        "Deployment → ReplicaSet → pods",
+        "A Service finds pods by label",
+        "Check endpoints when a Service does not answer"
+      ]
+    },
+    {
+      "id": "config",
+      "level": "INTERMEDIATE",
+      "module": "Running apps",
+      "minutes": 10,
+      "title": "ConfigMaps, Secrets and probes",
+      "sections": [
+        {
+          "heading": "Settings live outside the image",
+          "body": "A ConfigMap holds normal settings and a Secret holds sensitive ones. Both can become environment variables or files. Environment variables are read only at start, so a change needs a restart. Mounted files update after a while, unless they are mounted with subPath.",
+          "code": "kubectl create configmap app-config \\\n  --from-literal=LOG_LEVEL=info\nkubectl rollout restart deployment/web"
+        },
+        {
+          "heading": "A Secret is not encrypted by itself",
+          "body": "The values are only base64, which anyone can decode. Protect them with RBAC, turn on encryption at rest for etcd, and keep the real source in a vault, using the External Secrets Operator or the Secrets Store CSI driver. Never commit Secret YAML to Git."
+        },
+        {
+          "heading": "Three probes, three jobs",
+          "body": "Readiness: may this pod receive traffic? If it fails, the pod is taken out of the Service but not restarted. Liveness: is it stuck? If it fails, the container is restarted. Startup: has it finished starting? The other two wait until it passes.",
+          "code": "startupProbe:\n  httpGet: {path: /healthz, port: 8080}\n  failureThreshold: 30\n  periodSeconds: 2\nreadinessProbe:\n  httpGet: {path: /ready, port: 8080}\n  periodSeconds: 5\nlivenessProbe:\n  httpGet: {path: /healthz, port: 8080}\n  periodSeconds: 10"
+        },
+        {
+          "heading": "The classic mistake",
+          "body": "Do not check the database in a liveness probe. If the database is slow, every pod restarts at the same time and a small problem becomes an outage. A dependency check belongs, at most, in readiness."
+        }
+      ],
+      "takeaways": [
+        "Secrets are base64, not encrypted",
+        "Readiness controls traffic; liveness restarts",
+        "Never put a database check in liveness",
+        "Environment variables need a pod restart to change"
+      ]
+    },
+    {
+      "id": "rollout",
+      "level": "INTERMEDIATE",
+      "module": "Running apps",
+      "minutes": 10,
+      "title": "Releases without downtime",
+      "sections": [
+        {
+          "heading": "Rolling update",
+          "body": "maxSurge is how many extra pods may be created, and maxUnavailable is how many may be missing. For a careful release use maxUnavailable 0 and maxSurge 1: a new pod must be ready before an old one goes.",
+          "code": "strategy:\n  type: RollingUpdate\n  rollingUpdate:\n    maxSurge: 1\n    maxUnavailable: 0"
+        },
+        {
+          "heading": "Watch it and undo it",
+          "body": "A Deployment keeps old ReplicaSets, so going back is fast. Rolling back the app does not roll back a database change.",
+          "code": "kubectl rollout status deployment/web --timeout=120s\nkubectl rollout history deployment/web\nkubectl rollout undo deployment/web"
+        },
+        {
+          "heading": "Shutting down cleanly",
+          "body": "When a pod is deleted, two things happen at the same time: it gets SIGTERM, and it is removed from the Service. Some traffic can still arrive for a moment. So handle SIGTERM, and add a short preStop sleep so the network has time to catch up. After terminationGracePeriodSeconds, 30 by default, it is killed.",
+          "code": "lifecycle:\n  preStop:\n    exec:\n      command: [\"sleep\", \"10\"]"
+        },
+        {
+          "heading": "Canary and blue-green",
+          "body": "For blue-green, run both versions and change the Service selector. For canary, send a small share of traffic to the new version and watch errors. Argo Rollouts and Flagger automate this and go back by themselves when metrics get worse."
+        }
+      ],
+      "takeaways": [
+        "A readiness probe is what makes a rolling update safe",
+        "maxUnavailable 0 never reduces capacity",
+        "Add preStop and handle SIGTERM",
+        "kubectl rollout undo is your first aid"
+      ]
+    },
+    {
+      "id": "resources",
+      "level": "INTERMEDIATE",
+      "module": "Running apps",
+      "minutes": 11,
+      "title": "Requests, limits and autoscaling",
+      "sections": [
+        {
+          "heading": "Requests and limits",
+          "body": "A request is reserved: the scheduler uses it to choose a node. A limit is the maximum. Over the memory limit, the container is killed (OOMKilled). Over the CPU limit, it is slowed down.",
+          "code": "resources:\n  requests:\n    cpu: 250m\n    memory: 256Mi\n  limits:\n    memory: 512Mi"
+        },
+        {
+          "heading": "Scheduling uses requests, not real use",
+          "body": "A node can be \"full\" because of requests while its CPU is almost idle. Then new pods stay Pending. Requests that are too high waste money, and requests that are too low cause crowded nodes."
+        },
+        {
+          "heading": "Who dies first",
+          "body": "If a node runs out of memory, pods using more than they requested go first. Pods with no requests are BestEffort and the most at risk. Pods whose requests equal their limits are Guaranteed and the safest."
+        },
+        {
+          "heading": "Three autoscalers",
+          "body": "The Horizontal Pod Autoscaler (HPA) adds pods based on a metric. The Vertical Pod Autoscaler recommends or sets better requests. The Cluster Autoscaler, or Karpenter, adds nodes when pods are Pending. CPU-based HPA needs metrics-server and a CPU request, because it works with a percentage of the request.",
+          "code": "kubectl autoscale deployment web \\\n  --min=3 --max=10 --cpu=70%\nkubectl top pods\nkubectl describe hpa web"
+        }
+      ],
+      "takeaways": [
+        "Memory over the limit kills; CPU over the limit slows",
+        "Pending often means requests do not fit",
+        "HPA on CPU does nothing without a CPU request",
+        "Set requests from real usage data"
+      ]
+    },
+    {
+      "id": "networking",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 12,
+      "title": "Ingress, Gateway API and network policy",
+      "sections": [
+        {
+          "heading": "Every pod gets an address",
+          "body": "A network plugin (CNI) such as Cilium, Calico or Azure CNI gives each pod an address, and all pods can reach each other by default. CoreDNS gives Services names: web.shop.svc.cluster.local, or just web inside the same namespace."
+        },
+        {
+          "heading": "Getting HTTP into the cluster",
+          "body": "An Ingress maps host names and paths to Services, but it does nothing until an Ingress controller is installed. Gateway API is the newer standard: the platform team owns the Gateway, and app teams own their HTTPRoutes.",
+          "code": "apiVersion: gateway.networking.k8s.io/v1\nkind: HTTPRoute\nmetadata:\n  name: shop\nspec:\n  parentRefs:\n    - name: public-gateway\n  hostnames: [\"shop.example.com\"]\n  rules:\n    - matches:\n        - path: {type: PathPrefix, value: /api}\n      backendRefs:\n        - name: api\n          port: 80"
+        },
+        {
+          "heading": "Know this change",
+          "body": "The popular community controller ingress-nginx was retired in March 2026 and no longer gets security fixes. Many companies still run it, so planning a move to Gateway API or a maintained controller is a real project, and a likely interview question. The Ingress API itself is still supported."
+        },
+        {
+          "heading": "Close the network",
+          "body": "By default any pod can talk to any other. Start with a policy that denies all incoming traffic in a namespace, then allow what is needed. The network plugin must support policies, otherwise they are silently ignored. If you block outgoing traffic, remember to allow DNS on port 53.",
+          "code": "apiVersion: networking.k8s.io/v1\nkind: NetworkPolicy\nmetadata:\n  name: default-deny\nspec:\n  podSelector: {}\n  policyTypes: [\"Ingress\"]"
+        },
+        {
+          "heading": "Debug from the inside out",
+          "body": "Test the pod, then the Service, then the Ingress or route, then external DNS and the load balancer. The first step that fails shows you where the problem is."
+        }
+      ],
+      "takeaways": [
+        "An Ingress without a controller does nothing",
+        "ingress-nginx is retired; know the alternatives",
+        "Network policies need a plugin that supports them",
+        "Debug from pod to Service to route"
+      ]
+    },
+    {
+      "id": "storage",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 10,
+      "title": "Storage and StatefulSets",
+      "sections": [
+        {
+          "heading": "Three objects",
+          "body": "A PersistentVolumeClaim (PVC) is a request for storage. A PersistentVolume is the real disk. A StorageClass describes how to create disks automatically. The pod uses the claim and does not need to know the disk.",
+          "code": "apiVersion: v1\nkind: PersistentVolumeClaim\nmetadata:\n  name: data\nspec:\n  accessModes: [\"ReadWriteOnce\"]\n  storageClassName: managed-csi\n  resources:\n    requests:\n      storage: 20Gi"
+        },
+        {
+          "heading": "Access modes",
+          "body": "ReadWriteOnce means one node can mount it, which is how cloud disks work. ReadWriteMany means many nodes can, which needs file storage such as Azure Files or NFS. ReadWriteOncePod allows exactly one pod."
+        },
+        {
+          "heading": "StatefulSets",
+          "body": "Databases need a stable name and their own disk. A StatefulSet gives db-0, db-1 and db-2, each with its own claim, started in order. Deleting a StatefulSet keeps the claims by default, so the data is safe but still billed."
+        },
+        {
+          "heading": "Zones and Pending pods",
+          "body": "A cloud disk often lives in one zone. If the only free node is in another zone, the pod cannot start. Use volumeBindingMode: WaitForFirstConsumer so that the disk is created where the pod is placed."
+        },
+        {
+          "heading": "Should the database be in the cluster?",
+          "body": "It can be, with a good operator and a team that tests its backups. A managed database is often cheaper than the people needed to run one. Saying this shows judgement."
+        }
+      ],
+      "takeaways": [
+        "PVC asks, StorageClass creates, PV is the disk",
+        "Cloud disks are normally ReadWriteOnce",
+        "StatefulSet means stable name plus own disk",
+        "Use WaitForFirstConsumer with zones"
+      ]
+    },
+    {
+      "id": "security",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 12,
+      "title": "RBAC, pod security and policies",
+      "sections": [
+        {
+          "heading": "Who may do what",
+          "body": "A Role lists permissions inside one namespace, and a ClusterRole works for the whole cluster. A RoleBinding gives them to a user, group or service account. Permissions only add up: there is no deny rule.",
+          "code": "kubectl create role pod-reader \\\n  --verb=get,list,watch --resource=pods -n shop\nkubectl create rolebinding ci-reads-pods \\\n  --role=pod-reader --serviceaccount=shop:ci -n shop\nkubectl auth can-i delete pods \\\n  --as=system:serviceaccount:shop:ci -n shop"
+        },
+        {
+          "heading": "Permissions that hide power",
+          "body": "Someone who can create pods in a namespace can use any Secret there, by mounting it. Someone who can read all Secrets may become admin. Give cluster-admin to almost nobody."
+        },
+        {
+          "heading": "Harden the pod",
+          "body": "Run as a normal user, block privilege growth, drop capabilities and make the file system read-only. Pod Security Admission can enforce this by namespace with the levels privileged, baseline and restricted.",
+          "code": "securityContext:\n  runAsNonRoot: true\n  allowPrivilegeEscalation: false\n  readOnlyRootFilesystem: true\n  capabilities:\n    drop: [\"ALL\"]\n  seccompProfile:\n    type: RuntimeDefault"
+        },
+        {
+          "heading": "Cloud access without keys",
+          "body": "Do not store cloud passwords in Secrets. On AKS, Microsoft Entra Workload ID lets a service account exchange its token for Azure access. EKS and GKE have similar features."
+        },
+        {
+          "heading": "Policies as code",
+          "body": "Kyverno, OPA Gatekeeper and the built-in ValidatingAdmissionPolicy can refuse pods that break rules, such as images from unknown registries or containers without limits."
+        }
+      ],
+      "takeaways": [
+        "RBAC has no deny rules",
+        "Creating pods can mean reading Secrets",
+        "Enforce the restricted pod security level where you can",
+        "Use workload identity instead of stored keys"
+      ]
+    },
+    {
+      "id": "helm",
+      "level": "ADVANCED",
+      "module": "Platform",
+      "minutes": 11,
+      "title": "Helm, Kustomize and GitOps",
+      "sections": [
+        {
+          "heading": "The problem",
+          "body": "You have ten YAML files and four environments. Copying them by hand leads to differences nobody notices."
+        },
+        {
+          "heading": "Helm packages apps",
+          "body": "A chart is a set of templates plus default values. Each environment gives its own values file. Helm remembers each release, so you can go back.",
+          "code": "helm upgrade --install api ./chart \\\n  --namespace shop --create-namespace \\\n  -f values-prod.yaml \\\n  --set image.tag=4f2c9ab \\\n  --atomic --timeout 5m\nhelm history api -n shop\nhelm rollback api 12 -n shop"
+        },
+        {
+          "heading": "Kustomize patches YAML",
+          "body": "Kustomize has no templates. It keeps a base and applies small changes for each environment. It is built into kubectl with -k. Many teams use Helm for other people's software and Kustomize for their own."
+        },
+        {
+          "heading": "GitOps turns it around",
+          "body": "With Argo CD or Flux, the pipeline does not push to the cluster. It changes a Git repository, and an agent inside the cluster pulls that state and applies it. You get history, review and rollback from Git, the pipeline needs no cluster password, and manual changes are noticed and can be undone."
+        },
+        {
+          "heading": "Preview first",
+          "body": "Look at the result before you apply it: helm template, helm diff (a plugin) or kubectl diff.",
+          "code": "kubectl diff -f k8s/\nkubectl apply -k overlays/prod"
+        }
+      ],
+      "takeaways": [
+        "Helm = templates and releases; Kustomize = patches",
+        "Use helm upgrade --install in pipelines",
+        "GitOps pulls from Git instead of pushing",
+        "Always preview production changes"
+      ]
+    },
+    {
+      "id": "operate",
+      "level": "ADVANCED",
+      "module": "Platform",
+      "minutes": 12,
+      "title": "Operate, observe and upgrade",
+      "sections": [
+        {
+          "heading": "A fixed routine for trouble",
+          "body": "Start wide and go deeper: get, describe, logs, events. describe shows the reason, and logs --previous shows the last words of a crashed container.",
+          "code": "kubectl get pods -n shop -o wide\nkubectl describe pod POD -n shop\nkubectl logs POD -n shop --previous\nkubectl get events -n shop \\\n  --sort-by=.lastTimestamp\nkubectl debug -it POD -n shop \\\n  --image=busybox:1.37 --target=api"
+        },
+        {
+          "heading": "What the status tells you",
+          "body": "Pending: no node fits, or a claim is not ready. ImagePullBackOff: wrong image name, tag or registry login. CrashLoopBackOff: it starts and dies, so read the previous log. OOMKilled: memory limit. CreateContainerConfigError: a ConfigMap or Secret is missing. Running but 0/1: readiness fails."
+        },
+        {
+          "heading": "Metrics",
+          "body": "Prometheus collects metrics and Grafana shows them. For each service watch rate, errors and duration. For nodes watch use, saturation and errors. Alert on what users feel, not on every busy CPU.",
+          "code": "sum(rate(http_requests_total{status=~\"5..\"}[5m]))\n/\nsum(rate(http_requests_total[5m]))"
+        },
+        {
+          "heading": "Upgrades",
+          "body": "Kubernetes has about three minor releases a year, and each is supported for around 14 months. Upgrade the control plane first, one minor version at a time, then the nodes. Before you start, look for removed APIs in your YAML and read the release notes."
+        },
+        {
+          "heading": "Protect apps during node work",
+          "body": "kubectl drain moves pods away before maintenance. A PodDisruptionBudget says how many must stay up. If it allows no disruption at all, the drain waits forever. Spread copies over nodes and zones with topologySpreadConstraints.",
+          "code": "kubectl drain NODE --ignore-daemonsets \\\n  --delete-emptydir-data\nkubectl uncordon NODE"
+        }
+      ],
+      "takeaways": [
+        "get → describe → logs --previous → events",
+        "Learn what each pod status means",
+        "Control plane first, then nodes, one minor version at a time",
+        "A strict PodDisruptionBudget can block a drain"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "deploy-lab",
+      "level": "BASIC",
+      "minutes": 25,
+      "title": "Deploy, scale, break and roll back",
+      "goal": "See Kubernetes repair itself, then recover from a bad release.",
+      "needs": "Docker Desktop with Kubernetes turned on (Settings, Kubernetes, Enable Kubernetes), and Git Bash.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Check that kubectl talks to your local cluster.",
+          "command": "kubectl config current-context\nkubectl get nodes",
+          "expect": "The context is docker-desktop, and the node is Ready. Stop here if the context is a real company cluster."
+        },
+        {
+          "text": "Create a deployment with three copies and a Service.",
+          "command": "kubectl create namespace lab\nkubectl create deployment web --image=nginx:1.28-alpine --replicas=3 -n lab\nkubectl expose deployment web --port=80 -n lab\nkubectl rollout status deployment/web -n lab",
+          "expect": "deployment \"web\" successfully rolled out"
+        },
+        {
+          "text": "Delete one pod and look again at once.",
+          "command": "kubectl delete pod -n lab $(kubectl get pod -n lab -l app=web -o name | head -1 | cut -d/ -f2)\nkubectl get pods -n lab",
+          "expect": "Three pods again. One is only a few seconds old."
+        },
+        {
+          "text": "Release a new version.",
+          "command": "kubectl set image deployment/web nginx=nginx:1.29-alpine -n lab\nkubectl rollout status deployment/web -n lab",
+          "expect": "successfully rolled out"
+        },
+        {
+          "text": "Release a version that does not exist.",
+          "command": "kubectl set image deployment/web nginx=nginx:9.9-nope -n lab\nsleep 15\nkubectl get pods -n lab",
+          "expect": "One new pod has ErrImagePull or ImagePullBackOff. The old pods are still Running, so users notice nothing."
+        },
+        {
+          "text": "Find the reason, then go back.",
+          "command": "kubectl get events -n lab --sort-by=.lastTimestamp | grep -i failed | tail -3\nkubectl rollout undo deployment/web -n lab\nkubectl rollout status deployment/web -n lab",
+          "expect": "The events say the image was not found. After the undo, the rollout succeeds."
+        },
+        {
+          "text": "Clean up.",
+          "command": "kubectl delete namespace lab"
+        }
+      ],
+      "challenge": "Why did the broken release not take the site down? Which setting decides how many old pods may be removed first?"
+    },
+    {
+      "id": "probe-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 25,
+      "title": "Configuration, probes and limits",
+      "goal": "Write a real manifest and see what readiness does.",
+      "needs": "Docker Desktop with Kubernetes turned on, and Git Bash.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Write the manifest.",
+          "command": "mkdir -p ~/k8s-lab && cd ~/k8s-lab\ncat > app.yaml <<'EOF'\napiVersion: v1\nkind: ConfigMap\nmetadata: {name: page}\ndata:\n  index.html: \"hello from a ConfigMap\"\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata: {name: api}\nspec:\n  replicas: 2\n  selector: {matchLabels: {app: api}}\n  template:\n    metadata: {labels: {app: api}}\n    spec:\n      containers:\n        - name: api\n          image: nginx:1.29-alpine\n          resources:\n            requests: {cpu: 50m, memory: 32Mi}\n            limits: {memory: 64Mi}\n          readinessProbe:\n            httpGet: {path: /, port: 80}\n            periodSeconds: 2\n            failureThreshold: 1\n          volumeMounts:\n            - {name: page, mountPath: /usr/share/nginx/html}\n      volumes:\n        - name: page\n          configMap: {name: page}\n---\napiVersion: v1\nkind: Service\nmetadata: {name: api}\nspec:\n  selector: {app: api}\n  ports: [{port: 80}]\nEOF"
+        },
+        {
+          "text": "Create it and call the Service from inside the cluster.",
+          "command": "kubectl create namespace lab2\nkubectl apply -n lab2 -f app.yaml\nkubectl rollout status deployment/api -n lab2\nkubectl run test -n lab2 --rm -i --restart=Never --image=busybox:1.37 -- wget -qO- http://api",
+          "expect": "hello from a ConfigMap"
+        },
+        {
+          "text": "See which pods are behind the Service.",
+          "command": "kubectl get endpointslices -n lab2 -l kubernetes.io/service-name=api",
+          "expect": "Two addresses, one for each pod."
+        },
+        {
+          "text": "Make one pod fail its readiness check, by stopping the page from being served.",
+          "command": "POD=$(kubectl get pod -n lab2 -l app=api -o name | head -1)\nkubectl exec -n lab2 $POD -- sh -c 'sed -i \"s/listen  *80;/listen 81;/\" /etc/nginx/conf.d/default.conf && nginx -s reload'\nsleep 8\nkubectl get pods -n lab2",
+          "expect": "One pod is 0/1 but still Running, with 0 restarts. Readiness removes traffic; it does not restart."
+        },
+        {
+          "text": "Delete that pod and watch it heal.",
+          "command": "kubectl delete -n lab2 $POD\nkubectl rollout status deployment/api -n lab2",
+          "expect": "A fresh pod is ready."
+        },
+        {
+          "text": "Clean up.",
+          "command": "kubectl delete namespace lab2"
+        }
+      ],
+      "challenge": "What would be different if the same check were a liveness probe? When would that help, and when would it make things worse?"
+    },
+    {
+      "id": "debug-lab",
+      "level": "ADVANCED",
+      "minutes": 35,
+      "title": "Repair three broken apps",
+      "goal": "Practise the faults that interviewers and real clusters give you.",
+      "needs": "Docker Desktop with Kubernetes turned on, and Git Bash.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Create three broken apps.",
+          "command": "mkdir -p ~/k8s-debug && cd ~/k8s-debug\ncat > broken.yaml <<'EOF'\napiVersion: apps/v1\nkind: Deployment\nmetadata: {name: crash}\nspec:\n  selector: {matchLabels: {app: crash}}\n  template:\n    metadata: {labels: {app: crash}}\n    spec:\n      containers:\n        - name: app\n          image: busybox:1.37\n          command: [\"sh\", \"-c\", \"test -n \\\"$DB_HOST\\\" || { echo 'DB_HOST is missing'; exit 1; }; sleep 3600\"]\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata: {name: big}\nspec:\n  selector: {matchLabels: {app: big}}\n  template:\n    metadata: {labels: {app: big}}\n    spec:\n      containers:\n        - name: app\n          image: nginx:1.29-alpine\n          resources: {requests: {cpu: \"500\"}}\n---\napiVersion: apps/v1\nkind: Deployment\nmetadata: {name: shop}\nspec:\n  selector: {matchLabels: {app: shop}}\n  template:\n    metadata: {labels: {app: shop}}\n    spec:\n      containers:\n        - {name: app, image: \"nginx:1.29-alpine\"}\n---\napiVersion: v1\nkind: Service\nmetadata: {name: shop}\nspec:\n  selector: {app: shopp}\n  ports: [{port: 80}]\nEOF\nkubectl create namespace lab3\nkubectl apply -n lab3 -f broken.yaml\nsleep 20\nkubectl get pods -n lab3",
+          "expect": "crash is in Error or CrashLoopBackOff, big is Pending, and shop is Running."
+        },
+        {
+          "text": "Fault 1: read what the crashed container said, then fix it.",
+          "command": "kubectl logs -n lab3 deployment/crash\nkubectl set env -n lab3 deployment/crash DB_HOST=db",
+          "expect": "DB_HOST is missing"
+        },
+        {
+          "text": "Fault 2: ask the scheduler why the pod is Pending, then fix the request.",
+          "command": "kubectl describe pod -n lab3 -l app=big | tail -4\nkubectl set resources -n lab3 deployment/big --requests=cpu=50m",
+          "expect": "The event says Insufficient cpu."
+        },
+        {
+          "text": "Fault 3: the pod runs, but the Service does not answer. Look behind the Service.",
+          "command": "kubectl get endpointslices -n lab3 -l kubernetes.io/service-name=shop\nkubectl get pods -n lab3 --show-labels | grep shop\nkubectl get service shop -n lab3 -o jsonpath=\"{.spec.selector}\"",
+          "expect": "No endpoints. The Service looks for shopp, but the pod has the label shop."
+        },
+        {
+          "text": "Fix the selector and test.",
+          "command": "kubectl patch service shop -n lab3 -p '{\"spec\":{\"selector\":{\"app\":\"shop\"}}}'\nkubectl run test -n lab3 --rm -i --restart=Never --image=busybox:1.37 -- wget -qO- http://shop | grep title",
+          "expect": "Welcome to nginx!"
+        },
+        {
+          "text": "Check that everything is healthy.",
+          "command": "kubectl wait --for=condition=Available deployment --all -n lab3 --timeout=90s",
+          "expect": "All three deployments report condition met."
+        },
+        {
+          "text": "Clean up.",
+          "command": "kubectl delete namespace lab3"
+        }
+      ],
+      "challenge": "Write your own checklist of five commands that you would run for any broken app, in order. Learn it before your next interview."
+    }
+  ],
+  "drills": [
+    {
+      "id": "allpods",
+      "task": "List the pods in every namespace.",
+      "answers": [
+        "kubectl get pods -A",
+        "kubectl get pods --all-namespaces",
+        "kubectl get pod -A",
+        "kubectl get po -A"
+      ],
+      "hint": "One capital letter means all namespaces.",
+      "why": "Usually the first command in a cluster you do not know."
+    },
+    {
+      "id": "prev",
+      "task": "Show the log of the crashed run before this one, for pod api-0.",
+      "answers": [
+        "kubectl logs api-0 --previous",
+        "kubectl logs api-0 -p",
+        "kubectl logs --previous api-0",
+        "kubectl logs -p api-0"
+      ],
+      "hint": "The current log may be empty because the container has just restarted.",
+      "why": "In a crash loop, this is where the real error is."
+    },
+    {
+      "id": "describe",
+      "task": "Show the details and events of pod api-0.",
+      "answers": [
+        "kubectl describe pod api-0",
+        "kubectl describe pods api-0",
+        "kubectl describe pod/api-0",
+        "kubectl describe po api-0"
+      ],
+      "hint": "Events are at the bottom of its output.",
+      "why": "It tells you why a pod is Pending or cannot pull its image."
+    },
+    {
+      "id": "undo",
+      "task": "Go back to the previous version of deployment web.",
+      "answers": [
+        "kubectl rollout undo deployment/web",
+        "kubectl rollout undo deployment web",
+        "kubectl rollout undo deploy/web",
+        "kubectl rollout undo deploy web"
+      ],
+      "hint": "It belongs to kubectl rollout.",
+      "why": "First restore service, then investigate."
+    },
+    {
+      "id": "scale",
+      "task": "Run 5 copies of deployment web.",
+      "answers": [
+        "kubectl scale deployment web --replicas=5",
+        "kubectl scale deployment/web --replicas=5",
+        "kubectl scale deploy web --replicas=5",
+        "kubectl scale deploy/web --replicas=5",
+        "kubectl scale --replicas=5 deployment/web",
+        "kubectl scale --replicas=5 deployment web"
+      ],
+      "hint": "scale, plus one option.",
+      "why": "With GitOps, change the number in Git, or it will be undone."
+    },
+    {
+      "id": "forward",
+      "task": "Make port 8080 on your laptop reach port 80 of Service web.",
+      "answers": [
+        "kubectl port-forward service/web 8080:80",
+        "kubectl port-forward svc/web 8080:80"
+      ],
+      "hint": "port-forward, with LOCAL:REMOTE.",
+      "why": "Test a Service without an Ingress or public address."
+    },
+    {
+      "id": "cani",
+      "task": "Check whether you may delete pods.",
+      "answers": [
+        "kubectl auth can-i delete pods",
+        "kubectl auth can-i delete pod"
+      ],
+      "hint": "It reads like a question: can I?",
+      "why": "Add --as to test another user or service account."
+    },
+    {
+      "id": "restart",
+      "task": "Restart all pods of deployment web without downtime.",
+      "answers": [
+        "kubectl rollout restart deployment/web",
+        "kubectl rollout restart deployment web",
+        "kubectl rollout restart deploy/web",
+        "kubectl rollout restart deploy web"
+      ],
+      "hint": "Another kubectl rollout command.",
+      "why": "Use it to load changed environment variables."
+    },
+    {
+      "id": "top",
+      "task": "Show the CPU and memory use of pods.",
+      "answers": [
+        "kubectl top pods",
+        "kubectl top pod"
+      ],
+      "hint": "Like the Linux command top.",
+      "why": "It needs metrics-server in the cluster."
+    },
+    {
+      "id": "drain",
+      "task": "Move pods away from node-1 before maintenance, ignoring DaemonSet pods.",
+      "answers": [
+        "kubectl drain node-1 --ignore-daemonsets",
+        "kubectl drain --ignore-daemonsets node-1"
+      ],
+      "hint": "The word for emptying a sink.",
+      "why": "Use kubectl uncordon when the node is ready again."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What happens when you run kubectl apply for a Deployment?",
+      "answer": "kubectl sends the object to the API server. It checks identity, permissions and admission policies, then stores it in etcd. The Deployment controller creates a ReplicaSet, and that creates pods. The scheduler assigns each pod to a node that fits. The kubelet there asks the runtime to pull the image and start the containers, and the network plugin gives the pod an address. Once it is ready, it is added to the Service endpoints."
+    },
+    {
+      "id": "i2",
+      "level": "BASIC",
+      "question": "Deployment, StatefulSet or DaemonSet?",
+      "answer": "A Deployment is for apps without state, where any copy can replace another. A StatefulSet gives each pod a stable name, its own disk and ordered starts, for databases and queues. A DaemonSet runs one pod on every node, for log collectors, monitoring agents and network plugins."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between liveness and readiness probes?",
+      "answer": "Readiness decides whether a pod gets traffic: when it fails, the pod leaves the Service but keeps running. Liveness decides whether to restart the container. I keep liveness simple and local, because a liveness probe that checks the database can restart every pod at once when the database is slow. For slow starts I add a startup probe."
+    },
+    {
+      "id": "i4",
+      "level": "INTERMEDIATE",
+      "question": "A pod is in CrashLoopBackOff. What do you do?",
+      "answer": "It means the container starts and ends again and again, with longer and longer waits. I run describe to see the exit code and last state, then logs --previous to read the error. Common causes are missing settings, a dependency that is down, OOMKilled with code 137, a wrong command with code 127, or a liveness probe that is too strict. If a release caused it, I roll back first and investigate afterwards."
+    },
+    {
+      "id": "i5",
+      "level": "INTERMEDIATE",
+      "question": "A pod stays Pending. Why?",
+      "answer": "The scheduler has not found a node. kubectl describe shows the reason: not enough CPU or memory for its requests, taints without a toleration, node selectors or affinity that match nothing, a volume claim that is not bound, or a volume in another zone. I also check quotas and whether the cluster autoscaler has reached its maximum."
+    },
+    {
+      "id": "i6",
+      "level": "INTERMEDIATE",
+      "question": "A Service does not answer, but the pods are running. How do you debug it?",
+      "answer": "I check the endpoints first. If there are none, either the selector does not match the pod labels or the pods are not ready. If there are endpoints, I check that targetPort is the port the app listens on and that it listens on 0.0.0.0. Then I test the pod address directly, then the Service name from another pod to check DNS, then network policies. Last comes the Ingress."
+    },
+    {
+      "id": "i7",
+      "level": "ADVANCED",
+      "question": "How do requests and limits affect an app?",
+      "answer": "The scheduler reserves requests, so they decide placement and who is removed first under memory pressure. Over the memory limit the container is OOMKilled. Over the CPU limit it is throttled, which shows as slow responses, not as an error. I set requests from real usage, always set a memory limit, and often leave out the CPU limit for latency-sensitive services if the team agrees."
+    },
+    {
+      "id": "i8",
+      "level": "ADVANCED",
+      "question": "How do you release with zero downtime?",
+      "answer": "At least two copies, a correct readiness probe, maxUnavailable 0, graceful handling of SIGTERM and a short preStop delay so traffic stops arriving first. A PodDisruptionBudget protects it during node work. Database changes must work with both old and new versions. For risky releases I use a canary with automatic rollback on error rate."
+    },
+    {
+      "id": "i9",
+      "level": "ADVANCED",
+      "question": "How would you upgrade a production cluster?",
+      "answer": "I read the release notes and look for removed APIs in our manifests and add-ons, then try it in a test cluster. I upgrade the control plane one minor version, then the nodes in groups, draining them one by one or adding a new node pool and moving pods over. PodDisruptionBudgets keep apps up. I watch errors at each step. The control plane usually cannot be downgraded, so the plan for going back must exist before I start."
+    },
+    {
+      "id": "i10",
+      "level": "ADVANCED",
+      "question": "How do you manage secrets in Kubernetes?",
+      "answer": "Kubernetes Secrets are only base64, so I turn on encryption at rest and limit access with RBAC. The source of truth is a vault, synced with the External Secrets Operator or mounted with the CSI driver. For cloud services I prefer workload identity, so there is no secret at all. Nothing sensitive goes into Git unless it is encrypted, for example with SOPS."
+    },
+    {
+      "id": "i11",
+      "level": "ADVANCED",
+      "question": "What is GitOps, and why use it?",
+      "answer": "The desired state lives in Git, and an agent such as Argo CD or Flux in the cluster keeps pulling and applying it. Every change is reviewed and recorded, going back is a Git revert, drift is visible, and the pipeline needs no cluster credentials. The difficult parts are secrets, the order of changes, and emergency fixes, which must also go through Git."
+    },
+    {
+      "id": "i12",
+      "level": "ADVANCED",
+      "question": "Your cluster uses ingress-nginx. What is your plan?",
+      "answer": "The community ingress-nginx project was retired in March 2026 and gets no more security fixes, so staying is a growing risk. I would list all Ingress objects and their special annotations, choose Gateway API or a maintained controller, run the new one next to the old one, move one low-risk host at a time by changing DNS, compare errors and latency, and then remove the old controller."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "k8sq_endpoints",
+      "subject": "KUBERNETES",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "Pods are healthy but the site is down",
+      "scenario": "All pods are Running and 1/1. The Service gives connection refused, and its endpoint list is empty.",
+      "options": [
+        "The Service selector does not match the pod labels",
+        "The nodes need a restart",
+        "The image tag is wrong",
+        "The Service needs more replicas"
+      ],
+      "correct": 0,
+      "why": "A Service only sends traffic to ready pods whose labels match its selector. Ready pods with no endpoints means the labels do not match. Compare the selector with kubectl get pods --show-labels.",
+      "checks": "Going straight to the endpoints."
+    },
+    {
+      "id": "k8sq_liveness",
+      "subject": "KUBERNETES",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "The database is slow, and now everything restarts",
+      "scenario": "The liveness probe of each API pod runs a database query. The database slows down for a minute, and all 40 pods restart together.",
+      "options": [
+        "Take the database check out of liveness; restarting cannot fix a dependency",
+        "Increase the number of replicas to 80",
+        "Add a second liveness probe",
+        "Delete the readiness probe"
+      ],
+      "correct": 0,
+      "why": "Liveness should only answer: is this process stuck? Restarting 40 pods also creates a wave of new connections, which hurts the database more. Dependency checks belong in readiness at most.",
+      "checks": "Understanding of cascading failure."
+    },
+    {
+      "id": "k8sq_hpa",
+      "subject": "KUBERNETES",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "The autoscaler shows unknown",
+      "scenario": "The HPA target shows cpu: <unknown>/70% and never adds pods. metrics-server works.",
+      "code": "containers:\n  - name: api\n    image: api:4f2c9ab\n    resources:\n      limits:\n        memory: 512Mi",
+      "options": [
+        "The containers have no CPU request, so there is no base for a percentage",
+        "The maximum is too low",
+        "HPA only works with memory",
+        "Each pod needs its own HPA"
+      ],
+      "correct": 0,
+      "why": "CPU utilisation for the HPA is a percentage of the request. Without a request, there is nothing to calculate. Add requests.cpu and it starts to work.",
+      "checks": "Knowing how the HPA calculates."
+    },
+    {
+      "id": "k8sq_pending",
+      "subject": "KUBERNETES",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "Pending, but the nodes are idle",
+      "scenario": "New pods stay Pending with Insufficient cpu. Monitoring shows nodes at 12% CPU.",
+      "options": [
+        "Existing pods reserve too much; scheduling looks at requests, not at real use",
+        "The metrics are wrong, so restart the nodes",
+        "The image is too big",
+        "The kubelet has crashed"
+      ],
+      "correct": 0,
+      "why": "The scheduler adds up requests. If every pod requests far more than it uses, nodes are full on paper. Lower the requests using real data, or add nodes.",
+      "checks": "Requests compared with actual use."
+    },
+    {
+      "id": "k8sq_secret",
+      "subject": "KUBERNETES",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "It is encrypted, it is a Secret",
+      "scenario": "A developer wants to commit a Kubernetes Secret YAML to Git because \"the value is encrypted\".",
+      "options": [
+        "Base64 is not encryption; anyone can decode it, so keep it out of Git",
+        "It is fine in a private repository",
+        "It is fine if the namespace is protected",
+        "Kubernetes encrypts the YAML file when you save it"
+      ],
+      "correct": 0,
+      "why": "Base64 only changes how the value is written. Use a vault with External Secrets, or encrypt the file with SOPS or Sealed Secrets. If it was already pushed, change the secret.",
+      "checks": "A very common security mistake."
+    },
+    {
+      "id": "k8sq_drain",
+      "subject": "KUBERNETES",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "The upgrade is stuck on one node",
+      "scenario": "kubectl drain repeats \"Cannot evict pod as it would violate the pod's disruption budget\" for an app with one copy and minAvailable: 1.",
+      "options": [
+        "The budget allows no disruption; run two copies or relax the budget",
+        "The node is broken and must be deleted",
+        "RBAC blocks the drain",
+        "Wait: the budget ends after an hour"
+      ],
+      "correct": 0,
+      "why": "With one copy and minAvailable 1, no pod may ever be moved. Scale to two, and the drain continues. Forcing it causes the downtime that the budget was meant to prevent.",
+      "checks": "Handling disruption budgets."
+    },
+    {
+      "id": "k8sq_netpol",
+      "subject": "KUBERNETES",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "After the policy, nothing resolves",
+      "scenario": "A team adds an egress policy that allows only the database on port 5432. Now the app cannot find the database by name.",
+      "options": [
+        "DNS is blocked; also allow port 53 to the cluster DNS",
+        "Network policies break Services",
+        "PostgreSQL needs port 53",
+        "The policy needs a restart of etcd"
+      ],
+      "correct": 0,
+      "why": "Once an egress policy selects a pod, everything not listed is blocked, including DNS. Allow UDP and TCP 53 to CoreDNS.",
+      "checks": "Remembering DNS in egress rules."
+    },
+    {
+      "id": "k8sq_undo",
+      "subject": "KUBERNETES",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "We rolled back and it came back",
+      "scenario": "During an incident, an engineer runs kubectl rollout undo. Two minutes later the bad version is running again. The cluster uses Argo CD.",
+      "options": [
+        "Argo CD restored what Git says; revert the change in Git",
+        "rollout undo lasts two minutes",
+        "The ReplicaSet was deleted",
+        "The HPA changed the image"
+      ],
+      "correct": 0,
+      "why": "With GitOps and automatic sync, Git is the truth and manual changes are undone. Revert the commit, or pause the sync during the emergency.",
+      "checks": "Real understanding of GitOps."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "crashloop",
+      "level": "INTERMEDIATE",
+      "title": "The new release is in a crash loop",
+      "situation": "You deployed version 2.4 of the payments API ten minutes ago. The dashboard shows restarts, and the rollout does not finish. Users are not affected yet.",
+      "steps": [
+        {
+          "text": "Look at the pods.",
+          "command": "kubectl get pods -n pay",
+          "expect": "payments-7c9f-abcde   0/1  CrashLoopBackOff  6\npayments-5d4b-fghij   1/1  Running           0"
+        },
+        {
+          "text": "See why the last run ended.",
+          "command": "kubectl describe pod payments-7c9f-abcde -n pay",
+          "expect": "Last State: Terminated, Reason: Error, Exit Code: 1"
+        },
+        {
+          "text": "Read the log of the crashed run.",
+          "command": "kubectl logs payments-7c9f-abcde -n pay --previous",
+          "expect": "FATAL: required setting PAYMENT_TIMEOUT_MS is not set"
+        },
+        {
+          "text": "Check what the ConfigMap has.",
+          "command": "kubectl get configmap payments -n pay -o yaml",
+          "expect": "There is no PAYMENT_TIMEOUT_MS."
+        }
+      ],
+      "rootCause": "Version 2.4 needs a new setting. It was added in the test environment by hand, but never in the production configuration.",
+      "fix": "Undo the rollout to clear the alert. Then add the setting to the production configuration in Git, review it and release again.",
+      "prevention": "Keep configuration for every environment in Git next to the app, check required settings in the pipeline, and do not change environments by hand.",
+      "interviewAnswer": "The old pods still served users, because readiness kept the broken version out of the Service. I read the previous log, found a missing setting, rolled back at once and added the setting through Git. The lasting fix was a pipeline check that compares required settings with each environment."
+    },
+    {
+      "id": "oom",
+      "level": "ADVANCED",
+      "title": "Pods die under load every afternoon",
+      "situation": "Between 14:00 and 16:00 the search service loses pods, and customers see short errors. At night it is fine.",
+      "steps": [
+        {
+          "text": "Look for restarts and the reason.",
+          "command": "kubectl describe pod search-0 -n shop",
+          "expect": "Last State: Terminated, Reason: OOMKilled, Exit Code: 137. Limits: memory 512Mi"
+        },
+        {
+          "text": "Compare use with the limit.",
+          "command": "kubectl top pods -n shop",
+          "expect": "search-0  480Mi, search-1  495Mi"
+        },
+        {
+          "text": "Look at the memory graph for a week.",
+          "expect": "Memory goes up with traffic and comes down at night. It does not grow from day to day, so it is load, not a leak."
+        },
+        {
+          "text": "Look at the autoscaler.",
+          "command": "kubectl get hpa -n shop",
+          "expect": "cpu: 35%/70%, 2 pods minimum. CPU is low, so it never adds pods."
+        }
+      ],
+      "rootCause": "Each request uses memory for a cache. At peak load two pods cannot hold it, and the autoscaler only looks at CPU, which stays low.",
+      "fix": "Raise the memory limit and request to 1Gi, and run at least four pods. Then scale on requests per second instead of CPU.",
+      "prevention": "Load test before the busy season, alert at 85% of the memory limit, and choose a scaling metric that follows the real bottleneck.",
+      "interviewAnswer": "I confirmed OOMKilled, then asked the key question: leak or load? The graph fell again at night, so it was load. I gave the pods more memory and more copies to stop the errors, and then changed autoscaling to requests per second, because CPU was not the bottleneck."
+    },
+    {
+      "id": "dns",
+      "level": "ADVANCED",
+      "title": "Random timeouts in the whole cluster",
+      "situation": "Several teams report slow calls, often exactly five seconds longer than normal. It started after traffic doubled.",
+      "steps": [
+        {
+          "text": "Time a name lookup from a pod.",
+          "command": "kubectl exec -n shop deploy/api -- sh -c \"time nslookup payments.pay\"",
+          "expect": "Sometimes 5.01 seconds."
+        },
+        {
+          "text": "Check the DNS pods.",
+          "command": "kubectl top pods -n kube-system -l k8s-app=kube-dns",
+          "expect": "Two pods, both at their CPU limit."
+        },
+        {
+          "text": "Look at the search list inside a pod.",
+          "command": "kubectl exec -n shop deploy/api -- cat /etc/resolv.conf",
+          "expect": "search shop.svc.cluster.local svc.cluster.local cluster.local\noptions ndots:5"
+        }
+      ],
+      "rootCause": "Two DNS pods cannot handle the load. Because of ndots:5, each lookup of an external name first tries several cluster names, which multiplies the queries. A lost query is repeated after five seconds, which explains the number.",
+      "fix": "Add CoreDNS copies and raise their CPU. Use full names with a final dot, or a lower ndots value, for external hosts.",
+      "prevention": "Scale CoreDNS with cluster size, run NodeLocal DNSCache, and alert on DNS latency.",
+      "interviewAnswer": "The exact five seconds pointed to a DNS retry. CoreDNS was at its CPU limit, and ndots:5 multiplied external lookups. I scaled CoreDNS first to stop the pain, then added a node-local cache and fixed the names our busiest apps used."
+    },
+    {
+      "id": "node",
+      "level": "ADVANCED",
+      "title": "A node is NotReady at 3 in the morning",
+      "situation": "You are on call. An alert says that one of six nodes is NotReady. Some apps are slow.",
+      "steps": [
+        {
+          "text": "See which node, and since when.",
+          "command": "kubectl get nodes",
+          "expect": "aks-pool1-003  NotReady  12 minutes"
+        },
+        {
+          "text": "Read its conditions.",
+          "command": "kubectl describe node aks-pool1-003",
+          "expect": "DiskPressure was True, and the kubelet stopped posting node status."
+        },
+        {
+          "text": "See what was running there.",
+          "command": "kubectl get pods -A -o wide --field-selector spec.nodeName=aks-pool1-003",
+          "expect": "22 pods, now Terminating. Copies are starting on other nodes."
+        },
+        {
+          "text": "Check whether the other nodes have room.",
+          "command": "kubectl get pods -A --field-selector status.phase=Pending",
+          "expect": "3 pods are Pending because of Insufficient memory."
+        }
+      ],
+      "rootCause": "A debug log filled the disk of the node, and the kubelet stopped. The other nodes had too little spare room for all the moved pods.",
+      "fix": "Add a node so that the Pending pods can start. Cordon the broken node, then replace it: in the cloud, a new node is faster and cleaner than a repair.",
+      "prevention": "Limit ephemeral-storage for pods, rotate logs, keep room for losing one node, turn on node auto-repair, and spread copies across nodes.",
+      "interviewAnswer": "I first asked whether users were affected, then restored capacity by adding a node, and only after that looked for the cause. A debug log had filled the disk. We added storage limits and log rotation, and now plan capacity so that we can lose one node at any time."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Kubernetes documentation",
+      "url": "https://kubernetes.io/docs/home/",
+      "note": "The official docs, which are also allowed in the CKA exam."
+    },
+    {
+      "title": "Kubernetes tutorials",
+      "url": "https://kubernetes.io/docs/tutorials/",
+      "note": "Official step-by-step tutorials."
+    },
+    {
+      "title": "Killercoda",
+      "url": "https://killercoda.com/",
+      "note": "Free Kubernetes clusters in the browser, with exercises."
+    },
+    {
+      "title": "CKA exam curriculum",
+      "url": "https://github.com/cncf/curriculum",
+      "note": "The official topics for the CKA, CKAD and CKS exams."
+    },
+    {
+      "title": "Kubernetes the Hard Way",
+      "url": "https://github.com/kelseyhightower/kubernetes-the-hard-way",
+      "note": "Build a cluster by hand to understand every part. For later."
+    }
+  ]
+}

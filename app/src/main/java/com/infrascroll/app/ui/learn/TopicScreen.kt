@@ -56,6 +56,7 @@ import kotlin.math.roundToInt
 
 enum class TopicSection(val label: String) {
     LESSONS("Lessons"),
+    SCENARIOS("Real scenarios"),
     LABS("Hands-on"),
     PRACTICE("Practice"),
     INTERVIEW("Interview"),
@@ -72,6 +73,7 @@ fun TopicScreen(
     onBack: () -> Unit,
     onOpenLesson: (String) -> Unit,
     onOpenLab: (String) -> Unit,
+    onOpenScenario: (String) -> Unit,
     onOpenDrills: () -> Unit,
     onPractise: () -> Unit
 ) {
@@ -111,6 +113,21 @@ fun TopicScreen(
                     style = style,
                     onClick = { onOpenLesson(lesson.id) }
                 )
+            }
+            TopicSection.SCENARIOS -> {
+                item {
+                    Inset { Secondary("You are on call. Decide what to check before you open each finding.") }
+                }
+                byLevel(topic.scenarios, { it.level }, style) { scenario ->
+                    ItemRow(
+                        mark = "!",
+                        title = scenario.title,
+                        detail = scenario.situation,
+                        done = isDone(scenario.id),
+                        style = style,
+                        onClick = { onOpenScenario(scenario.id) }
+                    )
+                }
             }
             TopicSection.LABS -> {
                 item {
