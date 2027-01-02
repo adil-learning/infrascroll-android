@@ -41,6 +41,7 @@ object ProgressJson {
             .put("cards", cards)
             .put("activity", activity)
             .put("completed", JSONArray(progress.completed.sorted()))
+            .putOpt("path", progress.pathId)
             .toString()
     }
 
@@ -74,7 +75,8 @@ object ProgressJson {
             // Progress saved before lessons existed has no "completed" list.
             completed = root.optJSONArray("completed")
                 ?.let { list -> (0 until list.length()).map { list.getString(it) }.toSet() }
-                .orEmpty()
+                .orEmpty(),
+            pathId = if (root.has("path")) root.getString("path") else null
         )
     }
 }

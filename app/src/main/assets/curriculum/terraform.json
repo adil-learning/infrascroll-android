@@ -775,6 +775,12 @@
       "answer": "State maps each resource in code to a real object and stores its attributes and dependencies. That lets Terraform work out changes, and know what to delete when a block is removed from the code."
     },
     {
+      "id": "iac-why",
+      "level": "BASIC",
+      "question": "What is infrastructure as code, and why does it matter?",
+      "answer": "Servers, networks and permissions are described in files, and a tool creates them. So each change has a review, a history and an author. I can build the same environment again after a disaster or for a test, and I see differences between the plan and reality. The limits: somebody can still change things by hand, so I check for drift, and a mistake in code reaches many systems at once. That is why I read the plan before each apply."
+    },
+    {
       "id": "i2",
       "level": "INTERMEDIATE",
       "question": "Someone changed a resource in the portal. What now?",
@@ -815,6 +821,12 @@
       "level": "INTERMEDIATE",
       "question": "What is .terraform.lock.hcl, and do you commit it?",
       "answer": "It stores the exact provider versions and their checksums. Yes, I commit it, so that everybody and the pipeline use the same providers. I upgrade on purpose with init -upgrade and review the change. It does not lock modules, so I give those an exact version."
+    },
+    {
+      "id": "cf-tf",
+      "level": "INTERMEDIATE",
+      "question": "CloudFormation, Bicep or Terraform?",
+      "answer": "CloudFormation and Bicep belong to one cloud. They support new services early, and there is no state file to protect, because the cloud keeps track. Terraform works with many providers, also GitHub or Datadog, and shows a clear plan, but I must protect and lock the state. For a team in one cloud only, the native tool is a good choice. With several platforms, or knowledge in the team, I take Terraform. I would not mix two tools for the same resources."
     },
     {
       "id": "i4",

@@ -114,6 +114,45 @@
       ]
     },
     {
+      "id": "experience",
+      "level": "BASIC",
+      "module": "Show it",
+      "minutes": 10,
+      "title": "You come from IT operations: turn it into an advantage",
+      "sections": [
+        {
+          "heading": "What you already have",
+          "body": "Many applicants know the tools. Few have carried the responsibility for a system at night. If you ran servers, networks, backups or support, you know change windows, angry users and careful work. You learn a new layer, not a new job."
+        },
+        {
+          "heading": "Translate it",
+          "body": "Use the cloud word and the proof.",
+          "code": "You did this              In the cloud it is called\nBackup, restore tests     Recovery, RPO and RTO, Site Recovery\nActive Directory, GPO     Entra ID, RBAC, Azure Policy\nPatching                  Update Manager, new images\nBuilding servers          Terraform, Bicep, Ansible\nMonitoring, on call       Azure Monitor, KQL, SLOs, postmortems\nMoving a datacentre       Migration waves, cutover, rollback\nPowerShell scripts        Automation, pipelines"
+        },
+        {
+          "heading": "A sentence that is honest and strong",
+          "body": "\"I ran backup and recovery for 80 servers. In my lab I built the same with Azure Backup and Site Recovery, and I measured the time.\" First the experience, then the new proof."
+        },
+        {
+          "heading": "Lab or production: always say it",
+          "body": "Say \"in production\" or \"in my lab\" each time without being asked. Interviewers ask three questions deeper, and one exaggeration destroys the trust in everything else. \"I have not run this in production. I would do it like this, and I tested it like that\" is a good answer."
+        },
+        {
+          "heading": "Only numbers that you can defend",
+          "body": "How many servers, users, tickets, minutes? Round honestly. Say \"I\" for your work and \"we\" for the work of the team."
+        },
+        {
+          "heading": "Two minutes about yourself",
+          "body": "Who you are: an infrastructure engineer with a background in operations. What you built lately: two projects, one sentence each, with a decision. Why this job: you want to bring calm and reliability into a team that automates. Record it and listen to it."
+        }
+      ],
+      "takeaways": [
+        "Responsibility in production is rare and valuable",
+        "Translate old tasks into cloud words",
+        "Separate lab and production each time"
+      ]
+    },
+    {
       "id": "certs",
       "level": "INTERMEDIATE",
       "module": "Plan",
@@ -225,6 +264,89 @@
         "Method before tools in troubleshooting",
         "Five stories with STAR",
         "Ask about on-call and the last incident"
+      ]
+    },
+    {
+      "id": "answer",
+      "level": "INTERMEDIATE",
+      "module": "Interview",
+      "minutes": 11,
+      "title": "Scenario questions: answer in four steps",
+      "sections": [
+        {
+          "heading": "Why many good people fail",
+          "body": "They name a product at once: \"I would use AKS.\" The interviewer wants to hear how you think: limits, alternatives, what can go wrong and how you check it."
+        },
+        {
+          "heading": "The four steps",
+          "body": "Two or three minutes in total. Practise with a clock.",
+          "code": "Situation        15 s   repeat the need and the limits\nTrade-off        45 s   two options, your choice, what you give up\nImplementation   60 s   services, order, identity, network, monitoring\nVerification     30 s   how you prove it, how you notice a failure"
+        },
+        {
+          "heading": "Ask first",
+          "body": "Two or three questions: how much downtime is allowed? Are there rules from law or security? What can the team run? What is the budget? If you get no answer, say your assumption aloud."
+        },
+        {
+          "heading": "Weak and strong",
+          "body": "The same knowledge, told differently.",
+          "code": "Weak:    \"Best practice is least privilege.\"\nStrong:  \"A group gets a built-in role on one resource group.\n          Admin rights only through PIM, for two hours, with\n          MFA. We review the list every quarter.\"\n\nWeak:    \"I would set up monitoring.\"\nStrong:  \"I alert on failed requests and slow answers, because\n          users feel these. The runbook has the first query.\""
+        },
+        {
+          "heading": "For a broken system",
+          "body": "Another order: effect and time, what changed, go back if it is safe, then search from outside to inside. Say what you expect before each check. End with the cause, the repair and how it will not happen again."
+        },
+        {
+          "heading": "Prepare eight stories",
+          "body": "An outage, a migration, something automated, money saved, a mistake, a conflict, something learned quickly, a decision that you would make differently today. Write five key words for each, not a text."
+        },
+        {
+          "heading": "Practise aloud",
+          "body": "Take three interview questions from this app each week. Say the answer, record it, and only then open the answer here. Reading silently feels good and teaches little."
+        }
+      ],
+      "takeaways": [
+        "Situation, trade-off, implementation, verification",
+        "Ask two questions before you answer",
+        "Say what you give up",
+        "Aloud, with a clock"
+      ]
+    },
+    {
+      "id": "last48",
+      "level": "INTERMEDIATE",
+      "module": "Interview",
+      "minutes": 6,
+      "title": "The last 48 hours before an interview",
+      "sections": [
+        {
+          "heading": "Two days before",
+          "body": "Read the ad again and mark five words. For each word have one example of your own. Read your decision log and the trade-offs page. Look at what the company does, and which systems it probably needs."
+        },
+        {
+          "heading": "One day before",
+          "body": "Say your two-minute introduction three times. Explain your two best projects, each in one minute, then in five. Run one lab quickly, so that your fingers remember the commands. Check camera, sound and screen sharing. Close private windows and tabs."
+        },
+        {
+          "heading": "No new topics",
+          "body": "What you learn on the last evening you cannot explain under pressure. It only makes you nervous. Sleep helps more."
+        },
+        {
+          "heading": "Three questions for them",
+          "body": "How do changes reach production? How do you talk about incidents afterwards? What would a good first half-year look like for me?"
+        },
+        {
+          "heading": "On the day",
+          "body": "Water, paper, a pen. Write the question down while they ask it. Silence for five seconds is fine. If you are stuck, say what you would check next."
+        },
+        {
+          "heading": "Right after it",
+          "body": "Write down every question you remember, and mark the weak answers. That is your list for next week. Send a short thank-you message. After ten interviews you have your own collection of questions, and it is better than any list on the internet."
+        }
+      ],
+      "takeaways": [
+        "Repeat, do not learn new things",
+        "Prepare your own questions",
+        "Write down the questions afterwards"
       ]
     },
     {
@@ -467,6 +589,12 @@
       "level": "INTERMEDIATE",
       "question": "A developer wants to deploy on Friday evening. What do you do?",
       "answer": "I ask what is behind it, and what happens if it waits until Monday. If it is urgent, we do it together with a small change, a tested way back and somebody who watches it. If not, Monday morning is better. In the long run I want deployments to be so small and safe that the day does not matter."
+    },
+    {
+      "id": "lab-only",
+      "level": "INTERMEDIATE",
+      "question": "You have run this only in a lab. Why should we trust you with production?",
+      "answer": "That is right for this tool, and I say it openly. I have run other systems in production, with change windows, backups and calls at night, so I know what careful means. In my lab I did not only build it. I broke it, restored it and measured the time, and I can show you the notes. In the first weeks I would work with a review and begin with small changes. Here is what I would want to check before I touched your environment: access, way back, monitoring."
     },
     {
       "id": "prio",

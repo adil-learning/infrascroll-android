@@ -45,6 +45,7 @@ import com.infrascroll.app.ui.learn.ScenarioScreen
 import com.infrascroll.app.ui.learn.TopicScreen
 import com.infrascroll.app.ui.learn.TopicSection
 import com.infrascroll.app.ui.path.PathScreen
+import com.infrascroll.app.ui.path.RoadmapsScreen
 import com.infrascroll.app.ui.path.WeekScreen
 import com.infrascroll.app.ui.progress.ProgressScreen
 
@@ -58,9 +59,10 @@ private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
 /**
  * The open page is a path: "" for the tabs, "azure" for a topic, and "azure/lesson/identity",
  * "azure/lab/nsg-lab", "azure/scenario/expired" or "azure/drills" for the pages inside it. Back removes the last part.
- * "path" is the plan and "path/week/3" one week of it.
+ * "path" is the chosen roadmap, "path/week/3" one step of it and "path/choose" the list of roadmaps.
  */
 private const val PLAN = "path"
+private const val CHOOSE = "path/choose"
 
 private fun parentOf(path: String) = if ('/' in path) path.substringBefore('/') else ""
 
@@ -134,8 +136,23 @@ fun InfraApp(viewModel: InfraViewModel) {
                 if (parts[0] == PLAN) {
                     pages.SaveableStateProvider(shownPath) {
                         val week = state.path.weeks.find { it.number.toString() == parts.getOrNull(2) }
-                        if (week == null) {
-                            PathScreen(state, onBack = ::goBack, onOpenWeek = { path = "$PLAN/week/$it" })
+                        if (shownPath == CHOOSE) {
+                            RoadmapsScreen(
+                                state = state,
+                                onBack = ::goBack,
+                                onChoose = {
+                                    viewModel.choosePath(it)
+                                    openedFrom = ""
+                                    path = PLAN
+                                }
+                            )
+                        } else if (week == null) {
+                            PathScreen(
+                                state = state,
+                                onBack = ::goBack,
+                                onChoose = { path = CHOOSE },
+                                onOpenWeek = { path = "$PLAN/week/$it" }
+                            )
                         } else {
                             WeekScreen(
                                 week = week,
@@ -158,6 +175,10 @@ fun InfraApp(viewModel: InfraViewModel) {
                             Tab.LEARN -> LearnScreen(
                                 state = state,
                                 onOpenPath = { path = PLAN },
+                                onChoosePath = {
+                                    openedFrom = ""
+                                    path = CHOOSE
+                                },
                                 onOpenWeek = { path = "$PLAN/week/$it" },
                                 onOpenTopic = { openTopic(it, TopicSection.LESSONS) },
                                 onOpenLesson = { topicId, lessonId ->
@@ -196,7 +217,7 @@ fun InfraApp(viewModel: InfraViewModel) {
                                 lesson = lesson,
                                 isDone = isDone(lesson.id),
                                 nextTitle = next?.second?.title,
-                                backTitle = if (week == null) topic.title else "week ${week.number}",
+                                backTitle = if (week == null) topic.title else week.label,
                                 onBack = ::goBack,
                                 onComplete = {
                                     viewModel.completeItem(

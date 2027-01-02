@@ -567,6 +567,18 @@
       "answer": "A security group is on the network interface, has only allow rules and is stateful. A network ACL is on the subnet, has numbered allow and deny rules and is stateless, so I must allow the return traffic on ephemeral ports. I work with security groups and use ACLs only to block something for a whole subnet."
     },
     {
+      "id": "elb-types",
+      "level": "BASIC",
+      "question": "Which load balancer do you choose in AWS?",
+      "answer": "An Application Load Balancer for HTTP: it reads host and path, ends TLS and works with WAF. A Network Load Balancer for TCP and UDP, for very many connections, fixed IP addresses or when the address of the client must be kept. A Gateway Load Balancer is for security appliances. The Classic one is old, and I would migrate it. In Azure the same choice is Application Gateway or Load Balancer."
+    },
+    {
+      "id": "sql-nosql",
+      "level": "BASIC",
+      "question": "SQL or NoSQL?",
+      "answer": "It depends on how the data is read. SQL is my normal choice: relations, transactions and free queries, for example orders and payments. NoSQL fits when I know the access path and need very large scale or a flexible form: DynamoDB for a key lookup, Redis for a cache, a search engine for text. I ask about size, consistency, queries and who will operate it. Many systems use both. \"NoSQL scales better\" alone is not a reason."
+    },
+    {
       "id": "role-user",
       "level": "INTERMEDIATE",
       "question": "Why roles instead of users with access keys?",
@@ -583,6 +595,18 @@
       "level": "INTERMEDIATE",
       "question": "ECS or EKS?",
       "answer": "ECS when the team is small and lives only on AWS: less to learn and almost nothing to upgrade. EKS when we need the Kubernetes ecosystem, many teams share a platform, or we run in several clouds. EKS means upgrades several times a year and somebody who owns them."
+    },
+    {
+      "id": "asg-hpa",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between EC2 Auto Scaling and the HPA in Kubernetes?",
+      "answer": "The Auto Scaling group adds and removes virtual machines, which takes minutes. The HPA adds and removes pods on existing nodes, which takes seconds. In EKS they work together: the HPA asks for more pods, some stay Pending, and the Cluster Autoscaler or Karpenter brings a node. To hide the minutes I keep some free space with low-priority pods, or scale earlier on a better signal. With Fargate there are no nodes to scale."
+    },
+    {
+      "id": "route53",
+      "level": "INTERMEDIATE",
+      "question": "How can Route 53 help in a failure or a release?",
+      "answer": "It can answer differently depending on a rule. Failover: a health check finds that the first region is down, and DNS gives the second one. Weighted: 5% of users go to the new version. Latency: each user gets the nearest region. The limit is the cache: clients keep the answer for the TTL, and some much longer. So I set a short TTL before a change, and I do not promise a switch within seconds."
     },
     {
       "id": "nat-cost",

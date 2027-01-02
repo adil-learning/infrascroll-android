@@ -50,6 +50,7 @@ private val white = SolidColor(Color.White)
 fun LearnScreen(
     state: InfraUiState,
     onOpenPath: () -> Unit,
+    onChoosePath: () -> Unit,
     onOpenWeek: (number: Int) -> Unit,
     onOpenTopic: (topicId: String) -> Unit,
     onOpenLesson: (topicId: String, lessonId: String) -> Unit
@@ -63,8 +64,9 @@ fun LearnScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         item(span = fullWidth) { Hero(state) }
+        item(span = fullWidth) { RoadmapCard(state, onOpenPath, onChoosePath) }
         LearningRules.currentWeek(state.path, state.topics, state.completed)?.let { week ->
-            item(span = fullWidth) { PathCard(week, state, onOpenPath) { onOpenWeek(week.number) } }
+            item(span = fullWidth) { WeekCard(week, state) { onOpenWeek(week.number) } }
         }
         LearningRules.nextLesson(state.path, state.topics, state.completed)?.let { (topic, lesson) ->
             item(span = fullWidth) {
@@ -131,17 +133,31 @@ private fun HeroStat(value: String, label: String) {
 }
 
 @Composable
-private fun PathCard(week: PathWeek, state: InfraUiState, onOpenPath: () -> Unit, onOpenWeek: () -> Unit) {
-    Panel(onClick = onOpenWeek) {
+private fun RoadmapCard(state: InfraUiState, onOpenPath: () -> Unit, onChoosePath: () -> Unit) {
+    Panel(onClick = onOpenPath) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Your path  ·  week ${week.number} of ${state.path.weeks.size}",
+                "Your roadmap",
                 color = MaterialTheme.colorScheme.primary,
                 style = MaterialTheme.typography.labelLarge,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = onOpenPath) { Text("See all") }
+            TextButton(onClick = onChoosePath) { Text("Change") }
         }
+        Text(state.path.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(state.path.duration, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        GradientBar(LearningRules.completion(state.path, state.completed), BrandBrush)
+    }
+}
+
+@Composable
+private fun WeekCard(week: PathWeek, state: InfraUiState, onOpenWeek: () -> Unit) {
+    Panel(onClick = onOpenWeek) {
+        Text(
+            "Now: ${week.label}",
+            color = MaterialTheme.colorScheme.primary,
+            style = MaterialTheme.typography.labelLarge
+        )
         Text(week.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         Text(week.goal, color = MaterialTheme.colorScheme.onSurfaceVariant)
         GradientBar(LearningRules.completion(week, state.completed), BrandBrush)

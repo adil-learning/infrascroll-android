@@ -111,6 +111,49 @@
       ]
     },
     {
+      "id": "twelve",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "The twelve-factor app: software that is easy to run",
+      "sections": [
+        {
+          "heading": "Why you should care",
+          "body": "You will often get an app that is hard to deploy. Twelve rules, first written at Heroku, describe an app that runs well in containers and pipelines. You do not need the list by heart. Know the six rules that hurt when they are broken."
+        },
+        {
+          "heading": "Configuration comes from outside",
+          "body": "The same image runs in test and in production. Only the environment variables are different. An app with the database address in its code needs a new build for each environment, and then you no longer deploy what you tested."
+        },
+        {
+          "heading": "No memory of its own",
+          "body": "A process keeps nothing important in its memory or on its disk. Sessions go to Redis, files to object storage, data to a database. Only then can you run five copies, or replace one at any time."
+        },
+        {
+          "heading": "Start quickly, stop politely",
+          "body": "The app starts in seconds. On SIGTERM it takes no new requests, finishes the open ones and ends. If it ignores the signal, users lose requests in every release."
+        },
+        {
+          "heading": "Logs go to stdout",
+          "body": "The app only writes lines. The platform collects them. A log file inside a container is gone together with the container."
+        },
+        {
+          "heading": "Build, release, run",
+          "body": "Build once. A release is the image plus the configuration for one environment. Running never changes the code. To go back, you start the previous release again."
+        },
+        {
+          "heading": "The same services everywhere",
+          "body": "Use the same database type on the laptop, in test and in production. \"It worked with SQLite\" is the beginning of many incidents. A container makes this cheap."
+        }
+      ],
+      "takeaways": [
+        "One image, different configuration",
+        "State lives outside the process",
+        "Stop on SIGTERM, log to stdout",
+        "These rules decide how easy operations will be"
+      ]
+    },
+    {
       "id": "flow",
       "level": "INTERMEDIATE",
       "module": "Delivery",
@@ -243,6 +286,98 @@
         "SAST reads code. DAST attacks a running app. You need both.",
         "Threat modelling is cheap because nothing is built yet.",
         "Name a tool only together with the problem it solves."
+      ]
+    },
+    {
+      "id": "sre",
+      "level": "INTERMEDIATE",
+      "module": "Running in production",
+      "minutes": 10,
+      "title": "SRE: reliability as engineering work",
+      "sections": [
+        {
+          "heading": "What it is",
+          "body": "Site Reliability Engineering began at Google. Software engineers got the task to run production, and they treated it as a software problem. DevOps says what we want: shared responsibility and fast feedback. SRE is one concrete way to do it, with numbers and rules."
+        },
+        {
+          "heading": "Choose the target with the users",
+          "body": "100% is the wrong target. It costs too much, and nobody notices the difference, because the phone network of the user fails more often. Ask what users accept, and write it down as an SLO."
+        },
+        {
+          "heading": "The error budget decides",
+          "body": "At 99.9% in 30 days you may fail for 43 minutes. Budget left: release and experiment. Budget used up: work on stability first. Agree on this rule before the first conflict, not during it."
+        },
+        {
+          "heading": "Toil",
+          "body": "Toil is manual, repeated work that grows with the system and leaves nothing behind: restarting a service each Monday, creating accounts by hand. Write down for two weeks what you do. Automate what is frequent and boring. Google limits operational work to half of the time of an SRE."
+        },
+        {
+          "heading": "On call that people survive",
+          "body": "Every page needs a person now and has a runbook. Everything else is a ticket. Count the pages for each shift. If people are woken twice a night, repairing the alerts is the most important project."
+        },
+        {
+          "heading": "Your experience counts",
+          "body": "Did you run servers, backups or changes before? Then you already know much of this under other names: maintenance windows, capacity, recovery tests. New are the numbers, and the time to remove the cause."
+        }
+      ],
+      "takeaways": [
+        "SLO first, tools later",
+        "The error budget ends arguments",
+        "Measure toil, then automate it",
+        "A page without an action must go"
+      ]
+    },
+    {
+      "id": "strategies",
+      "level": "INTERMEDIATE",
+      "module": "Delivery",
+      "minutes": 13,
+      "title": "Deployment strategies: eight ways to bring a new version live",
+      "sections": [
+        {
+          "heading": "One question behind all of them",
+          "body": "How many users meet a mistake, and how fast can you take it away? Every strategy is another answer, at another price."
+        },
+        {
+          "heading": "Big bang",
+          "body": "Everything changes at once for everybody. Easy to understand and quick to do. But each mistake hits all users, and the way back is a second big change. Only for small, unimportant systems."
+        },
+        {
+          "heading": "Recreate",
+          "body": "Stop the old version, then start the new one. There is a break, but two versions never run together. Good for test environments, and for software that cannot bear two versions, for example because both lock the same data.",
+          "code": "# Kubernetes\nstrategy:\n  type: Recreate"
+        },
+        {
+          "heading": "Rolling",
+          "body": "Replace the copies one after the other. No break and hardly any extra cost, which is why it is the default in Kubernetes. For some minutes both versions answer, so they must understand the same data and the same API. The way back is rolling again, and takes as long."
+        },
+        {
+          "heading": "Blue-green",
+          "body": "Two complete environments. Blue serves the users. You test green quietly, then switch the traffic. The way back is the same switch, in seconds. You pay for two environments, and the database is usually shared, so its changes must work with both versions. Slots in Azure App Service are a small form of this."
+        },
+        {
+          "heading": "Canary",
+          "body": "A few users, for example 5%, get the new version. You compare errors and response time with the old one and go on: 5, 25, 50, 100. Few people are hurt by a mistake. You need weighted traffic, good metrics and enough users, because with ten requests an hour 5% tells you nothing."
+        },
+        {
+          "heading": "Shadow",
+          "body": "Copy real requests to the new version and throw its answers away. Users notice nothing, and you see the behaviour under real load. Be careful: the copy must not send emails, charge cards or write to the real database. It is the most work of all, and right for a new search engine or a rewritten service."
+        },
+        {
+          "heading": "Rings and A/B tests",
+          "body": "Rings bring a version to your own team, then to friendly customers, then to all. An A/B test looks similar to a canary but asks another question. Canary: is the new version healthy? A/B: does it sell more? So an A/B test runs for weeks and needs statistics."
+        },
+        {
+          "heading": "Feature flags go with all of them",
+          "body": "The code is already in production but switched off. You turn it on for a group, and off again in a second, without a deployment. So deploy and release become two separate steps. A flag does not help when the new version does not start, or when a library is broken: for that you still need one of the strategies above."
+        }
+      ],
+      "takeaways": [
+        "Rolling is the normal case",
+        "Blue-green: fast way back, double cost",
+        "Canary: few users see the mistake, needs metrics",
+        "Shadow: real load, no user sees it",
+        "Deploy and release are two steps"
       ]
     },
     {
@@ -386,6 +521,177 @@
         "Actions change the system, not the people",
         "Start a design with questions"
       ]
+    },
+    {
+      "id": "resilience",
+      "level": "ADVANCED",
+      "module": "Running in production",
+      "minutes": 11,
+      "title": "Design for failure: timeouts, retries and circuit breakers",
+      "sections": [
+        {
+          "heading": "How one slow service stops everything",
+          "body": "Service A waits 30 seconds for B, which is broken. Each waiting request holds a thread. After a minute A has no free threads and stops as well. Then C, which needs A. This is a cascading failure."
+        },
+        {
+          "heading": "Timeouts first",
+          "body": "Every call over the network needs one, and the default is often \"forever\". Choose it from measurements: a little more than the slowest normal answer. The outer timeout must be longer than the inner ones."
+        },
+        {
+          "heading": "Retries, but carefully",
+          "body": "Repeat only what can work the second time (503, a broken connection) and what is safe to do twice. Wait longer after each try and add a random part, so that 1,000 clients do not come back in the same second. Two or three tries are enough.",
+          "code": "wait = min(cap, base * 2 ** attempt)\nsleep(random.uniform(0, wait))"
+        },
+        {
+          "heading": "The circuit breaker",
+          "body": "It counts failures. Closed: everything passes. Open: too many failures, so calls fail at once and the broken service gets a rest. Half open: after a pause a few calls test whether it is well again."
+        },
+        {
+          "heading": "Bulkheads and limits",
+          "body": "Give each dependency its own small pool of connections. If the payment service hangs, search still works. A rate limit protects you from one customer who sends too much."
+        },
+        {
+          "heading": "A smaller answer is better than none",
+          "body": "If the recommendations are down, show the best sellers. If the cart works, the shop earns money. Decide with the product team what may be missing."
+        },
+        {
+          "heading": "Where it is done",
+          "body": "In the code: Resilience4j for Java, Polly for .NET, tenacity for Python. Outside the code: a gateway or a service mesh. Do not retry in both places: three times three is nine calls."
+        }
+      ],
+      "takeaways": [
+        "A timeout on each network call",
+        "Retry with growing, random waits",
+        "A circuit breaker gives the broken part a rest",
+        "Retry in one layer only"
+      ]
+    },
+    {
+      "id": "chaos",
+      "level": "ADVANCED",
+      "module": "Running in production",
+      "minutes": 9,
+      "title": "Chaos engineering and game days",
+      "sections": [
+        {
+          "heading": "The idea",
+          "body": "You say that the system survives the loss of a server. Have you tried it? Chaos engineering breaks something on purpose, in a controlled way, to find the weakness before a real incident does."
+        },
+        {
+          "heading": "An experiment, not vandalism",
+          "body": "1. Describe normal with numbers: error rate under 0.1%, p95 under 300 ms. 2. Write what you expect: \"if one pod dies, users notice nothing\". 3. Break one small thing. 4. Compare. 5. Repair what you learned, then repeat."
+        },
+        {
+          "heading": "Limit the damage",
+          "body": "Begin in a test environment. Choose the smallest experiment that answers the question. Have a button that stops it. Tell the team. Never begin while there is another problem or when the error budget is used up."
+        },
+        {
+          "heading": "Good first experiments",
+          "body": "Delete a pod during load. Drain a node. Block the way to the database with a network policy. Fill a disk. Let a certificate expire in test. Restore a backup on a new server with the clock running.",
+          "code": "kubectl delete pod -l app=shop --wait=false\nkubectl drain node-2 --ignore-daemonsets --delete-emptydir-data"
+        },
+        {
+          "heading": "The game day",
+          "body": "Two hours with the team. One person breaks something, the others do not know what. They use only the normal alerts and runbooks. Afterwards you write a postmortem as for a real incident. Often the result is not \"the system failed\" but \"the alert came after 14 minutes\" or \"nobody had access\"."
+        },
+        {
+          "heading": "Tools",
+          "body": "kubectl and a script are enough at the beginning. Later: Chaos Mesh and LitmusChaos for Kubernetes, Azure Chaos Studio, AWS Fault Injection Service."
+        }
+      ],
+      "takeaways": [
+        "Normal in numbers, then a hypothesis",
+        "One small failure, with a stop button",
+        "You also test people, alerts and runbooks"
+      ]
+    },
+    {
+      "id": "platform",
+      "level": "ADVANCED",
+      "module": "Running in production",
+      "minutes": 9,
+      "title": "Platform engineering: make the right way the easy way",
+      "sections": [
+        {
+          "heading": "The problem",
+          "body": "Ten teams each build their own pipeline, their own cluster settings and their own alerts. Everybody spends a day a week on infrastructure, and each solution has other holes."
+        },
+        {
+          "heading": "The answer",
+          "body": "A small team builds an internal platform as a product. The customers are the developers. A new service with repository, pipeline, dashboard and alerts is ready in an hour, without a ticket."
+        },
+        {
+          "heading": "The golden path",
+          "body": "It is the supported way for the normal case: a template, a shared pipeline, sensible limits. Teams may leave it when they have a reason, but then they look after the result themselves."
+        },
+        {
+          "heading": "Self-service with guardrails",
+          "body": "People may create what they need, inside limits: allowed regions, a budget, required tags, no public databases. Policies check this automatically, so nobody has to ask for permission."
+        },
+        {
+          "heading": "How to begin",
+          "body": "Ask five developers what slows them down. Take the biggest pain and solve it for one team. Measure: time until the first deployment, and number of tickets. A portal such as Backstage comes late, if at all."
+        },
+        {
+          "heading": "Typical mistakes",
+          "body": "Building for a year without users. Forcing everybody. Hiding so much that nobody can find a fault any more."
+        }
+      ],
+      "takeaways": [
+        "The platform is a product with customers",
+        "Golden path: easy, supported, not forced",
+        "Guardrails instead of tickets",
+        "Begin with one real pain"
+      ]
+    },
+    {
+      "id": "choose-strategy",
+      "level": "ADVANCED",
+      "module": "Delivery",
+      "minutes": 11,
+      "title": "Choose a strategy, and automate the way back",
+      "sections": [
+        {
+          "heading": "Five questions",
+          "body": "May the system be down for a few minutes? What does an hour of errors cost? Can two versions run side by side? Is there money for a second environment? Can the team read the metrics and react? The last one is forgotten most often. A difficult strategy in a team without practice adds risk."
+        },
+        {
+          "heading": "A table for your head",
+          "body": "Begin with the simplest one that fits.",
+          "code": "Need                               Take\nTest system, a break is fine       Recreate\nNormal service, several copies     Rolling\nWay back in seconds                Blue-green\nMany users, good metrics           Canary\nRewritten service, load unknown    Shadow, then canary\nNew function, unclear if liked     Feature flag or A/B test"
+        },
+        {
+          "heading": "Combine them",
+          "body": "A common path: deploy with rolling and the flag off. Turn it on for the team. Then 5%, 25%, 100%. The infrastructure is protected by the rolling update, the users by the flag."
+        },
+        {
+          "heading": "The database decides",
+          "body": "Two versions on one database work only with small steps. Expand: add the new column, which the old code ignores. Move: the code writes both, and old rows are copied. Contract: remove the old column some releases later. If you rename a column in one step, neither canary nor blue-green can save you."
+        },
+        {
+          "heading": "Sessions",
+          "body": "A user who sees version 2 and then version 1 loses the cart. Keep sessions outside the app, for example in Redis, or send the same user always to the same version."
+        },
+        {
+          "heading": "Decide with numbers",
+          "body": "Write the limits before the release, not while everybody is nervous. Compare the canary with the old version at the same time, not with yesterday.",
+          "code": "Go on if, for 10 minutes:\n  errors   new <= old + 0.5 percentage points\n  p95      new <= old x 1.2\n  at least 500 requests reached the new version\nOtherwise: back to 0%, automatically"
+        },
+        {
+          "heading": "Tools",
+          "body": "Kubernetes: Argo Rollouts or Flagger move the traffic in steps, ask Prometheus and go back by themselves. Azure: App Service slots, or revisions with percentages in Container Apps. AWS: CodeDeploy, or weights in the load balancer. Flags: OpenFeature is an open standard that works with several products."
+        },
+        {
+          "heading": "What people forget",
+          "body": "Remove old flags. Test the way back regularly. Watch for a day after 100%, because memory leaks come slowly. And keep the old version until you are sure."
+        }
+      ],
+      "takeaways": [
+        "The simplest strategy that fits",
+        "Expand, move, contract for the database",
+        "Limits are written before the release",
+        "The way back is automatic and tested"
+      ]
     }
   ],
   "labs": [
@@ -417,6 +723,51 @@
         }
       ],
       "challenge": "Why create v1.1.1 instead of moving the v1.1.0 tag?"
+    },
+    {
+      "id": "strategy-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 40,
+      "title": "Blue-green, canary and shadow on your laptop",
+      "goal": "Send traffic between two versions yourself, and see what users would see.",
+      "needs": "Docker Desktop and Git Bash.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Start two versions of a shop: blue is old, green is new.",
+          "command": "docker network create rel\nrun() { docker run -d --name $1 --network rel nginx:alpine \\\n  sh -c \"echo $2 > /usr/share/nginx/html/index.html; exec nginx -g 'daemon off;'\"; }\nrun blue \"version 1\"\nrun green \"version 2\""
+        },
+        {
+          "text": "Start the load balancer in front. All users get blue.",
+          "command": "docker run -d --name lb --network rel -p 8090:80 nginx:alpine\ntraffic() { docker exec -i lb sh -c 'cat > /etc/nginx/conf.d/default.conf; nginx -t -q && nginx -s reload'; sleep 1; }\nask() { for i in $(seq 100); do curl -s localhost:8090; done | sort | uniq -c; }\ntraffic <<'EOF'\nupstream shop { server blue; }\nserver { listen 80; location / { proxy_pass http://shop; } }\nEOF\nask",
+          "expect": "100 version 1"
+        },
+        {
+          "text": "Blue-green: first test green without users, then switch.",
+          "command": "docker exec lb wget -qO- http://green\ntraffic <<'EOF'\nupstream shop { server green; }\nserver { listen 80; location / { proxy_pass http://shop; } }\nEOF\nask",
+          "expect": "version 2 from the test, then 100 version 2. To go back, you would write blue again."
+        },
+        {
+          "text": "Canary: only one in ten users gets the new version.",
+          "command": "traffic <<'EOF'\nupstream shop { zone shop 64k; server blue weight=9; server green weight=1; }\nserver { listen 80; location / { proxy_pass http://shop; } }\nEOF\nask",
+          "expect": "90 version 1 and 10 version 2"
+        },
+        {
+          "text": "The canary is ill. Break green and watch how many users suffer.",
+          "command": "docker exec green sh -c 'rm /usr/share/nginx/html/index.html'\nfor i in $(seq 100); do curl -s -o /dev/null -w \"%{http_code}\\n\" localhost:8090; done | sort | uniq -c",
+          "expect": "90 times 200 and 10 times 403. With a big bang it would be 100 errors."
+        },
+        {
+          "text": "Repair green, and try shadow: users get blue, and green receives a copy.",
+          "command": "docker exec green sh -c 'echo \"version 2\" > /usr/share/nginx/html/index.html'\ntraffic <<'EOF'\nupstream old { server blue; }\nupstream new { server green; }\nserver {\n  listen 80;\n  location / { mirror /copy; proxy_pass http://old; }\n  location = /copy { internal; proxy_pass http://new$request_uri; }\n}\nEOF\nB=$(docker logs green 2>/dev/null | grep -c GET)\nask\nA=$(docker logs green 2>/dev/null | grep -c GET)\necho \"green received $((A - B)) copies\"",
+          "expect": "100 version 1, and green received 100 copies. No user saw green."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker rm -f lb blue green\ndocker network rm rel"
+        }
+      ],
+      "challenge": "Write a script that raises the canary from 10 to 50 to 100 percent and goes back to blue by itself as soon as one of 100 requests fails. Break green in the middle to test it."
     },
     {
       "id": "budget-lab",
@@ -554,6 +905,18 @@
       "answer": "Plan, code, build, test, release, deploy, operate and monitor, as a loop. I give an example: a ticket becomes a small branch, CI builds one artifact and tests it, the same artifact goes through the environments, and monitoring tells us if users are better off. That result goes back into planning."
     },
     {
+      "id": "what-devops",
+      "level": "BASIC",
+      "question": "What is DevOps, and which problem does it solve?",
+      "answer": "Before, developers were paid for change and operations for stability, so they worked against each other. Releases were large, rare and risky. DevOps gives one team the responsibility from the code to production, and uses automation to make changes small and frequent. In practice I see it in pipelines, infrastructure as code, shared on-call work and postmortems without blame. It is not a tool, and a separate \"DevOps team\" between the two others can become a new wall."
+    },
+    {
+      "id": "postmortem-good",
+      "level": "BASIC",
+      "question": "What makes a good postmortem?",
+      "answer": "It is written within a few days and does not look for a guilty person. It has the effect on users, a timeline with times, the causes, what helped and what slowed us down. I ask \"why\" several times, until I reach something we can change in the system. The most important part is the list of actions: few, concrete, each with an owner and a date, in the same backlog as other work. After a month I check whether they are done."
+    },
+    {
       "id": "i2",
       "level": "INTERMEDIATE",
       "question": "Tell me about a pipeline you built.",
@@ -588,6 +951,48 @@
       "level": "INTERMEDIATE",
       "question": "What does shift left mean? Give examples for each phase.",
       "answer": "Move checks to the earliest moment where they can work. Plan: threat modelling. Code: secure coding rules and a secret scan. Build: SAST and dependency scan. Test: DAST. Deploy: scan the infrastructure code. It does not replace checks in production: new vulnerabilities appear after the release."
+    },
+    {
+      "id": "dora",
+      "level": "INTERMEDIATE",
+      "question": "Which numbers show whether delivery is good?",
+      "answer": "The DORA metrics. Speed: how often we deploy, how long a commit needs to reach production, and how fast we recover from a failed deployment. Stability: which share of deployments causes a problem, and how much unplanned repair work follows. Older texts know only four and call the recovery time MTTR. I would look at all of them together, for a team and over months. Used for a single person, they only teach people to cheat."
+    },
+    {
+      "id": "sre-devops",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between SRE and DevOps?",
+      "answer": "DevOps is a way of working: shared responsibility, automation, feedback. SRE is a concrete practice and often a job. It uses SLOs, an error budget, a limit on manual work and engineering against the causes of incidents. I would say SRE is one way to do DevOps with numbers. Example: with an SLO of 99.9% we have about 43 minutes in 30 days. If they are used up, we stop risky releases and repair."
+    },
+    {
+      "id": "flags",
+      "level": "INTERMEDIATE",
+      "question": "How do feature flags make releases safer?",
+      "answer": "They separate the deployment from the release. The code goes to production switched off. Then I turn it on for our own team, for 1% and for everybody, while I watch errors and business numbers. If it goes wrong, I switch it off in seconds without a new deployment. The price is complexity: each flag doubles the possible paths. So each flag has an owner and an end date, and the old code is removed afterwards."
+    },
+    {
+      "id": "immutable",
+      "level": "INTERMEDIATE",
+      "question": "What is immutable infrastructure?",
+      "answer": "I never change a running server. For a patch I build a new image, test it, start new servers from it and remove the old ones. So there is no drift, every server is the same as the tested one, and going back means starting the previous image. Containers work like this by default. For virtual machines I would use Packer and a scale set. It needs state outside of the servers, and a pipeline that can build an image quickly."
+    },
+    {
+      "id": "twelve-q",
+      "level": "INTERMEDIATE",
+      "question": "A team wants to move its app to containers. What do you check first?",
+      "answer": "The ideas of the twelve-factor app. Does the configuration come from environment variables? Does it keep sessions or files on its own disk? Does it write logs to stdout? Does it start quickly and stop cleanly on SIGTERM? Are all dependencies declared? The disk and the sessions usually hurt most. I would repair these first, because Kubernetes moves and restarts pods all the time and does not solve those problems."
+    },
+    {
+      "id": "strategies-q",
+      "level": "INTERMEDIATE",
+      "question": "Which deployment strategies do you know, and how do you choose?",
+      "answer": "Recreate has a break but never two versions at once, so I use it in test. Rolling is my normal choice: no break, little extra cost. Blue-green switches between two environments and goes back in seconds, but costs double. Canary shows the new version to a few users first and needs metrics and enough traffic. Shadow copies real requests without showing the answers. I choose by the cost of an error, the allowed downtime, the budget and what the team can operate. For most services that is rolling plus feature flags, and a canary for the critical ones."
+    },
+    {
+      "id": "canary-ab",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between a canary release and an A/B test?",
+      "answer": "Technically both split the traffic. The question is different. A canary asks whether the new version is healthy: errors, response time, resources. It runs for minutes or hours and ends at 100% or 0%. An A/B test asks whether users behave better, for example buy more. It runs for weeks, needs groups of equal kind and statistics, and both versions are healthy. I would do the canary first, and only then the A/B test."
     },
     {
       "id": "i4",
@@ -630,6 +1035,36 @@
       "level": "ADVANCED",
       "question": "A company releases twice a year. How do you help?",
       "answer": "I follow one change from idea to production and measure the waiting times. Usually approvals, manual tests and environments cost most. I pick one product, automate build and tests, deploy the same artifact everywhere, and release smaller pieces. I show the four DORA metrics before and after, and use that success to convince the next team."
+    },
+    {
+      "id": "circuit",
+      "level": "ADVANCED",
+      "question": "What is a circuit breaker, and what else do you need with it?",
+      "answer": "It protects a service from a dependency that is broken. It counts failures, and after a limit it opens: calls fail at once or get a simple answer. After a pause it lets a few calls through to test. Without it, waiting requests use up all threads and the failure spreads. It needs timeouts, otherwise nothing is counted as a failure, and retries with growing random waits. I would also separate the connection pools, and alert when a breaker opens."
+    },
+    {
+      "id": "chaos-q",
+      "level": "ADVANCED",
+      "question": "Would you break production on purpose?",
+      "answer": "Only as an experiment with a limit. First I define normal in numbers and write what I expect. I begin in test, with one pod or one node. I have a way to stop it at once, and the team knows about it. In production only when test shows nothing new, the error budget is healthy and the business agrees. The value is often not in the system but in people and alerts: does the page come, is the runbook right, does anybody have access?"
+    },
+    {
+      "id": "platform-q",
+      "level": "ADVANCED",
+      "question": "What is platform engineering?",
+      "answer": "Building an internal product for developers. They get a supported way to create, deploy and watch a service by themselves, with security and costs already considered. I would begin with interviews and one painful task, for example a template with a pipeline, and measure the time to the first deployment. It must be attractive and not forced. A portal alone is not a platform."
+    },
+    {
+      "id": "shadow-q",
+      "level": "ADVANCED",
+      "question": "When would you use a shadow deployment, and what can go wrong?",
+      "answer": "When I replace something important and cannot create its real load in a test, for example a new search or a rewritten pricing service. Real requests are copied, users get only the old answer, and I compare results, errors and speed. The danger is side effects: the copy must not charge cards, send emails or write to the real database, so I give it stubs and its own data. It also costs a second environment, and the copying must not slow down the real request."
+    },
+    {
+      "id": "db-deploy",
+      "level": "ADVANCED",
+      "question": "How do you change the database during a blue-green or canary release?",
+      "answer": "Both versions use the same database for some time, so each change must work with both. I use expand and contract. First add the new column, optional and without a long lock. Then release code that writes both and reads the old one, and copy the old rows in small batches. Then read the new one. Some releases later, when going back is no longer planned, I remove the old column. So I can take back the code at any moment without touching the database."
     }
   ],
   "quiz": [
@@ -777,6 +1212,96 @@
       "correct": 0,
       "why": "The fault is in the running system and not in the source. Only a test from outside sees it.",
       "checks": "Scan the running system, not only the code. Test through the same proxy as production."
+    },
+    {
+      "id": "sdlc_retry_storm",
+      "subject": "SDLC",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The repair makes it worse",
+      "scenario": "The payment service was down for two minutes. It starts again and dies at once, each time. 800 clients retry every second, all at the same moment.",
+      "options": [
+        "Clients wait longer after each try, with a random part, and stop after a few tries",
+        "Increase the number of retries",
+        "Give the clients a longer timeout only",
+        "Remove the health check of the service"
+      ],
+      "correct": 0,
+      "why": "All clients return together and crush the service while it starts. Growing waits with a random part spread the load, and a limit or circuit breaker gives it a rest.",
+      "checks": "Knowing what a retry storm is."
+    },
+    {
+      "id": "sdlc_same_image",
+      "subject": "SDLC",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CICD_AUTOMATION",
+      "title": "One image for test and production",
+      "scenario": "A team builds the image again for production, because the database address is different. What is wrong?",
+      "options": [
+        "They deploy something that was never tested; the address belongs in the configuration",
+        "Nothing, each environment needs its own build",
+        "The image should contain both addresses and the passwords",
+        "Production should not use containers"
+      ],
+      "correct": 0,
+      "why": "Build once and give each environment its own settings from outside. A second build can contain other package versions.",
+      "checks": "The idea of build, release and run."
+    },
+    {
+      "id": "sdlc_shadow",
+      "subject": "SDLC",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Real load, but no user may notice",
+      "scenario": "A pricing service was rewritten. You must see how it behaves with the real traffic, and no customer may see its answers. Which strategy?",
+      "options": [
+        "Shadow: copy the requests and throw the new answers away",
+        "Canary with 5% of the customers",
+        "Blue-green with a fast switch",
+        "Recreate at night"
+      ],
+      "correct": 0,
+      "why": "With a canary or blue-green, customers get answers from the new version. Only shadow shows real load without that. Take care that the copy has no side effects.",
+      "checks": "Whether you know what each strategy shows to users."
+    },
+    {
+      "id": "sdlc_two_versions",
+      "subject": "SDLC",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Two versions do not get along",
+      "scenario": "An old app locks its data file. A second copy cannot start while the first one runs. A short break at night is allowed. Which strategy fits?",
+      "options": [
+        "Recreate",
+        "Rolling",
+        "Canary",
+        "Blue-green on the same file"
+      ],
+      "correct": 0,
+      "why": "All the others need two versions running at the same time. Recreate stops the old one first, and the break is allowed here.",
+      "checks": "Choosing the simple strategy when it fits."
+    },
+    {
+      "id": "sdlc_rename",
+      "subject": "SDLC",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The fast way back does not work",
+      "scenario": "A blue-green release renamed a database column. Green has errors, and you switch back to blue. Now blue has errors too. What should have been different?",
+      "options": [
+        "Add the new column first, and remove the old one some releases later",
+        "Switch back more quickly",
+        "Use a canary with 1%",
+        "Give green more servers"
+      ],
+      "correct": 0,
+      "why": "Blue and green share the database. After the rename the old code finds no column. Expand and contract keeps both versions working.",
+      "checks": "Knowing that the database limits every strategy."
     }
   ],
   "resources": [
@@ -869,6 +1394,38 @@
       "fix": "Switch recommendations off with a feature flag. The threads become free, and the shop works again without that box.",
       "prevention": "Timeouts of about one second for extras, a circuit breaker, retries in one layer only, separate thread pools, and an empty box as the fallback.",
       "interviewAnswer": "The trace showed where requests were waiting, and that recommendations were only an extra. I switched them off to save the shop. Then we added short timeouts, a circuit breaker and a fallback, and tested it by making the service slow on purpose."
+    },
+    {
+      "id": "canary-blind",
+      "level": "ADVANCED",
+      "title": "The canary was green, and still everything broke",
+      "situation": "A release went through the canary at 5% for ten minutes without an alert. At 100% the checkout fails for many users within a few minutes.",
+      "steps": [
+        {
+          "text": "Limit the damage first. Go back to the old version.",
+          "command": "kubectl argo rollouts undo checkout",
+          "expect": "After two minutes the errors fall."
+        },
+        {
+          "text": "How much did the canary really see?",
+          "command": "sum(increase(http_requests_total{job=\"checkout\",version=\"v42\"}[10m]))",
+          "expect": "31. Of these, only 2 were payments."
+        },
+        {
+          "text": "What does the alert measure?",
+          "command": "sum(rate(http_requests_total{job=\"checkout\",code=~\"5..\"}[5m])) / sum(rate(http_requests_total{job=\"checkout\"}[5m]))",
+          "expect": "The errors of both versions together. The few of the canary disappeared in the average."
+        },
+        {
+          "text": "And why did it fail at 100%?",
+          "command": "kubectl logs deploy/checkout --previous | grep -i pool | tail -3",
+          "expect": "\"connection pool exhausted\". The new version opens three times as many database connections. With 5% nobody noticed."
+        }
+      ],
+      "rootCause": "The canary was too short, saw too few payments, and its errors were mixed with those of the old version. The real mistake, too many database connections, appears only under load.",
+      "fix": "Set the pool size back, and release again in the steps 5, 25, 50 and 100 percent.",
+      "prevention": "Each step compares the new version with the old one, separated by a version label. It goes on only after at least 500 requests. Database connections are part of the check. A load test runs before the canary.",
+      "interviewAnswer": "The canary said yes because it had seen almost nothing: two payments, and its errors were mixed into the total. Now each step needs a minimum number of requests, and we compare the versions with each other."
     }
   ]
 }
