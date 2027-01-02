@@ -741,6 +741,49 @@
         "Dynamic disks are deleted with the claim by default.",
         "A snapshot is not a backup."
       ]
+    },
+    {
+      "id": "mesh",
+      "level": "ADVANCED",
+      "module": "Platform",
+      "minutes": 12,
+      "title": "Service mesh, mTLS and eBPF",
+      "sections": [
+        {
+          "heading": "The problem",
+          "body": "Forty services talk to each other. Who may call whom? Is the traffic encrypted? Where does the time go? You could write this into forty apps, or put it into the network layer."
+        },
+        {
+          "heading": "TLS and mTLS",
+          "body": "With normal TLS only the server shows a certificate. With mutual TLS (mTLS) the client shows one too. So each service knows who is calling, and a stolen pod cannot pretend to be another service. The difficult part is giving thousands of certificates and renewing them every day. A mesh does this for you."
+        },
+        {
+          "heading": "How a mesh works",
+          "body": "The classic way puts a small proxy, often Envoy, next to each app as a sidecar. All traffic passes through it. A control plane tells the proxies the rules. Without changing the app you get mTLS, retries, timeouts, weighted traffic for a canary, and the same metrics for every service."
+        },
+        {
+          "heading": "Without sidecars",
+          "body": "One proxy for each pod costs memory. Istio has an ambient mode: one small proxy for each node does mTLS, and a second proxy only where you need HTTP rules. Cilium does much of the work in the kernel with eBPF."
+        },
+        {
+          "heading": "What eBPF is",
+          "body": "It lets small, checked programs run safely inside the Linux kernel, without a kernel module. They see each network packet and system call at low cost. Cilium uses it for networking and policies, Falco and Tetragon to notice or stop strange behaviour, and profilers to see where the CPU time goes."
+        },
+        {
+          "heading": "Do you need a mesh?",
+          "body": "Good reasons: a rule that demands encryption inside the cluster, many services by many teams, canary releases by percent. Bad reason: it is modern. For ten services, network policies, an ingress or gateway, and OpenTelemetry are usually enough. A mesh is one more system that you must upgrade and that can fail."
+        },
+        {
+          "heading": "Names to know",
+          "body": "Istio has the most features. Linkerd is small and simple. Consul fits also outside Kubernetes. AWS App Mesh is no longer offered since 30 September 2026: for ECS there is Service Connect, for EKS VPC Lattice."
+        }
+      ],
+      "takeaways": [
+        "mTLS: both sides prove who they are",
+        "A mesh moves security and retries out of the app",
+        "eBPF runs small safe programs in the kernel",
+        "Ask first which problem it solves"
+      ]
     }
   ],
   "labs": [
@@ -1076,6 +1119,12 @@
       "answer": "A DaemonSet runs one pod on every node, for example a log agent. A StatefulSet is for apps that need a stable name and their own disk, such as a database. A Job runs until the work is done, and a CronJob starts Jobs by a timetable. For normal web services I use a Deployment."
     },
     {
+      "id": "why-k8s",
+      "level": "BASIC",
+      "question": "Which problem does Kubernetes solve?",
+      "answer": "Docker runs a container on one machine. With many containers on many machines I need something that decides where they run, starts them again after a failure, connects them, scales them and replaces versions without downtime. In Kubernetes I describe the wanted state, and controllers work all the time to reach it. It is worth it with many services or teams. For one small web app a managed container service is cheaper and simpler."
+    },
+    {
       "id": "i3",
       "level": "INTERMEDIATE",
       "question": "What is the difference between liveness and readiness probes?",
@@ -1116,6 +1165,42 @@
       "level": "INTERMEDIATE",
       "question": "Why should you not use the latest tag?",
       "answer": "You cannot say which code is running, a rollback has no target, and two nodes can run different code under the same name. I use the commit or a version as the tag, or a digest, and I make tags immutable in the registry."
+    },
+    {
+      "id": "ingress-service",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between a Service and an Ingress?",
+      "answer": "A Service gives a group of pods one stable name and address and spreads connections at layer 4. An Ingress works at layer 7: it reads host name and path, ends TLS and sends requests to different Services, so many apps share one load balancer. An Ingress is only a set of rules and does nothing without a controller. For new clusters I would look at the Gateway API, which separates the work of the platform team from that of the app teams."
+    },
+    {
+      "id": "scheduler",
+      "level": "INTERMEDIATE",
+      "question": "How does Kubernetes decide where a pod runs?",
+      "answer": "The scheduler first removes nodes that do not fit: not enough free requests, a taint without a toleration, a wrong label or zone, a volume in another zone. Then it gives points to the rest, for example for an even spread, and takes the best. It counts requests, not the real use, so wrong requests lead to full nodes that do nothing, or to overloaded ones. If no node is left, the pod stays Pending, and the events say why."
+    },
+    {
+      "id": "helm-why",
+      "level": "INTERMEDIATE",
+      "question": "Why use Helm?",
+      "answer": "It packs all files of an app into one chart, with a values file for each environment. I install, upgrade and roll back it as one release. For software from others, such as Prometheus, a chart saves a lot of work. The dangers are templates that nobody can read and a rollback that does not bring the database back. I check changes with helm template or a diff in the pull request, and fix the chart version. For small differences Kustomize is simpler."
+    },
+    {
+      "id": "hpa-math",
+      "level": "INTERMEDIATE",
+      "question": "How does the Horizontal Pod Autoscaler calculate?",
+      "answer": "Every 15 seconds it compares the measured value with the target: wanted = current pods × current value / target, rounded up. With 4 pods at 80% and a target of 50% that is 6.4, so 7. The percentage is based on the CPU request, so without requests it cannot work. It adds pods quickly and waits five minutes before it removes them. If the nodes are full, new pods stay Pending until a node autoscaler adds machines. For queues I would scale on the length, for example with KEDA."
+    },
+    {
+      "id": "rbac-k8s",
+      "level": "INTERMEDIATE",
+      "question": "How do you give a pipeline the right to deploy to one namespace?",
+      "answer": "I create a service account, a Role in this namespace with only the needed verbs on deployments and services, and a RoleBinding that connects them. A ClusterRole with a ClusterRoleBinding would be valid everywhere, so I avoid it. The pipeline gets a short-lived token. I test it with kubectl auth can-i --as, also for things that must be refused. Better still is GitOps: then the pipeline needs no access to the cluster."
+    },
+    {
+      "id": "sidecar-q",
+      "level": "INTERMEDIATE",
+      "question": "What is a sidecar, and what is the price?",
+      "answer": "A second container in the same pod that helps the app, for example a proxy, a log shipper or something that refreshes secrets. They share the network and can share volumes. The app stays unchanged, whatever its language. The price is memory and CPU for each pod, more parts to debug, and the order of start and stop. Kubernetes has real sidecars for that: init containers with restartPolicy Always start before the app and stop after it."
     },
     {
       "id": "i7",
@@ -1176,6 +1261,24 @@
       "level": "ADVANCED",
       "question": "Messages pile up in a queue, but the autoscaler does nothing. Why?",
       "answer": "The autoscaler probably looks at CPU, and a worker that waits for a database uses little CPU. I would scale on the queue length with KEDA, set a maximum that the database can handle, and alert on the age of the oldest message."
+    },
+    {
+      "id": "mesh-q",
+      "level": "ADVANCED",
+      "question": "When would you introduce a service mesh?",
+      "answer": "When there is a need that is hard to meet otherwise: encryption and identity between all services, traffic by percent, or the same metrics for many teams. I would compare it with network policies, the gateway and OpenTelemetry, and name the price: resources, delay, upgrades and knowledge. Then I would test it with two services that are not critical, and begin mTLS in permissive mode before I make it strict. With ten services and a small team my answer is usually: not yet."
+    },
+    {
+      "id": "mtls-q",
+      "level": "ADVANCED",
+      "question": "What does mTLS add to normal TLS?",
+      "answer": "The client also proves who it is with a certificate. Inside a cluster this means a service accepts calls only from known services, not from everybody who reached the network. The traffic is encrypted, and I can write rules by identity instead of by IP address, which changes all the time. It does not check what a service may do in the app, so authorization is still necessary. The hard part is renewing certificates, and I would let a mesh or cert-manager do it."
+    },
+    {
+      "id": "ebpf-q",
+      "level": "ADVANCED",
+      "question": "What is eBPF, and where do you meet it?",
+      "answer": "Small programs that run inside the Linux kernel. The kernel checks them first, so that they cannot crash it. They can look at packets and system calls with little cost and without changing the app. I meet it in Cilium for networking and policies, in Falco and Tetragon for security, and in profilers. For Kubernetes it means one agent for each node instead of one proxy for each pod. It needs a reasonably new kernel and high rights, so I check carefully what I install."
     }
   ],
   "quiz": [
@@ -1431,6 +1534,24 @@
       "correct": 0,
       "why": "With a fixed tag the policy is IfNotPresent. Use a new tag for each build, or a digest.",
       "checks": "One build, one tag. Turn on immutable tags."
+    },
+    {
+      "id": "k8s_hpa_math",
+      "subject": "KUBERNETES",
+      "type": "QUICK_QUIZ",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "How many pods?",
+      "scenario": "A Deployment has 4 pods. The average CPU use is 90% of the request, and the HPA target is 60%. How many pods does it want?",
+      "options": [
+        "6",
+        "5",
+        "8",
+        "4"
+      ],
+      "correct": 0,
+      "why": "4 × 90 / 60 = 6. The result is rounded up when it is not a whole number.",
+      "checks": "Whether you know the formula and that it is based on requests."
     }
   ],
   "scenarios": [

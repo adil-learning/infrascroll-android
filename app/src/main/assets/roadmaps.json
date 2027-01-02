@@ -1,0 +1,1920 @@
+{
+  "roadmaps": [
+    {
+      "id": "zero",
+      "title": "DevOps engineer, from zero",
+      "duration": "35 weeks, about 6 to 8 hours each",
+      "audience": "For you if Linux, networks and the cloud are new. It contains every lesson of the app, in an order that needs no knowledge from before.",
+      "styleTopic": "sdlc",
+      "rules": [
+        "Go faster or slower. What counts is that you do the hands-on parts.",
+        "Ten minutes each day are better than three hours on Sunday.",
+        "Everything that you build goes to GitHub, with a README."
+      ],
+      "phases": [
+        {
+          "title": "1. Foundations",
+          "result": "You work in a Linux terminal without fear, understand networks and use Git every day.",
+          "weeks": [
+            {
+              "title": "How DevOps works, and your first server",
+              "goal": "Understand the job you want, install the lab and take your first steps in Linux.",
+              "items": [
+                "sdlc/cycle",
+                "sdlc/lifecycle",
+                "sdlc/sevencs",
+                "linux/start",
+                "linux/files",
+                "linux/terminal",
+                "career/market",
+                "career/market-lab",
+                "linux/explore-lab"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "linux-permissions",
+                  "title": "A shared folder for the team",
+                  "level": "BASIC"
+                }
+              ]
+            },
+            {
+              "title": "Linux every day",
+              "goal": "Install software, manage users and services, and find what fills a disk.",
+              "items": [
+                "linux/packages",
+                "linux/teams",
+                "linux/services",
+                "linux/process",
+                "linux/team-lab",
+                "linux/no-space"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "linux-disk",
+                  "title": "The log that eats the disk",
+                  "level": "BASIC"
+                }
+              ]
+            },
+            {
+              "title": "How computers talk",
+              "goal": "Follow a request from your laptop to a server, and calculate subnets.",
+              "items": [
+                "networking/basics",
+                "networking/journey",
+                "networking/layers",
+                "networking/subnetting",
+                "networking/sshkeys",
+                "networking/toolbox",
+                "networking/trace-lab",
+                "networking/split-lab"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "net-listen",
+                  "title": "It works on the server, but nobody can reach it",
+                  "level": "BASIC"
+                },
+                {
+                  "id": "net-dns",
+                  "title": "The wrong address",
+                  "level": "BASIC"
+                }
+              ]
+            },
+            {
+              "title": "DNS, TCP and HTTP",
+              "goal": "Read status codes, certificates and connections like a mechanic reads a motor.",
+              "items": [
+                "networking/dns",
+                "networking/tcp",
+                "networking/http",
+                "networking/subnet-lab",
+                "networking/expired-cert",
+                "linux/netadmin",
+                "linux/health"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "net-502",
+                  "title": "502 Bad Gateway",
+                  "level": "INTERMEDIATE"
+                },
+                {
+                  "id": "linux-nginx",
+                  "title": "The web server does not start",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "Git without fear",
+              "goal": "Work in branches, solve conflicts and get lost work back.",
+              "items": [
+                "git/model",
+                "git/undo",
+                "git/branching",
+                "git/inside",
+                "git/conflict-lab",
+                "git/reflog-lab",
+                "git/lost-work",
+                "git/red-main",
+                "sdlc/flow"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "git-lost-commit",
+                  "title": "Bring back the lost work",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "Bash: automate the boring part",
+              "goal": "Write scripts that stop at the first mistake and clean up after themselves.",
+              "items": [
+                "bash/basics",
+                "bash/logic",
+                "bash/text",
+                "bash/robust",
+                "bash/log-lab",
+                "bash/trap-lab",
+                "bash/backup"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "linux-ssh",
+                  "title": "Harden SSH",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "Scripts you can trust",
+              "goal": "Add functions, retries and tests, and finish your first project.",
+              "items": [
+                "bash/functions",
+                "bash/reliable",
+                "bash/quality",
+                "bash/retry-lab",
+                "git/detective",
+                "git/bisect-lab"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "bash-backup",
+                  "title": "A backup script you can trust",
+                  "level": "ADVANCED"
+                }
+              ],
+              "project": {
+                "id": "toolkit",
+                "title": "Server toolkit",
+                "goal": "A public repository with three Bash tools that you would really use: a health report, a backup with rotation, and a clean-up that only shows what it would delete.",
+                "steps": [
+                  "Create a public repository and a README with one sentence for each tool.",
+                  "Write health.sh: disk, memory, load and failed services. It ends with code 1 when something is wrong.",
+                  "Use your backup.sh from the mission.",
+                  "Write cleanup.sh with a dry run as the default.",
+                  "Add a workflow with shellcheck. It may be simple: you improve it in week 12."
+                ],
+                "done": "shellcheck is green, and a friend can use the tools with only the README.",
+                "say": "I wrote small tools for my servers. The clean-up shows first what it would delete, because I know how such scripts go wrong."
+              }
+            }
+          ]
+        },
+        {
+          "title": "2. Build and ship",
+          "result": "You can write a small service, put it in a container and deliver it with a pipeline.",
+          "weeks": [
+            {
+              "title": "Python, part 1",
+              "goal": "Move from Bash to Python: data, errors, other programs and packages.",
+              "items": [
+                "python/start",
+                "python/functions",
+                "python/errors",
+                "python/run",
+                "python/project",
+                "python/health-lab",
+                "python/report-lab",
+                "python/works-laptop"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Python, part 2",
+              "goal": "Talk to APIs, write a real command line tool and test it.",
+              "items": [
+                "python/api",
+                "python/cli",
+                "python/tests",
+                "python/retry-lab",
+                "sdlc/phases",
+                "sdlc/toolchain",
+                "career/portfolio"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Docker, part 1",
+              "goal": "Put an app into a container, connect containers and keep their data.",
+              "items": [
+                "sdlc/twelve",
+                "docker/what",
+                "docker/dockerfile",
+                "docker/containerize",
+                "docker/network",
+                "docker/data",
+                "docker/first-container",
+                "docker/image-lab",
+                "docker/works-here"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Docker, part 2",
+              "goal": "Make images small, fast and safe, and run several containers together.",
+              "items": [
+                "docker/multistage",
+                "docker/layers",
+                "docker/logging",
+                "docker/netvol",
+                "docker/limits",
+                "docker/compose-lab",
+                "docker/slow-start",
+                "docker/disk-full"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "docker-image",
+                  "title": "From a bad image to a good one",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "GitHub Actions, part 1",
+              "goal": "Every push is tested by a machine.",
+              "items": [
+                "githubactions/start",
+                "githubactions/events",
+                "githubactions/data",
+                "githubactions/matrix",
+                "githubactions/first-lab",
+                "githubactions/repair-lab",
+                "githubactions/works-yesterday",
+                "git/actions",
+                "docker/registry",
+                "docker/privreg"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "GitHub Actions, part 2",
+              "goal": "Build, scan and publish an image, and protect the pipeline itself.",
+              "items": [
+                "githubactions/docker",
+                "githubactions/speed",
+                "githubactions/security",
+                "githubactions/image-ci-lab",
+                "githubactions/bad-action",
+                "git/actions-pro",
+                "docker/security",
+                "docker/swarm",
+                "career/cv",
+                "career/experience",
+                "career/readme-lab"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "docker-compose",
+                  "title": "The stack that forgets everything",
+                  "level": "ADVANCED"
+                }
+              ],
+              "project": {
+                "id": "service",
+                "title": "A service with a complete pipeline",
+                "goal": "A small Python API with a database, in containers, with a pipeline that tests, scans and publishes each version.",
+                "steps": [
+                  "Write an API with three routes: /health, /orders (read) and /orders (create). Store the orders in PostgreSQL.",
+                  "Write a Dockerfile with a user that is not root, and a compose.yaml for your laptop.",
+                  "Test with a real database in a service container.",
+                  "The pipeline runs tests, scans with Trivy and publishes the image from main only, with the commit hash as the tag.",
+                  "Pin all actions to a commit, and give each job only the rights it needs.",
+                  "Measure the time of the pipeline and make it shorter. Write down both numbers."
+                ],
+                "done": "A pull request with a broken test cannot be merged, and each image leads back to one commit.",
+                "say": "My pipeline builds the image once and scans it. With caching I brought it from X to Y minutes. Nobody can publish from a pull request."
+              }
+            },
+            {
+              "title": "Jenkins",
+              "goal": "Know the tool that many companies still use, and compare it with GitHub Actions.",
+              "items": [
+                "jenkins/basics",
+                "jenkins/pipeline",
+                "jenkins/agents",
+                "jenkins/secure",
+                "jenkins/patterns",
+                "jenkins/shared",
+                "jenkins/secure-pro",
+                "jenkins/first-pipeline",
+                "jenkins/param-lab",
+                "jenkins/parallel-lab",
+                "jenkins/win-only",
+                "jenkins/controller-down"
+              ],
+              "tasks": [],
+              "missions": []
+            }
+          ]
+        },
+        {
+          "title": "3. Cloud and infrastructure as code",
+          "result": "You build a cloud environment from code, and you can rebuild it at any time.",
+          "weeks": [
+            {
+              "title": "Azure, part 1",
+              "goal": "Identity, storage and machines in Azure, with a budget that protects you.",
+              "items": [
+                "azure/identity",
+                "azure/governance",
+                "azure/storage",
+                "azure/compute",
+                "azure/storage-lab",
+                "azure/vm-lab",
+                "azure/slot-lab",
+                "azure/expired",
+                "career/certs"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Azure, part 2",
+              "goal": "Networks, load balancers, monitoring and costs.",
+              "items": [
+                "azure/network",
+                "azure/cost",
+                "azure/loadbalance",
+                "azure/monitor",
+                "azure/nsg-lab",
+                "azure/cost-lab",
+                "azure/blocked-web",
+                "azure/slow-app"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Azure, part 3",
+              "goal": "Databases, logs and recovery: keep it alive and prove it.",
+              "items": [
+                "azure/database",
+                "azure/kql",
+                "azure/recovery",
+                "azure/migrate",
+                "azure/alert-lab",
+                "azure/restore-lab",
+                "azure/release-502"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Terraform, part 1",
+              "goal": "Describe infrastructure as code, and understand the state.",
+              "items": [
+                "terraform/core",
+                "terraform/reuse",
+                "terraform/state",
+                "terraform/language",
+                "terraform/lifecycle",
+                "terraform/providers",
+                "terraform/local-lab",
+                "terraform/validate-lab",
+                "terraform/lock"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "terraform-drift",
+                  "title": "Somebody changed it by hand",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "Terraform, part 2",
+              "goal": "Structure, pipelines and changes without destroying anything.",
+              "items": [
+                "terraform/advanced",
+                "terraform/structure",
+                "terraform/pipeline",
+                "terraform/surgery",
+                "terraform/secrets",
+                "terraform/associate",
+                "terraform/exammap",
+                "terraform/moved-lab",
+                "terraform/lost-fix"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "terraform-refactor",
+                  "title": "Clean up the code without destroying anything",
+                  "level": "ADVANCED"
+                }
+              ]
+            },
+            {
+              "title": "Azure DevOps, part 1",
+              "goal": "Boards, repositories and your first pipelines at Microsoft.",
+              "items": [
+                "azuredevops/services",
+                "azuredevops/boards",
+                "azuredevops/repos",
+                "azuredevops/pipeline",
+                "azuredevops/start",
+                "azuredevops/variables",
+                "azuredevops/yaml-lab",
+                "azuredevops/policy-lab",
+                "azuredevops/queue",
+                "azuredevops/wrong-build"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Azure DevOps, part 2",
+              "goal": "Deploy with approvals, share packages and work without stored passwords.",
+              "items": [
+                "azuredevops/deploy",
+                "azuredevops/artifacts",
+                "azuredevops/collab",
+                "azuredevops/testplans",
+                "azuredevops/identity",
+                "azuredevops/templates",
+                "azuredevops/template-lab",
+                "azuredevops/expired-sp",
+                "azuredevops/leaked-pat",
+                "githubactions/deploy"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Azure like a professional",
+              "goal": "Bicep, hybrid networks and identity in depth. Now you can book AZ-104.",
+              "items": [
+                "azure/bicep",
+                "azure/hybrid",
+                "azure/identity-pro",
+                "azure/tradeoffs",
+                "azure/bicep-lab",
+                "azure/identity-lab",
+                "azure/private-lab",
+                "terraform/hcp",
+                "terraform/hcpops"
+              ],
+              "tasks": [],
+              "missions": [],
+              "project": {
+                "id": "cloud",
+                "title": "A cloud environment from code",
+                "goal": "The network, the identity and a container service for your API in Azure, created only by a pipeline.",
+                "steps": [
+                  "Write Terraform modules for the network and for the app. Keep the state in a storage account.",
+                  "Use Azure Container Apps with zero as the smallest number of replicas, so that it costs almost nothing while idle.",
+                  "The pipeline logs in with OIDC. There is no client secret anywhere.",
+                  "A pull request shows the plan as a comment. The apply waits for an approval.",
+                  "Delete everything with one command, build it again, and write down how long it takes.",
+                  "Write a table with the cost for each month."
+                ],
+                "done": "The whole environment can be deleted and built again by the pipeline, without one click in the portal.",
+                "say": "I can delete my environment and build it again in X minutes. The pipeline has no stored password, because it uses OIDC."
+              }
+            }
+          ]
+        },
+        {
+          "title": "4. Run it in production",
+          "result": "You run a Kubernetes cluster, see what happens inside it and repair it under pressure. Start to apply for jobs in this phase.",
+          "weeks": [
+            {
+              "title": "Kubernetes, part 1",
+              "goal": "Understand the cluster and bring your first app into it.",
+              "items": [
+                "kubernetes/arch",
+                "kubernetes/pods",
+                "kubernetes/firstlook",
+                "kubernetes/config",
+                "kubernetes/rollout",
+                "kubernetes/services",
+                "kubernetes/deploy-lab",
+                "kubernetes/crashloop",
+                "sdlc/strategies",
+                "sdlc/strategy-lab"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "k8s-service",
+                  "title": "The Service that finds nobody",
+                  "level": "BASIC"
+                }
+              ]
+            },
+            {
+              "title": "Kubernetes, part 2",
+              "goal": "Probes, limits, storage and networks.",
+              "items": [
+                "kubernetes/resources",
+                "kubernetes/workloads",
+                "kubernetes/images",
+                "kubernetes/goodyaml",
+                "kubernetes/networking",
+                "kubernetes/storage",
+                "kubernetes/probe-lab",
+                "kubernetes/oom",
+                "kubernetes/dns"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "k8s-broken-app",
+                  "title": "Three faults in one Deployment",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "Kubernetes, part 3",
+              "goal": "Helm, security, scaling and repair.",
+              "items": [
+                "kubernetes/security",
+                "kubernetes/helm",
+                "kubernetes/operate",
+                "kubernetes/scheduling",
+                "kubernetes/hooks",
+                "kubernetes/autoscale",
+                "kubernetes/debug-lab",
+                "kubernetes/node"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "helm-chart",
+                  "title": "One chart for test and production",
+                  "level": "ADVANCED"
+                }
+              ]
+            },
+            {
+              "title": "Platforms and deeper networks",
+              "goal": "Many teams on one cluster, and how packets really travel. Now you can prepare for the CKA.",
+              "items": [
+                "kubernetes/tenancy",
+                "kubernetes/cleanup",
+                "kubernetes/mesh",
+                "azure/aks",
+                "sdlc/platform",
+                "networking/design",
+                "networking/packets",
+                "networking/scale",
+                "networking/containers",
+                "networking/proxy-lab",
+                "networking/idle-reset"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Observability, part 1",
+              "goal": "Metrics, logs and traces: see what a system does.",
+              "items": [
+                "observability/why",
+                "observability/metrics",
+                "observability/promql",
+                "observability/logs",
+                "observability/traces",
+                "observability/promql-lab",
+                "observability/loki-lab",
+                "sdlc/metrics",
+                "linux/trouble",
+                "career/apply"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Observability, part 2",
+              "goal": "Alerts that wake you only when users suffer. Finish the project and start to apply.",
+              "items": [
+                "observability/otel",
+                "observability/context",
+                "observability/practice",
+                "observability/alerts",
+                "observability/cost",
+                "observability/k8s",
+                "observability/otel-lab",
+                "observability/slow-checkout",
+                "observability/alert-storm",
+                "observability/bill",
+                "sdlc/sre",
+                "sdlc/monitor-lab",
+                "sdlc/budget-lab",
+                "career/interview",
+                "career/answer"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "alert-rules",
+                  "title": "An alert that wakes you only when it matters",
+                  "level": "ADVANCED"
+                }
+              ],
+              "project": {
+                "id": "platform",
+                "title": "A small platform on Kubernetes",
+                "goal": "Your API in a cluster, delivered with GitOps and watched with metrics and alerts.",
+                "steps": [
+                  "Write a Helm chart with values for test and production.",
+                  "Install Argo CD. It brings the chart from Git into the cluster. Nobody uses kubectl apply any more.",
+                  "Add probes, limits, a disruption budget and network policies.",
+                  "Install Prometheus and Grafana. Build one dashboard with rate, errors and duration.",
+                  "Write one alert on the error budget, with a runbook.",
+                  "Break it on purpose in three ways, and write a short postmortem for each."
+                ],
+                "done": "A change in Git reaches the cluster without your hands, and an alert comes before a user would complain.",
+                "say": "I broke my own platform in three ways to test the alerts. One of them did not fire, and this is how I repaired it."
+              }
+            }
+          ]
+        },
+        {
+          "title": "5. Complete and get hired",
+          "result": "You know the second big cloud, think about security and pass interviews.",
+          "weeks": [
+            {
+              "title": "Ansible",
+              "goal": "Configure many servers with one file.",
+              "items": [
+                "ansible/idea",
+                "ansible/inventory",
+                "ansible/playbook",
+                "ansible/variables",
+                "ansible/templates",
+                "ansible/roles",
+                "ansible/ping-lab",
+                "ansible/site-lab",
+                "ansible/snowflake"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Servers in depth",
+              "goal": "Safe changes on many servers, secrets, and Linux performance.",
+              "items": [
+                "ansible/vault",
+                "ansible/safe",
+                "ansible/quality",
+                "ansible/vault-lab",
+                "ansible/locked-out",
+                "linux/storage",
+                "linux/security",
+                "linux/performance",
+                "linux/disk-lab",
+                "linux/killed-db"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "AWS, part 1",
+              "goal": "Use what you know from Azure to learn the largest cloud quickly.",
+              "items": [
+                "aws/map",
+                "aws/account",
+                "aws/iam",
+                "aws/vpc",
+                "aws/compute",
+                "aws/s3",
+                "aws/bucket-lab",
+                "aws/account-lab",
+                "aws/leaked-key",
+                "python/cloud"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "AWS, part 2",
+              "goal": "Containers, data, monitoring and design.",
+              "items": [
+                "aws/containers",
+                "aws/data",
+                "aws/watch",
+                "aws/design",
+                "aws/network-lab",
+                "aws/ip-exhaust",
+                "python/speed",
+                "python/cleanup-gone-wrong"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "DevSecOps, part 1",
+              "goal": "Secrets, scans and safe images.",
+              "items": [
+                "devsecops/idea",
+                "devsecops/threat",
+                "devsecops/secrets",
+                "devsecops/code",
+                "devsecops/images",
+                "devsecops/history-lab",
+                "devsecops/netpol-lab",
+                "devsecops/log4shell",
+                "sdlc/devsecops"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "DevSecOps, part 2",
+              "goal": "Supply chain, policies and incidents.",
+              "items": [
+                "devsecops/supply",
+                "devsecops/policy",
+                "devsecops/cluster",
+                "devsecops/incident",
+                "devsecops/pod-lab",
+                "devsecops/miner",
+                "sdlc/release",
+                "sdlc/choose-strategy",
+                "sdlc/canary-blind",
+                "sdlc/observability",
+                "sdlc/incident",
+                "sdlc/resilience",
+                "sdlc/chaos",
+                "sdlc/release-lab",
+                "sdlc/friday",
+                "sdlc/cascade",
+                "linux/incident-lab"
+              ],
+              "tasks": [],
+              "missions": [],
+              "project": {
+                "id": "secure",
+                "title": "Secure your own platform",
+                "goal": "Attack and protect what you have built, and write a report that a manager can read.",
+                "steps": [
+                  "Draw your platform, and find five dangers with STRIDE.",
+                  "Create an SBOM and sign the image in the pipeline.",
+                  "The cluster refuses images without a signature, and pods that run as root.",
+                  "Scan everything. Repair what has a fix, and write a reason and an end date for the rest.",
+                  "Write a report of one page: what was the risk, what did you change, what is left?"
+                ],
+                "done": "An unsigned image cannot start in your cluster, and you can prove it.",
+                "say": "I tried to start an unsigned image in my own cluster, and it was refused. I can explain which attack this stops, and which it does not."
+              }
+            },
+            {
+              "title": "Get hired",
+              "goal": "Practise interviews, system design and the final incident.",
+              "items": [
+                "career/design",
+                "career/last48",
+                "career/offer",
+                "career/mock-lab",
+                "career/no-answers",
+                "career/live-task"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "final-incident",
+                  "title": "The final incident: the shop is down",
+                  "level": "ADVANCED"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "devops",
+      "title": "DevOps engineer, for IT professionals",
+      "duration": "24 weeks: one hour on weekdays, two to three at the weekend",
+      "audience": "For you if you have run servers, networks or support before. It skips the beginning and puts cloud, automation and Kubernetes on top of what you know.",
+      "styleTopic": "kubernetes",
+      "rules": [
+        "Ten minutes: repeat yesterday. Thirty-five: learn one thing. Fifteen: type it, break it, repair it.",
+        "At the weekend only build and write. No new theory.",
+        "Every topic ends with something in GitHub that other people can read.",
+        "One source for each topic. Collecting links is not learning.",
+        "Set a budget alert before the first cloud resource, and delete everything after each lab."
+      ],
+      "phases": [
+        {
+          "title": "1. Check your foundations",
+          "result": "You prove in two weeks that the basics are there, and you find the gaps.",
+          "weeks": [
+            {
+              "title": "Linux under pressure",
+              "goal": "Do not read what you know. Repair first, and read only where you got stuck.",
+              "items": [
+                "linux/trouble",
+                "linux/services",
+                "linux/storage",
+                "linux/performance",
+                "linux/security",
+                "linux/incident-lab",
+                "linux/no-space",
+                "career/experience"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-repo",
+                  "text": "Create a public repository for your notes. One page for each week is enough."
+                },
+                {
+                  "id": "devops-linux",
+                  "text": "Explain aloud without looking: systemd, journalctl, LVM, file permissions, and who listens on port 443."
+                }
+              ],
+              "missions": [
+                {
+                  "id": "linux-disk",
+                  "title": "The log that eats the disk",
+                  "level": "BASIC"
+                },
+                {
+                  "id": "linux-nginx",
+                  "title": "The web server does not start",
+                  "level": "INTERMEDIATE"
+                },
+                {
+                  "id": "linux-ssh",
+                  "title": "Harden SSH",
+                  "level": "INTERMEDIATE"
+                }
+              ],
+              "gate": "You solved the three missions without the solution."
+            },
+            {
+              "title": "Network, Git and scripts",
+              "goal": "The same check for networks, Git and Bash, and your first small project.",
+              "items": [
+                "networking/dns",
+                "networking/tcp",
+                "networking/packets",
+                "networking/proxy-lab",
+                "git/undo",
+                "git/branching",
+                "git/detective",
+                "git/conflict-lab",
+                "bash/robust",
+                "bash/reliable",
+                "sdlc/metrics"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-python",
+                  "text": "Know one language well enough for small tools. If Python is new, take the first three lessons of the Python topic."
+                }
+              ],
+              "missions": [
+                {
+                  "id": "net-502",
+                  "title": "502 Bad Gateway",
+                  "level": "INTERMEDIATE"
+                },
+                {
+                  "id": "net-dns",
+                  "title": "The wrong address",
+                  "level": "BASIC"
+                },
+                {
+                  "id": "git-lost-commit",
+                  "title": "Bring back the lost work",
+                  "level": "INTERMEDIATE"
+                },
+                {
+                  "id": "bash-backup",
+                  "title": "A backup script you can trust",
+                  "level": "ADVANCED"
+                }
+              ],
+              "project": {
+                "id": "baseline",
+                "title": "Automated server baseline",
+                "goal": "A script that brings a fresh Linux server into a good state and can run again and again without harm.",
+                "steps": [
+                  "Write a script: users, SSH settings, firewall, updates, Nginx with one page.",
+                  "Run it twice. The second run changes nothing.",
+                  "Add a health check that runs every five minutes and writes only when something is wrong.",
+                  "Test it on a new container or VM, not on the one where you wrote it."
+                ],
+                "done": "A fresh server is ready with one command, and the README says what the script changes.",
+                "say": "I automated what I used to do by hand on servers. The important part is that it can run twice without breaking anything."
+              }
+            }
+          ]
+        },
+        {
+          "title": "2. Cloud architecture on AWS",
+          "result": "You design in the cloud, and do not only operate servers there.",
+          "weeks": [
+            {
+              "title": "Account and identity",
+              "goal": "A safe account first, then who may do what.",
+              "items": [
+                "aws/map",
+                "aws/account",
+                "aws/iam",
+                "aws/account-lab",
+                "aws/leaked-key"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-budget",
+                  "text": "Turn on MFA for the root user, set a budget alert, and never use root again."
+                },
+                {
+                  "id": "devops-crossaccount",
+                  "text": "Draw how a person in one account gets a role in another account, and who has to trust whom."
+                }
+              ],
+              "missions": [
+                {
+                  "id": "aws-bucket",
+                  "title": "An open bucket",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "The network",
+              "goal": "Build a VPC and know why each part is there.",
+              "items": [
+                "aws/vpc",
+                "aws/network-lab",
+                "aws/ip-exhaust",
+                "networking/subnetting",
+                "networking/scale"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-vpcmap",
+                  "text": "Write a table: what you know from the office (VLAN, firewall, VPN) and its name in AWS."
+                }
+              ],
+              "missions": [
+                {
+                  "id": "aws-network",
+                  "title": "Build a network with a private database subnet",
+                  "level": "ADVANCED"
+                }
+              ],
+              "gate": "You can draw a VPC with public and private subnets in two zones from memory."
+            },
+            {
+              "title": "Machines and data",
+              "goal": "Auto Scaling, load balancers, S3 and databases.",
+              "items": [
+                "aws/compute",
+                "aws/s3",
+                "aws/data",
+                "aws/bucket-lab",
+                "sdlc/resilience"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-3tier",
+                  "text": "Build three tiers by hand once: load balancer, Auto Scaling group, RDS. Take screenshots, then delete it. In phase 3 you write it as code."
+                }
+              ],
+              "missions": []
+            },
+            {
+              "title": "Design and recovery",
+              "goal": "See what happens, plan for failure, and write your first design document.",
+              "items": [
+                "aws/containers",
+                "aws/watch",
+                "aws/design",
+                "azure/recovery",
+                "azure/migrate"
+              ],
+              "tasks": [],
+              "missions": [],
+              "project": {
+                "id": "migrationdoc",
+                "title": "A migration plan for a three-tier app",
+                "goal": "A document like the ones architects write: how an old app from the office moves to AWS.",
+                "steps": [
+                  "Draw the app today and in AWS.",
+                  "Choose for each part: move, change or replace it, and write why.",
+                  "Calculate the monthly cost with the AWS calculator.",
+                  "Set RPO and RTO, and show how the design reaches them.",
+                  "Write the steps of the cutover and the way back."
+                ],
+                "done": "Somebody else understands the plan in ten minutes and knows what it costs.",
+                "say": "I compared two options and chose the simpler one. I can tell you what we give up, and what would change my mind."
+              }
+            }
+          ]
+        },
+        {
+          "title": "3. Infrastructure as code",
+          "result": "Everything that you clicked, you can now create from Git.",
+          "weeks": [
+            {
+              "title": "Terraform: the basics",
+              "goal": "State, variables and modules.",
+              "items": [
+                "terraform/core",
+                "terraform/reuse",
+                "terraform/state",
+                "terraform/language",
+                "terraform/local-lab",
+                "terraform/lock"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "terraform-drift",
+                  "title": "Somebody changed it by hand",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "Terraform: for a team",
+              "goal": "Change a running system without destroying it.",
+              "items": [
+                "terraform/lifecycle",
+                "terraform/providers",
+                "terraform/advanced",
+                "terraform/structure",
+                "terraform/secrets",
+                "terraform/validate-lab",
+                "terraform/moved-lab",
+                "terraform/lost-fix"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "terraform-refactor",
+                  "title": "Clean up the code without destroying anything",
+                  "level": "ADVANCED"
+                }
+              ]
+            },
+            {
+              "title": "Pipeline and Ansible",
+              "goal": "Nobody runs apply on a laptop any more. Ansible configures what Terraform creates.",
+              "items": [
+                "terraform/pipeline",
+                "terraform/surgery",
+                "ansible/idea",
+                "ansible/inventory",
+                "ansible/playbook",
+                "ansible/roles",
+                "ansible/safe",
+                "ansible/ping-lab",
+                "ansible/site-lab"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "ansible-web",
+                  "title": "Two web servers with one playbook",
+                  "level": "INTERMEDIATE"
+                }
+              ],
+              "project": {
+                "id": "landingzone",
+                "title": "A small landing zone in Terraform",
+                "goal": "Network, roles, state, tags and one workload, in modules that can be used again.",
+                "steps": [
+                  "Keep the state in S3 with versioning and the lock in S3.",
+                  "Write modules for the network and the workload, with inputs that are checked.",
+                  "Set the tags owner, environment and cost centre in one place.",
+                  "Show the plan in the pull request, and apply only after the merge.",
+                  "Write down the monthly cost and one command that removes everything."
+                ],
+                "done": "You can delete the environment and build it again without the console.",
+                "say": "The state is locked and versioned, and apply runs only in the pipeline. I chose small modules, because one large module makes each change risky."
+              }
+            }
+          ]
+        },
+        {
+          "title": "4. Containers and Kubernetes",
+          "result": "You run Kubernetes the way you ran servers: calmly, and with a runbook.",
+          "weeks": [
+            {
+              "title": "Docker, done properly",
+              "goal": "Small, safe images and local stacks.",
+              "items": [
+                "docker/dockerfile",
+                "docker/multistage",
+                "docker/netvol",
+                "docker/limits",
+                "docker/security",
+                "docker/registry",
+                "docker/image-lab",
+                "docker/compose-lab",
+                "docker/slow-start"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "docker-image",
+                  "title": "From a bad image to a good one",
+                  "level": "INTERMEDIATE"
+                },
+                {
+                  "id": "docker-compose",
+                  "title": "The stack that forgets everything",
+                  "level": "ADVANCED"
+                }
+              ]
+            },
+            {
+              "title": "The core of Kubernetes",
+              "goal": "Pods, Services, settings and releases.",
+              "items": [
+                "kubernetes/arch",
+                "kubernetes/pods",
+                "kubernetes/config",
+                "kubernetes/rollout",
+                "kubernetes/services",
+                "kubernetes/deploy-lab",
+                "kubernetes/crashloop"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "k8s-service",
+                  "title": "The Service that finds nobody",
+                  "level": "BASIC"
+                }
+              ]
+            },
+            {
+              "title": "When it breaks",
+              "goal": "Limits, network, storage, and the five usual failures.",
+              "items": [
+                "kubernetes/resources",
+                "kubernetes/images",
+                "kubernetes/networking",
+                "kubernetes/storage",
+                "kubernetes/probe-lab",
+                "kubernetes/debug-lab",
+                "kubernetes/oom"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-five",
+                  "text": "For each of these write three lines (what you see, first command, usual cause): CrashLoopBackOff, OOMKilled, ImagePullBackOff, Pending, Service without endpoints."
+                }
+              ],
+              "missions": [
+                {
+                  "id": "k8s-broken-app",
+                  "title": "Three faults in one Deployment",
+                  "level": "INTERMEDIATE"
+                }
+              ],
+              "gate": "You find each of the five failures in under five minutes."
+            },
+            {
+              "title": "Operate it",
+              "goal": "Helm, permissions, scaling and upgrades.",
+              "items": [
+                "kubernetes/security",
+                "kubernetes/helm",
+                "kubernetes/operate",
+                "kubernetes/scheduling",
+                "kubernetes/autoscale",
+                "kubernetes/dns",
+                "kubernetes/node"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "helm-chart",
+                  "title": "One chart for test and production",
+                  "level": "ADVANCED"
+                }
+              ],
+              "project": {
+                "id": "k8sapp",
+                "title": "An app on Kubernetes with a runbook",
+                "goal": "Two or three services with Helm, limits, probes, and a tested guide for failures.",
+                "steps": [
+                  "Use the lab cluster, kind or minikube. No cloud costs.",
+                  "Write one chart with values for two environments.",
+                  "Add requests, limits, probes, a disruption budget and a gateway or ingress.",
+                  "Cause the five failures on purpose, and write the runbook while you repair them."
+                ],
+                "done": "A friend can repair a failure with only your runbook.",
+                "say": "I broke it in five ways and wrote the runbook from that. The most surprising one was the readiness probe."
+              }
+            }
+          ]
+        },
+        {
+          "title": "5. Delivery: CI/CD, GitOps and security",
+          "result": "You design pipelines that are fast, safe and easy to check.",
+          "weeks": [
+            {
+              "title": "GitHub Actions in depth",
+              "goal": "Reuse, login without keys, and caching.",
+              "items": [
+                "githubactions/events",
+                "githubactions/data",
+                "githubactions/matrix",
+                "githubactions/docker",
+                "githubactions/deploy",
+                "githubactions/speed",
+                "githubactions/repair-lab",
+                "githubactions/works-yesterday"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-oidc",
+                  "text": "Replace a stored cloud key with OIDC in one of your repositories."
+                }
+              ],
+              "missions": [
+                {
+                  "id": "actions-workflow",
+                  "title": "Repair and secure a GitHub Actions workflow",
+                  "level": "INTERMEDIATE"
+                }
+              ]
+            },
+            {
+              "title": "Jenkins, and a safe pipeline",
+              "goal": "Many large companies use Jenkins. Know it, and protect every pipeline.",
+              "items": [
+                "jenkins/pipeline",
+                "jenkins/agents",
+                "jenkins/shared",
+                "jenkins/secure-pro",
+                "jenkins/parallel-lab",
+                "jenkins/controller-down",
+                "githubactions/security",
+                "githubactions/image-ci-lab",
+                "githubactions/bad-action"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "GitOps and gates",
+              "goal": "Git is the truth, the cluster follows, and bad things are stopped early.",
+              "items": [
+                "devsecops/secrets",
+                "devsecops/code",
+                "devsecops/images",
+                "devsecops/supply",
+                "devsecops/policy",
+                "devsecops/history-lab",
+                "sdlc/release",
+                "sdlc/strategies",
+                "sdlc/choose-strategy",
+                "sdlc/release-lab",
+                "sdlc/strategy-lab",
+                "sdlc/canary-blind"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "git-secret",
+                  "title": "A password in the history",
+                  "level": "ADVANCED"
+                },
+                {
+                  "id": "k8s-netpol",
+                  "title": "Close the network around the database",
+                  "level": "ADVANCED"
+                }
+              ],
+              "project": {
+                "id": "gitops",
+                "title": "From a commit to the cluster",
+                "goal": "Test, scan, sign, publish, and let Argo CD bring it into the cluster, with a way back that you have practised.",
+                "steps": [
+                  "The pipeline tests, scans and publishes the image with the commit as the tag.",
+                  "It changes the version in a second repository. Argo CD does the rest.",
+                  "A serious finding with an existing fix stops the pipeline.",
+                  "Make a bad release on purpose, and go back. Measure the time.",
+                  "If you have time, build the same in Jenkins and compare."
+                ],
+                "done": "The pipeline has no access to the cluster, and the way back is documented with a time.",
+                "say": "I went back to the old version in X seconds by reverting one commit. I can show the run that failed because of the scan."
+              }
+            }
+          ]
+        },
+        {
+          "title": "6. SRE, security and cost",
+          "result": "You measure reliability and learn from failures. This is where seniors differ.",
+          "weeks": [
+            {
+              "title": "Metrics and logs",
+              "goal": "Prometheus, Grafana, and logs that you can search.",
+              "items": [
+                "observability/metrics",
+                "observability/promql",
+                "observability/logs",
+                "observability/k8s",
+                "observability/promql-lab",
+                "observability/loki-lab"
+              ],
+              "tasks": [],
+              "missions": [
+                {
+                  "id": "alert-rules",
+                  "title": "An alert that wakes you only when it matters",
+                  "level": "ADVANCED"
+                }
+              ]
+            },
+            {
+              "title": "SLOs and alerts",
+              "goal": "Targets, error budgets, and alerts that people trust.",
+              "items": [
+                "observability/traces",
+                "observability/otel",
+                "observability/alerts",
+                "observability/practice",
+                "observability/otel-lab",
+                "observability/alert-storm",
+                "observability/slow-checkout",
+                "sdlc/sre",
+                "sdlc/budget-lab"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Security and cost",
+              "goal": "Two things that management asks about.",
+              "items": [
+                "devsecops/threat",
+                "devsecops/cluster",
+                "devsecops/incident",
+                "devsecops/pod-lab",
+                "devsecops/miner",
+                "observability/cost",
+                "observability/bill",
+                "azure/cost"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-unused",
+                  "text": "Write a script that finds unused disks, old snapshots and forgotten addresses. It only reports and does not delete."
+                }
+              ],
+              "missions": [
+                {
+                  "id": "k8s-secure-pod",
+                  "title": "A pod that passes the strict rules",
+                  "level": "ADVANCED"
+                }
+              ]
+            },
+            {
+              "title": "Game day",
+              "goal": "Break your own platform and learn from it.",
+              "items": [
+                "sdlc/chaos",
+                "sdlc/incident",
+                "sdlc/cascade",
+                "sdlc/friday",
+                "kubernetes/hooks",
+                "python/cleanup-gone-wrong"
+              ],
+              "tasks": [],
+              "missions": [],
+              "project": {
+                "id": "gameday",
+                "title": "SLOs and a game day",
+                "goal": "Two SLOs for your app, a dashboard, and a planned failure with a postmortem.",
+                "steps": [
+                  "Define two SLOs: one for errors, one for response time.",
+                  "Build one dashboard and two alerts on the error budget.",
+                  "Invite somebody to break something without telling you what.",
+                  "Write the postmortem with a timeline, and repair the two most important points.",
+                  "Restore a backup with the clock running."
+                ],
+                "done": "The postmortem shows how long the alert, the search and the repair took.",
+                "say": "The alert came after X minutes. That was too late, so I changed the rule and repeated the test."
+              }
+            }
+          ]
+        },
+        {
+          "title": "7. Think bigger, and get the job",
+          "result": "You talk about platforms, migrations and trade-offs, and you show one large project.",
+          "weeks": [
+            {
+              "title": "Platforms",
+              "goal": "Help many teams to work safely by themselves.",
+              "items": [
+                "sdlc/platform",
+                "sdlc/twelve",
+                "kubernetes/tenancy",
+                "kubernetes/mesh",
+                "terraform/hcp"
+              ],
+              "tasks": [],
+              "missions": []
+            },
+            {
+              "title": "Design and trade-offs",
+              "goal": "There is no right answer, only good reasons.",
+              "items": [
+                "azure/tradeoffs",
+                "career/design",
+                "career/certs",
+                "networking/design"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-sketch",
+                  "text": "Draw a system in 20 minutes: a shop in two zones. Then name three things that can fail."
+                },
+                {
+                  "id": "devops-stories",
+                  "text": "Write five stories from your work: an outage, a migration, something automated, money saved, a difficult person."
+                }
+              ],
+              "missions": []
+            },
+            {
+              "title": "The large project",
+              "goal": "Put it all together and explain it like in a design review.",
+              "items": [
+                "career/portfolio",
+                "career/cv",
+                "career/answer",
+                "career/readme-lab"
+              ],
+              "tasks": [],
+              "missions": [],
+              "project": {
+                "id": "capstone",
+                "title": "An old app moves to the cloud",
+                "goal": "The plan from phase 2 becomes real: code, pipeline, cluster, alerts, costs and risks in one case study.",
+                "steps": [
+                  "Use what you have built already. Nothing has to be new.",
+                  "One page of overview with a picture, and links to the repositories.",
+                  "Show how you move, and how you go back.",
+                  "Show costs, SLOs and the results of the recovery test.",
+                  "Present it aloud in 15 minutes, and record it."
+                ],
+                "done": "You can answer \"why not simpler?\" for every part.",
+                "say": "This is one story from the old server to the cluster. Please choose any part, and I will go deeper."
+              }
+            },
+            {
+              "title": "Interviews",
+              "goal": "Practise aloud, and finish with the final incident.",
+              "items": [
+                "career/interview",
+                "career/apply",
+                "career/last48",
+                "career/mock-lab",
+                "career/live-task",
+                "career/no-answers"
+              ],
+              "tasks": [
+                {
+                  "id": "devops-weekly",
+                  "text": "Each week say two scenario answers aloud, with a recording, until you have the job."
+                },
+                {
+                  "id": "devops-cert",
+                  "text": "Decide on a certificate: AWS Solutions Architect Associate, CKA or Terraform Associate. Or none: projects come first."
+                }
+              ],
+              "missions": [
+                {
+                  "id": "final-incident",
+                  "title": "The final incident: the shop is down",
+                  "level": "ADVANCED"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "azure",
+      "title": "Azure cloud engineer",
+      "duration": "31 days, about 15 hours each week",
+      "audience": "For you if you passed AZ-104 or have worked with servers for some time, and you want a job with Azure soon. Five projects, each with proof. If networks are new to you, read the first two Networking lessons before you begin.",
+      "styleTopic": "azure",
+      "rules": [
+        "Set a budget alert before the first resource. One resource group for each project, deleted after each session.",
+        "Firewall, Bastion, Application Gateway and Site Recovery cost money every hour. Build, take screenshots, delete.",
+        "Each morning 15 minutes: repeat the lab of yesterday from memory.",
+        "Write one line for each decision: what you chose, and why not the other.",
+        "Send your first applications around day 15. Companies need weeks to answer."
+      ],
+      "phases": [
+        {
+          "title": "1. Core operations",
+          "result": "You create a VM, storage and a web app from the command line without looking anything up.",
+          "weeks": [
+            {
+              "title": "Subscription, commands and machines",
+              "goal": "Order first: names, tags and a budget. Then a VM from birth to restore.",
+              "items": [
+                "azure/identity",
+                "azure/governance",
+                "azure/compute",
+                "azure/vm-lab"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-budget",
+                  "text": "Turn on MFA and set a monthly budget with an alert."
+                },
+                {
+                  "id": "azure-names",
+                  "text": "Choose a rule for names and tags, for example rg-app-env-region with owner, env and costcenter, and use it everywhere."
+                },
+                {
+                  "id": "azure-sheet",
+                  "text": "Start your own sheet of commands. Write only what you had to look up."
+                }
+              ],
+              "missions": [],
+              "label": "Days 1–2"
+            },
+            {
+              "title": "Storage, web apps and restore",
+              "goal": "Three services that you meet in every company, and your first measured restore.",
+              "items": [
+                "azure/storage",
+                "azure/database",
+                "azure/storage-lab",
+                "azure/slot-lab",
+                "azure/restore-lab",
+                "azure/expired"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-vmbackup",
+                  "text": "Protect a VM with a Recovery Services vault and restore one file. Plan time for cleaning up: soft delete keeps the backup for days and can block the deletion of the vault."
+                },
+                {
+                  "id": "azure-sas",
+                  "text": "Compare access with an account key, a SAS and RBAC. Write one sentence on when you use each."
+                }
+              ],
+              "missions": [],
+              "label": "Days 3–5",
+              "gate": "Resource group, VM, storage account and web app in under 30 minutes, without documentation."
+            }
+          ]
+        },
+        {
+          "title": "2. Network and security",
+          "result": "Services have private addresses, people have few rights, and the code has no passwords.",
+          "weeks": [
+            {
+              "title": "Hub and spoke",
+              "goal": "The network that most companies use.",
+              "items": [
+                "azure/network",
+                "azure/hybrid",
+                "azure/loadbalance",
+                "azure/nsg-lab",
+                "azure/blocked-web",
+                "networking/subnetting"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-hub",
+                  "text": "Build a hub and two spokes with peering and a route table. Show that the spokes do not see each other at first."
+                },
+                {
+                  "id": "azure-bastion",
+                  "text": "Connect to a VM without a public address through Azure Bastion. Then delete Bastion."
+                },
+                {
+                  "id": "azure-draw",
+                  "text": "Draw hub and spoke from memory and explain it aloud in two minutes."
+                }
+              ],
+              "missions": [],
+              "label": "Days 6–8"
+            },
+            {
+              "title": "Private, and without passwords",
+              "goal": "Private endpoints, managed identities, PIM and policies.",
+              "items": [
+                "azure/identity-pro",
+                "azure/private-lab",
+                "azure/identity-lab"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-role",
+                  "text": "Write your own role with few rights and give it to a group on one resource group."
+                },
+                {
+                  "id": "azure-pim",
+                  "text": "Test PIM with a trial of Entra ID P2: activate a role for one hour, with a reason."
+                },
+                {
+                  "id": "azure-policy",
+                  "text": "Assign three policies: required tags, allowed regions, no public addresses on network cards. Look at the result after a day."
+                },
+                {
+                  "id": "azure-defender",
+                  "text": "Read the recommendations of Defender for Cloud and repair three."
+                }
+              ],
+              "missions": [],
+              "label": "Days 9–11",
+              "gate": "You show the private DNS answer and an app that reads a secret without a password.",
+              "project": {
+                "id": "privateapp",
+                "title": "A private app without secrets",
+                "goal": "A web app with a database and storage that cannot be reached from the internet.",
+                "steps": [
+                  "App Service with VNet integration, Azure SQL and a storage account.",
+                  "Private endpoints with private DNS zones. Public access is off.",
+                  "The app signs in with a managed identity. There is no connection password anywhere.",
+                  "Collect the proof: nslookup inside and outside, a refused access, the settings without a secret."
+                ],
+                "done": "The README shows both nslookup answers and a list of settings without a password.",
+                "say": "The endpoint was easy. DNS was the real work: without the link to the network, the app still got the public address."
+              }
+            }
+          ]
+        },
+        {
+          "title": "3. Automation",
+          "result": "One push builds your environment.",
+          "weeks": [
+            {
+              "title": "Bicep",
+              "goal": "Your network as code, with a preview before each change.",
+              "items": [
+                "azure/bicep",
+                "azure/bicep-lab",
+                "terraform/core"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-report",
+                  "text": "Write a script that lists resources without tags, unused disks and unused public addresses."
+                }
+              ],
+              "missions": [],
+              "label": "Days 12–14",
+              "project": {
+                "id": "azurelz",
+                "title": "A small landing zone in Bicep",
+                "goal": "Policies, hub and spoke, and central logs, in modules.",
+                "steps": [
+                  "Modules for network, policies and the Log Analytics workspace.",
+                  "Policies for tags, regions and public addresses.",
+                  "Save the output of what-if and the compliance view.",
+                  "Write the monthly cost into the README, and which parts you delete after the demonstration."
+                ],
+                "done": "You delete everything and build the same again with one command.",
+                "say": "Bicep needs no state file, so there is nothing to protect. For several clouds I would choose Terraform."
+              }
+            },
+            {
+              "title": "Terraform and a pipeline without keys",
+              "goal": "The same with Terraform, and GitHub Actions that signs in with OIDC.",
+              "items": [
+                "terraform/state",
+                "terraform/pipeline",
+                "githubactions/start",
+                "githubactions/deploy",
+                "azuredevops/pipeline",
+                "azuredevops/deploy",
+                "azure/aks",
+                "sdlc/strategies",
+                "sdlc/choose-strategy",
+                "sdlc/strategy-lab",
+                "career/cv",
+                "career/apply"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-tfstate",
+                  "text": "Build the same network with Terraform. Keep the state in a storage account."
+                },
+                {
+                  "id": "azure-apply",
+                  "text": "Send the first five applications. Choose jobs that fit, and adapt your CV."
+                }
+              ],
+              "missions": [],
+              "label": "Days 15–18",
+              "gate": "A push to main deploys, a pull request shows the change, and no secret is stored.",
+              "project": {
+                "id": "azurecicd",
+                "title": "A release without downtime",
+                "goal": "Infrastructure and app go live through a pipeline with a check and a way back.",
+                "steps": [
+                  "Sign in to Azure with a federated credential. No secret in GitHub.",
+                  "A pull request shows what-if or the plan.",
+                  "After the merge: deploy to the staging slot, test /health, swap.",
+                  "Make one release that fails on purpose, and show that production did not notice.",
+                  "Protect main, and let a person approve production."
+                ],
+                "done": "There is one green run, one red run and a documented way back.",
+                "say": "The red run is the one I like to show: the check stopped it before the swap, and no user noticed."
+              }
+            }
+          ]
+        },
+        {
+          "title": "4. Monitoring and recovery",
+          "result": "You notice failures, and you have tested how to come back.",
+          "weeks": [
+            {
+              "title": "See it before the users call",
+              "goal": "Logs, queries and an alert that really arrives.",
+              "items": [
+                "azure/monitor",
+                "azure/kql",
+                "azure/alert-lab",
+                "azure/slow-app",
+                "azure/release-502"
+              ],
+              "tasks": [],
+              "missions": [],
+              "label": "Days 19–21",
+              "project": {
+                "id": "azuredrill",
+                "title": "An incident drill",
+                "goal": "Monitoring for your app, then a failure on purpose and a postmortem.",
+                "steps": [
+                  "Send diagnostic settings to one workspace, if possible with a policy.",
+                  "Save ten KQL queries with clear names.",
+                  "One metric alert and one log alert with an action group.",
+                  "Break something: a deny rule, a full disk or an expired certificate.",
+                  "Find it only with logs, and write one page: timeline, cause, prevention."
+                ],
+                "done": "The email of the alert, the query that found it and the postmortem are in the repository.",
+                "say": "I needed X minutes from the alert to the cause. The query for recent changes was the one that helped."
+              }
+            },
+            {
+              "title": "Backup, a second region and cost",
+              "goal": "Measure RPO and RTO instead of believing in them.",
+              "items": [
+                "azure/recovery",
+                "azure/cost",
+                "azure/cost-lab"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-zones",
+                  "text": "Explain the difference between an availability set, zones and a second region, with one example for each."
+                },
+                {
+                  "id": "azure-savings",
+                  "text": "Find three ways to save money in your lab, with the amount."
+                }
+              ],
+              "missions": [],
+              "label": "Days 22–24",
+              "gate": "An alert reached you, a restore and a failover have measured times, and one postmortem is written.",
+              "project": {
+                "id": "azuredr",
+                "title": "Recovery with proof",
+                "goal": "Backup and Site Recovery with measured times and a runbook.",
+                "steps": [
+                  "A vault with a policy, soft delete and immutability (not locked, or you cannot delete it).",
+                  "Restore one file and one complete VM, with the clock running.",
+                  "Replicate a VM to another region and run a test failover.",
+                  "Write a table: target, measured, what you changed.",
+                  "Clean up on the same day: first the replication, then the backups, then the vault."
+                ],
+                "done": "The table has real numbers, and a colleague can follow the runbook.",
+                "say": "The target was one hour. My first test needed longer, because of X. After the change it was Y minutes."
+              }
+            }
+          ]
+        },
+        {
+          "title": "5. Show it and get the job",
+          "result": "Your projects explain themselves, and you answer calmly.",
+          "weeks": [
+            {
+              "title": "Portfolio",
+              "goal": "Good work that nobody understands does not help.",
+              "items": [
+                "career/experience",
+                "career/portfolio",
+                "career/readme-lab",
+                "azure/tradeoffs",
+                "azure/migrate"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-readme",
+                  "text": "Each project has: the goal in two sentences, a picture, decisions with the option you rejected, cost, how to build and how to delete."
+                },
+                {
+                  "id": "azure-clean",
+                  "text": "Check the repositories and screenshots: no secrets, no subscription IDs, no state files."
+                },
+                {
+                  "id": "azure-pin",
+                  "text": "Pin the projects on GitHub and link them in your CV and on LinkedIn."
+                }
+              ],
+              "missions": [],
+              "label": "Days 25–27"
+            },
+            {
+              "title": "Scenario answers",
+              "goal": "Say them aloud, with a clock.",
+              "items": [
+                "career/answer",
+                "career/interview",
+                "career/live-task"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-ten",
+                  "text": "Answer ten Azure interview questions aloud, two to three minutes each. Mark the three weakest."
+                },
+                {
+                  "id": "azure-eight",
+                  "text": "Write key words for eight stories from your work."
+                }
+              ],
+              "missions": [],
+              "label": "Days 28–29"
+            },
+            {
+              "title": "Mock interviews",
+              "goal": "Three tries before the real one.",
+              "items": [
+                "career/design",
+                "career/last48",
+                "career/mock-lab",
+                "career/no-answers"
+              ],
+              "tasks": [
+                {
+                  "id": "azure-mock",
+                  "text": "Do three mock interviews: one alone with a recording, one with a friend, one with an AI assistant as a strict interviewer."
+                },
+                {
+                  "id": "azure-weak",
+                  "text": "Repeat the three weakest answers until they are good."
+                }
+              ],
+              "missions": [],
+              "label": "Days 30–31",
+              "gate": "One minute for each project, and a reason for each decision, without notes."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

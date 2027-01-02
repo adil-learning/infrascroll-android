@@ -14,6 +14,7 @@ import com.infrascroll.app.model.LessonSection
 import com.infrascroll.app.model.Level
 import com.infrascroll.app.model.Mission
 import com.infrascroll.app.model.PathPhase
+import com.infrascroll.app.model.PathTask
 import com.infrascroll.app.model.PathWeek
 import com.infrascroll.app.model.Project
 import com.infrascroll.app.model.Resource
@@ -23,7 +24,7 @@ import com.infrascroll.app.model.Topic
 import org.json.JSONArray
 import org.json.JSONObject
 
-/** Reads the topic files and the plan. A missing field or an unknown value fails, so the unit tests catch it. */
+/** Reads the topic files and the roadmaps. A missing field or an unknown value fails, so the unit tests catch it. */
 object CurriculumJson {
 
     fun parseTopic(text: String): Topic {
@@ -61,10 +62,18 @@ object CurriculumJson {
         )
     }
 
-    fun parsePath(text: String): LearningPath {
+    fun parsePaths(text: String): List<LearningPath> = JSONObject(text).objects("roadmaps", ::path)
+
+    private fun path(json: JSONObject): LearningPath {
         var number = 0
         return LearningPath(
-            JSONObject(text).objects("phases") { phase ->
+            id = json.getString("id"),
+            title = json.getString("title"),
+            duration = json.getString("duration"),
+            audience = json.getString("audience"),
+            styleTopic = json.getString("styleTopic"),
+            rules = json.getJSONArray("rules").strings(),
+            phases = json.objects("phases") { phase ->
                 PathPhase(
                     title = phase.getString("title"),
                     result = phase.getString("result"),
@@ -76,13 +85,16 @@ object CurriculumJson {
 
     private fun week(json: JSONObject, number: Int) = PathWeek(
         number = number,
+        label = json.optionalString("label") ?: "Week $number",
         title = json.getString("title"),
         goal = json.getString("goal"),
         items = json.getJSONArray("items").strings(),
+        tasks = json.objects("tasks") { PathTask(it.getString("id"), it.getString("text")) },
         missions = json.objects("missions") {
             Mission(it.getString("id"), it.getString("title"), Level.valueOf(it.getString("level")))
         },
-        project = if (json.has("project")) project(json.getJSONObject("project")) else null
+        project = if (json.has("project")) project(json.getJSONObject("project")) else null,
+        gate = json.optionalString("gate")
     )
 
     private fun project(json: JSONObject) = Project(

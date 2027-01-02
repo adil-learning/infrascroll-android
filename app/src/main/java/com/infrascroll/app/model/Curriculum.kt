@@ -4,7 +4,7 @@ package com.infrascroll.app.model
 data class Curriculum(
     val topics: List<Topic> = emptyList(),
     val cards: List<LearningCard> = emptyList(),
-    val path: LearningPath = LearningPath()
+    val paths: List<LearningPath> = emptyList()
 ) {
     fun topic(id: String): Topic? = topics.find { it.id == id }
 }

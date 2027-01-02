@@ -15,7 +15,9 @@ data class UserProgress(
     val cards: Map<String, CardProgress> = emptyMap(),
     val activity: Map<String, DailyActivity> = emptyMap(),
     /** Finished lessons, labs and drills, such as "azure/identity". */
-    val completed: Set<String> = emptySet()
+    val completed: Set<String> = emptySet(),
+    /** The id of the chosen roadmap, or null before the first choice. */
+    val pathId: String? = null
 )
 
 fun LearningCard.withProgress(progress: CardProgress?): LearningCard =

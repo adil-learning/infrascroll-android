@@ -241,6 +241,89 @@
       ]
     },
     {
+      "id": "database",
+      "level": "INTERMEDIATE",
+      "module": "Cloud engineer in practice",
+      "minutes": 10,
+      "title": "Databases on Azure",
+      "sections": [
+        {
+          "heading": "Three ways to run SQL Server",
+          "body": "Azure SQL Database: one managed database, the normal choice for new apps. SQL Managed Instance: almost a complete SQL Server, for moving old systems with jobs and links between databases. SQL Server on a VM: full control, and you patch, back up and cluster it yourself. For PostgreSQL and MySQL there are the Flexible Server services."
+        },
+        {
+          "heading": "What the service does for you",
+          "body": "Patches, backups and restore to a point in time, by default for the last 7 days. What is left for you: who has access, which size, which queries are slow, and whether the restore was tested."
+        },
+        {
+          "heading": "Pay for the right thing",
+          "body": "vCore lets you choose processor and memory. Serverless stops when nobody uses it and is good for test. An elastic pool lets many small databases share one size."
+        },
+        {
+          "heading": "Access without a password",
+          "body": "Turn off public network access, use a private endpoint and sign in with Microsoft Entra. The app uses its managed identity. No password exists, so no password can leak.",
+          "code": "-- run inside the database, as the Entra administrator\nCREATE USER [app-shop] FROM EXTERNAL PROVIDER;\nALTER ROLE db_datareader ADD MEMBER [app-shop];\nALTER ROLE db_datawriter ADD MEMBER [app-shop];"
+        },
+        {
+          "heading": "When a region fails",
+          "body": "A failover group copies the databases to another region and gives you one address that always points to the active side. The copy runs a little behind, so the last seconds can be lost. Replication is not a backup: a wrong DELETE is copied as well."
+        }
+      ],
+      "takeaways": [
+        "SQL Database for new, Managed Instance for old, VM for special cases",
+        "Managed identity instead of a connection password",
+        "Replication does not protect from a wrong DELETE"
+      ]
+    },
+    {
+      "id": "kql",
+      "level": "INTERMEDIATE",
+      "module": "Cloud engineer in practice",
+      "minutes": 12,
+      "title": "KQL for the first ten minutes of an incident",
+      "sections": [
+        {
+          "heading": "How a query is built",
+          "body": "You start with a table and send the rows through a chain of steps. Filter by time first. It is faster and cheaper.",
+          "code": "AzureActivity\n| where TimeGenerated > ago(2h)\n| where ActivityStatusValue == \"Success\"\n| project TimeGenerated, Caller, OperationNameValue, ResourceGroup\n| sort by TimeGenerated desc"
+        },
+        {
+          "heading": "Who changed what?",
+          "body": "The query above is the first one in every incident, because most incidents begin with a change. It needs the activity log in your workspace (Monitor, Activity log, Export)."
+        },
+        {
+          "heading": "Which machines are silent?",
+          "body": "Machines with the Azure Monitor Agent send a heartbeat each minute.",
+          "code": "Heartbeat\n| summarize Last = max(TimeGenerated) by Computer\n| where Last < ago(5m)"
+        },
+        {
+          "heading": "What fails in the app?",
+          "body": "With Application Insights you have one row for each request.",
+          "code": "AppRequests\n| where TimeGenerated > ago(1h)\n| summarize Total = count(), Failed = countif(Success == false),\n            P95 = percentile(DurationMs, 95)\n  by bin(TimeGenerated, 5m), Name\n| extend FailedPercent = round(100.0 * Failed / Total, 1)\n| sort by FailedPercent desc"
+        },
+        {
+          "heading": "Failed sign-ins",
+          "body": "The sign-in logs come from Microsoft Entra. Exporting them needs an Entra ID P1 or P2 licence.",
+          "code": "SigninLogs\n| where TimeGenerated > ago(24h) and ResultType != \"0\"\n| summarize Tries = count() by UserPrincipalName, ResultDescription\n| top 10 by Tries"
+        },
+        {
+          "heading": "What costs the money?",
+          "body": "You pay for each gigabyte that comes in. This shows the largest tables.",
+          "code": "Usage\n| where TimeGenerated > ago(30d) and IsBillable == true\n| summarize GB = round(sum(Quantity) / 1000, 1) by DataType\n| sort by GB desc"
+        },
+        {
+          "heading": "Prepare before the incident",
+          "body": "Save your queries in the workspace with clear names. Write in the runbook which one comes first. Nobody writes good queries at three in the morning."
+        }
+      ],
+      "takeaways": [
+        "Time filter first",
+        "First question: what changed?",
+        "Save the queries before you need them",
+        "Usage shows what is expensive"
+      ]
+    },
+    {
       "id": "monitor",
       "level": "ADVANCED",
       "module": "AZ-104 · Monitor and maintain · 10–15%",
@@ -412,6 +495,143 @@
         "Separate system and user node pools",
         "Network choices in AKS are hard to change"
       ]
+    },
+    {
+      "id": "recovery",
+      "level": "ADVANCED",
+      "module": "Cloud engineer in practice",
+      "minutes": 12,
+      "title": "Recovery you can prove: backup, replication and failover",
+      "sections": [
+        {
+          "heading": "Begin with two numbers",
+          "body": "RPO: how much data may be lost? RTO: how long may it be down? The business decides, not the technician. Show the price of each answer, and the wish for \"zero\" becomes realistic quickly."
+        },
+        {
+          "heading": "Three dangers, three answers",
+          "body": "Somebody deletes or encrypts data: backup. A datacentre fails: availability zones. A region fails: a copy in another region. None replaces another."
+        },
+        {
+          "heading": "What reaches which numbers",
+          "body": "A daily backup: you may lose up to 24 hours, and a restore takes hours. Site Recovery for VMs: usually minutes of data, and a failover in under an hour or so. A failover group for Azure SQL: seconds of data. Two active regions: almost nothing, at twice the price and with difficult data questions. These are typical values. Measure your own."
+        },
+        {
+          "heading": "Protect the backup itself",
+          "body": "Attackers delete backups first. Turn on soft delete and immutability in the vault. Keep the rights for backup apart from the normal administrators. Get an alert when somebody stops a protection."
+        },
+        {
+          "heading": "Test failover with Site Recovery",
+          "body": "A test failover starts copies in a separate network. Production does not notice it. Check that the app really works, write down the time, then clean up. Do not forget DNS, certificates, firewall rules and licences on the other side: these fail more often than the machine."
+        },
+        {
+          "heading": "The runbook",
+          "body": "Who decides? In which order do systems start (identity, network, database, app)? How do users get to the new place? How do you check? How do you go back? A colleague who did not write it must be able to follow it."
+        },
+        {
+          "heading": "The proof",
+          "body": "Keep a small table after each test. In an interview it is worth more than a certificate.",
+          "code": "Date    System  Target RTO/RPO  Measured     What we changed\n12 Mar  shop    60 / 15 min     84 / 6 min   DNS TTL from 1 h to 5 min\n10 Jun  shop    60 / 15 min     41 / 5 min   -"
+        }
+      ],
+      "takeaways": [
+        "RPO and RTO come from the business",
+        "Backup, zones and regions solve different problems",
+        "An untested restore is a hope",
+        "Write down the measured numbers"
+      ]
+    },
+    {
+      "id": "migrate",
+      "level": "ADVANCED",
+      "module": "Cloud engineer in practice",
+      "minutes": 11,
+      "title": "Move servers to the cloud",
+      "sections": [
+        {
+          "heading": "First look, then move",
+          "body": "List servers, connections, owners, licences and quiet hours. Azure Migrate collects this and estimates size and price. AWS has similar tools. Expect servers that nobody knows. Turning them off is the cheapest migration."
+        },
+        {
+          "heading": "The R words",
+          "body": "Rehost: move as it is. Replatform: small changes, for example to a managed database. Refactor: build it anew for the cloud. Repurchase: buy a service instead. Retire: switch it off. Retain: leave it for now, with a reason."
+        },
+        {
+          "heading": "Prepare the ground",
+          "body": "Before the first server moves you need a landing zone: network without overlapping addresses, connection to the office, identity, policies, logging, backup and a budget."
+        },
+        {
+          "heading": "Move in waves",
+          "body": "Begin with something unimportant, to learn. Then groups of systems that talk a lot to each other, otherwise every request crosses the slow line to the office. The critical ones come in the middle, when the team has practice, and not at the end under time pressure."
+        },
+        {
+          "heading": "Little downtime",
+          "body": "Copy the machine while it runs. Changes follow all the time. Test the copy in a separate network. At the cutover: stop writing, copy the last changes, start, check, change DNS. Lower the DNS TTL a day before."
+        },
+        {
+          "heading": "The way back",
+          "body": "Decide before: until which time and with which sign do we go back? As soon as users write new data on the new side, going back becomes difficult. Keep the old server switched off for two weeks, not deleted."
+        },
+        {
+          "heading": "Replace a large old system slowly",
+          "body": "The strangler pattern: a proxy stands in front. Feature after feature goes to the new service, and the proxy sends the traffic there. At some point nothing is left behind it."
+        },
+        {
+          "heading": "After the move",
+          "body": "Servers moved one to one are usually too large. Measure for two to four weeks, make them smaller, and only then buy reservations."
+        }
+      ],
+      "takeaways": [
+        "Retire what nobody uses",
+        "Landing zone before servers",
+        "Move systems together that talk together",
+        "Plan the way back before the cutover"
+      ]
+    },
+    {
+      "id": "tradeoffs",
+      "level": "ADVANCED",
+      "module": "Cloud engineer in practice",
+      "minutes": 11,
+      "title": "Decide like an engineer: trade-offs on one page",
+      "sections": [
+        {
+          "heading": "App Service, containers or VMs?",
+          "body": "App Service or Container Apps: least work, enough for most web apps and APIs. VMs: when the software needs the operating system or cannot be changed. AKS: many services, special networking or portability, and a team that can run it. Say what you give up: with AKS, time for upgrades and security."
+        },
+        {
+          "heading": "Private endpoint or service endpoint?",
+          "body": "A private endpoint gives the service an address in your network. It works from the office too, but costs by the hour and needs DNS work. A service endpoint is free and simple, but the service keeps its public address. If a rule says \"no public access\", only the private endpoint fits."
+        },
+        {
+          "heading": "One network or hub and spoke?",
+          "body": "One VNet is fine for one small workload. Hub and spoke pays off with several workloads, a shared firewall or a connection to the office. Remember: peering is not passed on. Two spokes do not see each other without routing through the hub."
+        },
+        {
+          "heading": "Application Gateway or Front Door?",
+          "body": "One region, HTTP and WAF: Application Gateway. Users in many countries, or two regions: Front Door. TCP that is not HTTP: Load Balancer."
+        },
+        {
+          "heading": "Permanent rights or PIM?",
+          "body": "Permanent rights are convenient and dangerous. With PIM a stolen account has no administrator rights at first. It needs a licence and a minute of patience. For reading, permanent rights are fine."
+        },
+        {
+          "heading": "Zones or regions?",
+          "body": "Zones protect from a failed datacentre with little effort. A second region protects from a failed region, but costs more and makes data difficult. Ask for RTO and RPO before you draw a second region."
+        },
+        {
+          "heading": "Discount or freedom?",
+          "body": "Reservations and savings plans are cheaper and bind you for one or three years. First make things smaller, then commit to the part that always runs."
+        },
+        {
+          "heading": "Your decision log",
+          "body": "For each choice in your projects write three lines: what I chose, what I rejected, why. After four weeks you have the best interview preparation there is, in your own words."
+        }
+      ],
+      "takeaways": [
+        "Name the option that you reject",
+        "Requirements decide, not fashion",
+        "Keep a decision log"
+      ]
     }
   ],
   "labs": [
@@ -457,6 +677,52 @@
         }
       ],
       "challenge": "Explain to an interviewer why an Owner could not upload a blob."
+    },
+    {
+      "id": "vm-lab",
+      "level": "BASIC",
+      "minutes": 35,
+      "title": "A virtual machine from birth to restore",
+      "goal": "Create, extend, back up and resize a VM with commands only.",
+      "needs": "An Azure account and Azure Cloud Shell (Bash).",
+      "cost": "Some cents per hour. Delete it at the end.",
+      "steps": [
+        {
+          "text": "Create a group and a VM without a public address. Nobody on the internet can reach it.",
+          "command": "RG=rg-lab-vm\naz group create --name $RG --location eastus --tags env=lab owner=me\naz vm create -g $RG --name vm-lab --image Ubuntu2404 \\\n  --size Standard_B1s --admin-username azureuser --generate-ssh-keys \\\n  --public-ip-address \"\" --nsg-rule NONE --storage-sku Standard_LRS",
+          "expect": "powerState is \"VM running\" and publicIpAddress is empty. If the size is not available, try --size Standard_B2s or another region."
+        },
+        {
+          "text": "Add a data disk while it runs.",
+          "command": "az vm disk attach -g $RG --vm-name vm-lab --name disk-data \\\n  --new --size-gb 4 --sku Standard_LRS\naz vm show -g $RG -n vm-lab --query \"storageProfile.dataDisks[].{name:name,gb:diskSizeGB,lun:lun}\" -o table",
+          "expect": "disk-data with 4 GB at LUN 0."
+        },
+        {
+          "text": "Take a snapshot of the system disk, as you would before a risky change.",
+          "command": "OSDISK=$(az vm show -g $RG -n vm-lab \\\n  --query storageProfile.osDisk.managedDisk.id -o tsv)\naz snapshot create -g $RG --name snap-before --source $OSDISK --incremental true \\\n  --query provisioningState -o tsv",
+          "expect": "Succeeded"
+        },
+        {
+          "text": "The change went wrong. Make a new disk from the snapshot and give it to the VM.",
+          "command": "az disk create -g $RG --name disk-restored --source snap-before \\\n  --sku Standard_LRS --query provisioningState -o tsv\naz vm deallocate -g $RG -n vm-lab\naz vm update -g $RG -n vm-lab --os-disk disk-restored \\\n  --query storageProfile.osDisk.name -o tsv",
+          "expect": "disk-restored. The VM will start from the restored disk."
+        },
+        {
+          "text": "It is too small. Resize it while it is off, and start it.",
+          "command": "az vm resize -g $RG -n vm-lab --size Standard_B2s\naz vm start -g $RG -n vm-lab\naz vm get-instance-view -g $RG -n vm-lab \\\n  --query \"instanceView.statuses[1].displayStatus\" -o tsv",
+          "expect": "VM running"
+        },
+        {
+          "text": "Find what you would have forgotten.",
+          "command": "az disk list -g $RG --query \"[?diskState=='Unattached'].name\" -o tsv",
+          "expect": "The old system disk. Nobody uses it, and it still costs money."
+        },
+        {
+          "text": "Delete everything.",
+          "command": "az group delete --name $RG --yes --no-wait"
+        }
+      ],
+      "challenge": "Do it again from memory in under 15 minutes. Write the commands that you forgot on your own cheat sheet."
     },
     {
       "id": "cost-lab",
@@ -534,6 +800,161 @@
         }
       ],
       "challenge": "What breaks if you swap the two priorities, and why?"
+    },
+    {
+      "id": "slot-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 35,
+      "title": "Release with a slot, and go back in seconds",
+      "goal": "Put a new version next to the old one, test it, swap it and undo it.",
+      "needs": "An Azure account and Azure Cloud Shell (Bash).",
+      "cost": "Slots need the Standard plan: about 10 US cents per hour. Delete it at the end.",
+      "steps": [
+        {
+          "text": "Create a plan and an app with version 1.",
+          "command": "RG=rg-lab-slot\nAPP=app-lab-$RANDOM$RANDOM\naz group create --name $RG --location eastus\naz appservice plan create -g $RG --name plan-lab --sku S1 --is-linux\naz webapp create -g $RG --plan plan-lab --name $APP \\\n  --container-image-name mcr.microsoft.com/azuredocs/aci-helloworld:latest",
+          "expect": "After one or two minutes the app answers. Some new accounts have no quota for S1. Then try another region."
+        },
+        {
+          "text": "Look at production.",
+          "command": "curl -s https://$APP.azurewebsites.net | grep -i -m1 \"<title>\"",
+          "expect": "<title>Welcome to Azure Container Instances!</title>"
+        },
+        {
+          "text": "Create the slot, and put version 2 only there.",
+          "command": "az webapp deployment slot create -g $RG --name $APP --slot staging\naz webapp config container set -g $RG --name $APP --slot staging \\\n  --container-image-name mcr.microsoft.com/azuredocs/containerapps-helloworld:latest\ncurl -s https://$APP-staging.azurewebsites.net | grep -i -m1 \"<title>\"",
+          "expect": "A title with \"Azure Container Apps\". Production still shows version 1. The first start takes a moment."
+        },
+        {
+          "text": "Swap. Azure warms up the new version first and then changes the traffic.",
+          "command": "az webapp deployment slot swap -g $RG --name $APP \\\n  --slot staging --target-slot production\ncurl -s https://$APP.azurewebsites.net | grep -i -m1 \"<title>\"",
+          "expect": "Production shows version 2. Version 1 is now in the slot."
+        },
+        {
+          "text": "Users complain. Go back, and measure the time.",
+          "command": "time az webapp deployment slot swap -g $RG --name $APP \\\n  --slot staging --target-slot production",
+          "expect": "Version 1 is back. This number belongs in your README."
+        },
+        {
+          "text": "Delete everything.",
+          "command": "az group delete --name $RG --yes --no-wait"
+        }
+      ],
+      "challenge": "Mark a setting as a slot setting, so that staging always uses the test database, also after a swap. Which option of \"az webapp config appsettings set\" does this?"
+    },
+    {
+      "id": "private-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 35,
+      "title": "Take a storage account off the internet",
+      "goal": "Give a service a private address, and prove that the public way is closed.",
+      "needs": "An Azure account where you are Owner, and Azure Cloud Shell (Bash).",
+      "cost": "About 1 US cent per hour for the endpoint. Delete it at the end.",
+      "steps": [
+        {
+          "text": "Create a network and a storage account.",
+          "command": "RG=rg-lab-private\nSA=stpriv$RANDOM$RANDOM\nZONE=privatelink.blob.core.windows.net\naz group create --name $RG --location eastus\naz network vnet create -g $RG --name vnet-lab --address-prefix 10.30.0.0/16 \\\n  --subnet-name snet-data --subnet-prefixes 10.30.1.0/24\naz storage account create -g $RG --name $SA --sku Standard_LRS \\\n  --allow-blob-public-access false"
+        },
+        {
+          "text": "Create the private endpoint for blobs.",
+          "command": "ID=$(az storage account show -g $RG -n $SA --query id -o tsv)\naz network private-endpoint create -g $RG --name pe-blob \\\n  --vnet-name vnet-lab --subnet snet-data \\\n  --private-connection-resource-id $ID --group-id blob \\\n  --connection-name blob --query provisioningState -o tsv",
+          "expect": "Succeeded"
+        },
+        {
+          "text": "Now the part that is most often forgotten: DNS. Create the zone, link it to the network and connect it to the endpoint.",
+          "command": "az network private-dns zone create -g $RG --name $ZONE\naz network private-dns link vnet create -g $RG --name link-lab \\\n  --zone-name $ZONE --virtual-network vnet-lab --registration-enabled false\naz network private-endpoint dns-zone-group create -g $RG \\\n  --endpoint-name pe-blob --name default \\\n  --private-dns-zone $ZONE --zone-name blob"
+        },
+        {
+          "text": "Check which address machines in this network will get.",
+          "command": "az network private-dns record-set a list -g $RG --zone-name $ZONE \\\n  --query \"[].{name:name, ip:aRecords[0].ipv4Address}\" -o table",
+          "expect": "The name of your account with an address such as 10.30.1.4."
+        },
+        {
+          "text": "Close the public way, and test it from outside. Cloud Shell is outside.",
+          "command": "az storage account update -g $RG -n $SA --public-network-access Disabled \\\n  --query publicNetworkAccess -o tsv\nnslookup $SA.blob.core.windows.net\naz storage container list --account-name $SA --auth-mode login",
+          "expect": "nslookup shows a public address, because you are not in the network. The list is refused. This is what you want."
+        },
+        {
+          "text": "Delete everything.",
+          "command": "az group delete --name $RG --yes --no-wait"
+        }
+      ],
+      "challenge": "Put a small VM into the same network and run nslookup there. Save both answers for your portfolio: outside public and refused, inside 10.30.1.x."
+    },
+    {
+      "id": "alert-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 30,
+      "title": "Get a message when somebody changes a firewall rule",
+      "goal": "Build an alert, trigger it on purpose and find the person in the log.",
+      "needs": "An Azure account where you are Owner, and Azure Cloud Shell (Bash).",
+      "cost": "Free for this small amount.",
+      "steps": [
+        {
+          "text": "Create a group and somebody to tell. Use your own email address.",
+          "command": "RG=rg-lab-alert\nMAIL=you@example.com\naz group create --name $RG --location eastus\naz monitor action-group create -g $RG --name ag-me --short-name me \\\n  --action email me $MAIL",
+          "expect": "You get an email that says you were added to the group."
+        },
+        {
+          "text": "Create the alert for changes to network security groups in this group.",
+          "command": "SCOPE=$(az group show -n $RG --query id -o tsv)\naz monitor activity-log alert create -g $RG --name nsg-changed \\\n  --scope $SCOPE --action-group ag-me \\\n  --condition \"category=Administrative and operationName=Microsoft.Network/networkSecurityGroups/write\""
+        },
+        {
+          "text": "Wait five minutes, until the rule is active. Then do what should be noticed.",
+          "command": "az network nsg create -g $RG --name nsg-test --query NewNSG.provisioningState -o tsv",
+          "expect": "Succeeded, and some minutes later an email."
+        },
+        {
+          "text": "Answer the question of every incident: who, what, when?",
+          "command": "az monitor activity-log list -g $RG --offset 1h \\\n  --query \"[?contains(operationName.value, 'networkSecurityGroups')].{who:caller, what:operationName.value, when:eventTimestamp, status:status.value}\" \\\n  -o table",
+          "expect": "Your account, networkSecurityGroups/write and the time."
+        },
+        {
+          "text": "Delete everything.",
+          "command": "az group delete --name $RG --yes --no-wait"
+        }
+      ],
+      "challenge": "Which three changes in a production subscription would you want to know about at once? Write one alert for each, and one sentence on what the receiver has to do."
+    },
+    {
+      "id": "restore-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 25,
+      "title": "Measure a restore",
+      "goal": "Lose a file, bring it back and write down your real RTO.",
+      "needs": "An Azure account where you are Owner, and Azure Cloud Shell (Bash).",
+      "cost": "Less than a cent. Delete it at the end.",
+      "steps": [
+        {
+          "text": "Create a storage account that keeps deleted files for seven days.",
+          "command": "RG=rg-lab-restore\nSA=strest$RANDOM$RANDOM\naz group create --name $RG --location eastus\naz storage account create -g $RG --name $SA --sku Standard_LRS\naz storage account blob-service-properties update -g $RG --account-name $SA \\\n  --enable-delete-retention true --delete-retention-days 7 \\\n  --query deleteRetentionPolicy",
+          "expect": "enabled: true, days: 7"
+        },
+        {
+          "text": "Give yourself access to the data. Owner alone is not enough.",
+          "command": "ME=$(az ad signed-in-user show --query id -o tsv)\nID=$(az storage account show -g $RG -n $SA --query id -o tsv)\naz role assignment create --assignee-object-id $ME \\\n  --assignee-principal-type User --scope $ID \\\n  --role \"Storage Blob Data Contributor\" --query id -o tsv",
+          "expect": "An ID. The role needs one or two minutes to work."
+        },
+        {
+          "text": "Save an important file.",
+          "command": "echo \"invoice 4711\" > invoice.txt\naz storage container create -n docs --account-name $SA --auth-mode login\naz storage blob upload -c docs -n invoice.txt -f invoice.txt \\\n  --account-name $SA --auth-mode login"
+        },
+        {
+          "text": "Somebody deletes it. Start the clock.",
+          "command": "START=$(date +%s)\naz storage blob delete -c docs -n invoice.txt --account-name $SA --auth-mode login\naz storage blob list -c docs --account-name $SA --auth-mode login --query \"[].name\"",
+          "expect": "An empty list: []"
+        },
+        {
+          "text": "Find it among the deleted ones, and bring it back.",
+          "command": "az storage blob list -c docs --include d --account-name $SA \\\n  --auth-mode login --query \"[].{name:name, deleted:deleted}\" -o table\naz storage blob undelete -c docs -n invoice.txt --account-name $SA --auth-mode login\naz storage blob download -c docs -n invoice.txt -f back.txt \\\n  --account-name $SA --auth-mode login --output none\ncat back.txt; echo \"Restored after $(( $(date +%s) - START )) seconds\"",
+          "expect": "invoice 4711, and your time. That is your measured RTO for one file."
+        },
+        {
+          "text": "Delete everything.",
+          "command": "az group delete --name $RG --yes --no-wait"
+        }
+      ],
+      "challenge": "Soft delete does not help if somebody deletes the whole account. What does? Write a table: danger, protection, RPO, RTO, last test."
     },
     {
       "id": "bicep-lab",
@@ -748,6 +1169,42 @@
       "answer": "Outgoing connections from many machines share a public address, and each connection to the same destination needs its own port. When ports run out, new connections fail, usually only under load. The fix is to reuse connections in the app, add a NAT Gateway, or use private endpoints so that the traffic does not go out at all."
     },
     {
+      "id": "sql-private",
+      "level": "INTERMEDIATE",
+      "question": "A web app needs Azure SQL, and nothing may be public. How?",
+      "answer": "Private endpoint for the database, a private DNS zone linked to the network, and public network access switched off. The app gets VNet integration and signs in with its managed identity, so there is no password. A service endpoint would be simpler, but the database would keep its public address. To prove it I run nslookup from the app and expect a private address, and I try from outside and expect a refusal. Most problems here are DNS problems."
+    },
+    {
+      "id": "aks-small",
+      "level": "INTERMEDIATE",
+      "question": "A small team wants AKS for one API. What do you say?",
+      "answer": "I ask which problem it solves. For one or two HTTP services App Service or Container Apps gives scaling, TLS and releases without downtime, and nobody has to upgrade a cluster. AKS costs time: upgrades, nodes, ingress, security. So I recommend the simple service and write down when we would change: many services, special networking, or a need for the Kubernetes API. As a container the app can move later. We look at it again in six months."
+    },
+    {
+      "id": "owner-prod",
+      "level": "INTERMEDIATE",
+      "question": "Developers ask for Owner on the production subscription. What do you do?",
+      "answer": "I ask what they need to do. Usually it is deploying and looking at logs. Deployments go through the pipeline with a federated identity that has a role on one resource group. People get Reader and access to the logs. For emergencies there is a role through PIM: limited in time, with a reason and perhaps an approval. So nobody waits, and a stolen account has little power. I also alert on new role assignments and review them every quarter."
+    },
+    {
+      "id": "drift-portal",
+      "level": "INTERMEDIATE",
+      "question": "How do you stop changes in the portal that nobody knows about?",
+      "answer": "People get only Reader in production, and the pipeline has the right to change. For emergencies there is PIM, and afterwards the change goes into the code. A nightly plan or what-if reports differences. Azure Policy refuses what must never happen, such as public databases. Then I look at why people used the portal. If the pipeline needs an hour, they will always find a way around it, so I make it faster."
+    },
+    {
+      "id": "kv-teams",
+      "level": "INTERMEDIATE",
+      "question": "How do you organise Key Vault for several teams?",
+      "answer": "One vault for each app and environment, not one for the company. So a mistake or a stolen identity reaches only one app, and limits are not shared. Access with RBAC: the app may read secrets, a small group may change them, in production through PIM. Soft delete and purge protection on, a private endpoint, and logs in the central workspace. Secrets get an end date and an alert before it. And where a managed identity is possible, I need no secret at all."
+    },
+    {
+      "id": "law-cost",
+      "level": "INTERMEDIATE",
+      "question": "Log Analytics became expensive. How do you reduce the cost without losing security?",
+      "answer": "I ask the Usage table which data is large. Often it is container output or debug logs. I filter with data collection rules before the data arrives, and turn off what nobody has read for months. Large, rarely used logs go into a cheaper table plan, and old ones into long-term retention. Sign-ins, the activity log and security events stay. With a steady volume a commitment tier is cheaper. I agree on the list with the security team, and set a budget alert."
+    },
+    {
       "id": "i5",
       "level": "ADVANCED",
       "question": "How would you design a landing zone for several teams?",
@@ -782,6 +1239,24 @@
       "level": "ADVANCED",
       "question": "Someone deleted a production resource group. What now?",
       "answer": "I confirm the facts in the activity log and tell people early. Then I restore in order of need: recreate the infrastructure from code, recover soft-deleted items such as Key Vault, blobs and some databases, and restore data from backups. Afterwards: a delete lock on production groups, fewer people with Contributor, PIM, and a practised recovery."
+    },
+    {
+      "id": "onprem-net",
+      "level": "ADVANCED",
+      "question": "Design the network for an app that must reach systems in the office.",
+      "answer": "First I ask about bandwidth, allowed downtime, inspection rules and existing address ranges. I would choose hub and spoke: gateway, firewall and DNS in the hub, one spoke for each workload. That costs more than one VNet, but it gives one place for control. Peering with gateway transit, route tables that send traffic through the firewall, and addresses that do not overlap with the office. I check it with effective routes, a connection test from a spoke to the office and the firewall logs."
+    },
+    {
+      "id": "rpo15",
+      "level": "ADVANCED",
+      "question": "The business wants an RPO of 15 minutes and an RTO of one hour. What do you build?",
+      "answer": "Daily backups cannot do that. For virtual machines I use Site Recovery to a second region, for Azure SQL a failover group, and I keep backups, because a copy also copies a deletion. A runbook has the order, the DNS change and the person who decides. Then a test failover in a separate network, with a clock. I would show the measured numbers next to the target and the monthly cost, and repeat the test at least twice a year."
+    },
+    {
+      "id": "migrate50",
+      "level": "ADVANCED",
+      "question": "How would you move 50 servers from the office to Azure?",
+      "answer": "I start with the inventory: what talks to what, who owns it, what can be switched off. Then the landing zone: network, identity, policies, backup. I move in waves, first something harmless, then groups that belong together. Azure Migrate copies while the servers run, so at the cutover only the last changes are missing. Each wave has a test, a time window, a clear sign for going back and an owner who accepts it. After some weeks I make the machines smaller and then buy reservations."
     }
   ],
   "quiz": [
@@ -1055,6 +1530,60 @@
       "correct": 0,
       "why": "With no healthy backend, the gateway answers 502. Check backend health, then correct the probe path. Keep the health path the same between versions.",
       "checks": "Reading 502 as a backend problem."
+    },
+    {
+      "id": "az_outbound",
+      "subject": "AZURE",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "The new VM cannot install updates",
+      "scenario": "A VM in a new virtual network has no public address. apt update runs into a timeout. In the old network the same VM works.",
+      "options": [
+        "New subnets are private by default, so add a NAT gateway for outgoing traffic",
+        "Open port 443 inbound in the NSG",
+        "The image is broken, so create the VM again",
+        "Peer the new network with the old one"
+      ],
+      "correct": 0,
+      "why": "For virtual networks created with newer API versions (after 31 March 2026), Azure gives no hidden outgoing address any more. You choose the way out: NAT gateway, firewall, load balancer rule or a public address.",
+      "checks": "Knowing a recent change, and that outgoing traffic needs a plan."
+    },
+    {
+      "id": "az_rpo",
+      "subject": "AZURE",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "The copy is not a backup",
+      "scenario": "A failover group copies the database to another region. An engineer deletes a table by mistake. What now?",
+      "options": [
+        "Restore to a point in time before the mistake; the copy has lost the table too",
+        "Fail over to the second region",
+        "Nothing is lost, because there are two databases",
+        "Restart the server"
+      ],
+      "correct": 0,
+      "why": "Replication copies mistakes within seconds. Only a backup lets you go back in time.",
+      "checks": "Whether you separate availability from recovery."
+    },
+    {
+      "id": "az_flowlogs",
+      "subject": "AZURE",
+      "type": "QUICK_QUIZ",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "See the traffic in a new network",
+      "scenario": "You need flow logs for a new network, to see who talks to whom. What do you turn on?",
+      "options": [
+        "Virtual network flow logs",
+        "NSG flow logs",
+        "Boot diagnostics",
+        "The activity log"
+      ],
+      "correct": 0,
+      "why": "NSG flow logs cannot be created since July 2025 and end on 30 September 2027. Virtual network flow logs replace them.",
+      "checks": "Knowing that an often described feature is going away."
     }
   ],
   "resources": [
@@ -1126,6 +1655,33 @@
       "fix": "Move the deny rule to priority 4000. Test the site from outside.",
       "prevention": "Change NSGs only through reviewed code, and run a connection test after each network change.",
       "interviewAnswer": "The time matched a change in the activity log, three minutes before the alert. Effective rules showed a deny with a lower number than the allow. I corrected the priority, confirmed from outside, and proposed that NSG changes go through Terraform with review."
+    },
+    {
+      "id": "release-502",
+      "level": "INTERMEDIATE",
+      "title": "502 after the evening release",
+      "situation": "At 18:05 a new version went live. At 18:07 users see \"502 Bad Gateway\". In front of the app is an Application Gateway.",
+      "steps": [
+        {
+          "text": "First decision: search or go back? The previous version is still in the staging slot.",
+          "command": "az webapp deployment slot swap -g rg-shop -n app-shop --slot staging --target-slot production",
+          "expect": "18:11: errors go back to normal. Now you have time to search."
+        },
+        {
+          "text": "What did the gateway see? Put the bad version into a test environment with the same gateway settings.",
+          "command": "az network application-gateway show-backend-health -g rg-shop-test -n agw-shop -o table",
+          "expect": "Unhealthy. The probe got the status 404 for /health."
+        },
+        {
+          "text": "Compare the two versions.",
+          "command": "git diff v2.8.0 v2.9.0 -- src/routes",
+          "expect": "The route /health was renamed to /healthz."
+        }
+      ],
+      "rootCause": "The release renamed the health route. The gateway still asked for the old one, got 404 and took every backend out. Without a backend it answers 502, although the app itself was fine.",
+      "fix": "Support both routes, release again, and then change the probe.",
+      "prevention": "The pipeline asks the slot for exactly the path that the gateway uses, before the swap. An alert watches the number of healthy backends. The probe and the route are in the same repository.",
+      "interviewAnswer": "I went back first, because the old version was still in the slot, and users were fine after four minutes. Then I looked for the reason: the probe of the gateway and the app did not agree on the health path. The pipeline now checks this path before each swap."
     },
     {
       "id": "expired",

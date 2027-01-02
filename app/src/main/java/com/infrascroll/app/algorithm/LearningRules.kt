@@ -15,6 +15,7 @@ object LearningRules {
     const val LAB_XP = 40
     const val SCENARIO_XP = 25
     const val DRILL_XP = 5
+    const val TASK_XP = 10
     const val MISSION_XP = 50
     const val PROJECT_XP = 200
     private const val XP_PER_LEVEL = 250
@@ -29,12 +30,10 @@ object LearningRules {
     }
 
     /** Share of a topic's lessons, labs, scenarios and drills that are done, from 0 to 1. */
-    fun completion(topic: Topic, completed: Set<String>): Float {
-        val ids = topic.progressIds
-        return if (ids.isEmpty()) 0f else ids.count { it in completed } / ids.size.toFloat()
-    }
+    fun completion(topic: Topic, completed: Set<String>): Float =
+        share(topic.progressIds, completed)
 
-    /** The first unread lesson of the plan. Lessons read out of order are skipped. */
+    /** The first unread lesson of the roadmap. Lessons read out of order are skipped. */
     fun nextLesson(path: LearningPath, topics: List<Topic>, completed: Set<String>): Pair<Topic, Lesson>? =
         path.weeks.asSequence().flatMap { it.items }.filter { it !in completed }
             .firstNotNullOfOrNull { lesson(topics, it) }
@@ -50,8 +49,13 @@ object LearningRules {
         path.weeks.find { week -> week.items.any { it !in completed && lesson(topics, it) != null } }
             ?: path.weeks.find { week -> week.progressIds.any { it !in completed } }
 
-    fun completion(week: PathWeek, completed: Set<String>): Float =
-        week.progressIds.count { it in completed } / week.progressIds.size.toFloat()
+    fun completion(week: PathWeek, completed: Set<String>): Float = share(week.progressIds, completed)
+
+    fun completion(path: LearningPath, completed: Set<String>): Float =
+        share(path.weeks.flatMap { it.progressIds }, completed)
+
+    private fun share(ids: List<String>, completed: Set<String>): Float =
+        if (ids.isEmpty()) 0f else ids.count { it in completed } / ids.size.toFloat()
 
     /** Forgives spacing and the curly quotes that phone keyboards insert, but nothing else. */
     fun isCorrect(drill: Drill, typed: String): Boolean =

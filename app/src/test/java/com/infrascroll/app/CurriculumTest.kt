@@ -8,6 +8,7 @@ import com.infrascroll.app.data.CurriculumSource
 import com.infrascroll.app.data.ProgressJson
 import com.infrascroll.app.model.Level
 import com.infrascroll.app.model.UserProgress
+import com.infrascroll.app.ui.InfraUiState
 import java.io.File
 import java.net.URI
 import java.time.LocalDate
@@ -22,10 +23,17 @@ class CurriculumTest {
 
     private val topics = File("src/main/assets/curriculum").listFiles { file -> file.extension == "json" }!!
         .map { CurriculumJson.parseTopic(it.readText()) }
-    private val path = CurriculumJson.parsePath(File("src/main/assets/path.json").readText())
-    private val curriculum = CurriculumSource.build(topics, path)
+    private val paths = CurriculumJson.parsePaths(File("src/main/assets/roadmaps.json").readText())
+    /** The full roadmap. It comes first, so it is the default. */
+    private val path = paths.first()
+    private val curriculum = CurriculumSource.build(topics, paths)
     private val azure = curriculum.topic("azure")!!
     private val today = LocalDate.of(2027, 1, 2)
+
+    private val allItems = topics.flatMap { topic ->
+        (topic.lessons.map { it.id } + topic.labs.map { it.id } + topic.scenarios.map { it.id })
+            .map(topic::progressId)
+    }
 
     private fun assertUnique(what: String, ids: List<String>) {
         val repeated = ids.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
@@ -122,14 +130,40 @@ class CurriculumTest {
     }
 
     @Test
-    fun `the plan contains every lesson, lab and scenario once`() {
-        val all = topics.flatMap { topic ->
-            (topic.lessons.map { it.id } + topic.labs.map { it.id } + topic.scenarios.map { it.id })
-                .map(topic::progressId)
+    fun `the first roadmap contains every lesson, lab and scenario once`() {
+        assertEquals("zero", path.id)
+        assertEquals(allItems.sorted(), path.weeks.flatMap { it.items }.sorted())
+    }
+
+    @Test
+    fun `every roadmap is complete and points to things that exist`() {
+        assertEquals(listOf("zero", "devops", "azure"), paths.map { it.id })
+        paths.forEach { path ->
+            assertTrue(path.id, curriculum.topic(path.styleTopic) != null && path.rules.isNotEmpty())
+            assertUnique("steps in ${path.id}", path.weeks.map { it.label } + path.weeks.map { it.title })
+            assertUnique("items in ${path.id}", path.weeks.flatMap { it.progressIds })
+            path.weeks.forEach { week ->
+                assertEquals(week.title, emptyList<String>(), week.items - allItems.toSet())
+                assertTrue(week.title, week.items.isNotEmpty())
+            }
         }
-        assertEquals(all.sorted(), path.weeks.flatMap { it.items }.sorted())
-        assertUnique("weeks", path.weeks.map { "${it.number}" } + path.weeks.map { it.title })
-        assertUnique("plan items", path.weeks.flatMap { it.progressIds })
+        // Lessons and missions are shared between roadmaps. Tasks and projects are not.
+        assertUnique("tasks", paths.flatMap { it.weeks }.flatMap { it.tasks }.map { it.id })
+        assertUnique("projects", paths.flatMap { it.weeks }.mapNotNull { it.project?.id })
+    }
+
+    @Test
+    fun `the chosen roadmap is saved, and work counts in all of them`() {
+        val saved = UserProgress(completed = setOf("azure/identity"), pathId = "azure")
+        assertEquals(saved, ProgressJson.decode(ProgressJson.encode(saved)))
+        assertNull(ProgressJson.decode(ProgressJson.encode(UserProgress())).pathId)
+
+        assertEquals("zero", InfraUiState(paths = paths).path.id)
+        assertEquals("azure", InfraUiState(paths = paths, pathId = "azure").path.id)
+        assertEquals("zero", InfraUiState(paths = paths, pathId = "removed").path.id)
+        listOf("zero", "azure").forEach { id ->
+            assertTrue(id, LearningRules.completion(paths.first { it.id == id }, saved.completed) > 0f)
+        }
     }
 
     @Test
@@ -139,11 +173,11 @@ class CurriculumTest {
             .flatMap { command -> started.findAll(command).map { it.groupValues[1] } }
         val files = File("../lab/missions").listFiles()!!.map { it.nameWithoutExtension }
 
-        assertEquals(files.toSet(), (inLabs + path.weeks.flatMap { it.missions }.map { it.id }).toSet())
+        assertEquals(files.toSet(), (inLabs + paths.flatMap { it.weeks }.flatMap { it.missions }.map { it.id }).toSet())
     }
 
     @Test
-    fun `next lesson and week follow the plan`() {
+    fun `next lesson and week follow the roadmap`() {
         val lessons = path.weeks.flatMap { it.items }.filter { LearningRules.lesson(topics, it) != null }
         fun next(done: Set<String>) = LearningRules.nextLesson(path, topics, done)
             ?.let { (topic, lesson) -> topic.progressId(lesson.id) }

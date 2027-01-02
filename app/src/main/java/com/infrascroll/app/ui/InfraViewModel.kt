@@ -33,8 +33,9 @@ import kotlinx.coroutines.withContext
 data class InfraUiState(
     val isLoading: Boolean = true,
     val topics: List<Topic> = emptyList(),
-    val path: LearningPath = LearningPath(),
-    /** Finished lessons, labs, scenarios, drills, missions and projects. */
+    val paths: List<LearningPath> = emptyList(),
+    val pathId: String? = null,
+    /** Finished lessons, labs, scenarios, drills, tasks, missions and projects. */
     val completed: Set<String> = emptySet(),
     val filter: FeedFilter = FeedFilter.All,
     /** Every card with its saved progress. */
@@ -49,7 +50,11 @@ data class InfraUiState(
     val today: DailyActivity = DailyActivity(""),
     val activity: Map<String, DailyActivity> = emptyMap(),
     val storageFailed: Boolean = false
-)
+) {
+    /** The chosen roadmap. Before the first choice it is the first one. */
+    val path: LearningPath
+        get() = paths.find { it.id == pathId } ?: paths.firstOrNull() ?: LearningPath()
+}
 
 /** Holds what the screens show. Android keeps it alive when the phone rotates. */
 class InfraViewModel(application: Application) : AndroidViewModel(application) {
@@ -138,6 +143,11 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
         save { ProgressRules.completeItem(it, itemId, xp, LocalDate.now()) }
     }
 
+    /** Finished items stay finished, because the roadmaps share them. */
+    fun choosePath(pathId: String) {
+        save { it.copy(pathId = pathId) }
+    }
+
     private fun save(change: (UserProgress) -> UserProgress) {
         // UNDISPATCHED starts the save at once, so closing the screen can't cancel it first.
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
@@ -161,7 +171,8 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
         val cards = curriculum.cards.map { it.withProgress(progress.cards[it.id]) }
         return copy(
             topics = curriculum.topics,
-            path = curriculum.path,
+            paths = curriculum.paths,
+            pathId = progress.pathId,
             completed = progress.completed,
             cards = cards,
             activity = progress.activity,

@@ -17,9 +17,9 @@ object CurriculumSource {
         loaded ?: read(context).also { loaded = it }
     }
 
-    fun build(topics: List<Topic>, path: LearningPath): Curriculum {
+    fun build(topics: List<Topic>, paths: List<LearningPath>): Curriculum {
         val sorted = topics.sortedBy { it.order }
-        return Curriculum(sorted, SeedCurriculum.getInitialCards() + sorted.flatMap { it.quiz }, path)
+        return Curriculum(sorted, SeedCurriculum.getInitialCards() + sorted.flatMap { it.quiz }, paths)
     }
 
     private fun read(context: Context): Curriculum {
@@ -28,7 +28,7 @@ object CurriculumSource {
         return build(
             topics = assets.list(FOLDER).orEmpty().filter { it.endsWith(".json") }
                 .map { CurriculumJson.parseTopic(text("$FOLDER/$it")) },
-            path = CurriculumJson.parsePath(text("path.json"))
+            paths = CurriculumJson.parsePaths(text("roadmaps.json"))
         )
     }
 }

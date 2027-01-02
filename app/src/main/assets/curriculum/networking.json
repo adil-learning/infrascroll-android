@@ -777,6 +777,12 @@
       "answer": "First DNS gives the address. The computer sees that it is not in its own network and chooses the gateway from the routing table. ARP finds the hardware address of the gateway. Then an ICMP echo request goes out, routers forward it, and an echo reply comes back. No reply does not prove that the host is down, because many networks block ICMP."
     },
     {
+      "id": "waf-q",
+      "level": "INTERMEDIATE",
+      "question": "What does a web application firewall do, and what does it not do?",
+      "answer": "It reads HTTP requests and blocks known attack patterns, such as SQL injection or cross-site scripting, and it can limit the number of requests. It stands in front of the app, in Azure at Application Gateway or Front Door, in AWS at the load balancer or CloudFront. It does not repair the hole, and it does not understand the logic of the app, for example that a customer reads the invoice of another. I start it in detection mode, look for false alarms, and then let it block."
+    },
+    {
       "id": "i4",
       "level": "ADVANCED",
       "question": "Users get random 502 errors behind a load balancer. How do you investigate?",

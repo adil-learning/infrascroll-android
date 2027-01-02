@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,24 +35,37 @@ import com.infrascroll.app.ui.learn.PageBar
 import com.infrascroll.app.ui.theme.BrandBrush
 import com.infrascroll.app.ui.theme.topicStyle
 
-/** The whole plan: five phases and their weeks. */
+/** The chosen roadmap with its phases and steps. */
 @Composable
-fun PathScreen(state: InfraUiState, onBack: () -> Unit, onOpenWeek: (number: Int) -> Unit) {
+fun PathScreen(
+    state: InfraUiState,
+    onBack: () -> Unit,
+    onChoose: () -> Unit,
+    onOpenWeek: (number: Int) -> Unit
+) {
     val current = LearningRules.currentWeek(state.path, state.topics, state.completed)
     val accent = MaterialTheme.colorScheme.primary
     Column(Modifier.fillMaxSize()) {
-        PageBar("Your path", onBack)
+        PageBar("Your roadmap", onBack)
         LazyColumn(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Title("From zero to DevOps engineer")
+                Title(state.path.title)
+                Text(state.path.duration, color = accent, style = MaterialTheme.typography.labelLarge)
                 Text(
-                    "${state.path.weeks.size} weeks, about 6 to 8 hours each with the projects. " +
-                        "Go faster or slower: what counts is that you do the hands-on parts.",
+                    state.path.audience,
+                    Modifier.padding(top = 8.dp),
                     style = MaterialTheme.typography.bodyLarge
                 )
+                TextButton(onClick = onChoose) { Text("Choose another roadmap") }
+            }
+            item {
+                Panel {
+                    Text("Rules for the whole time", fontWeight = FontWeight.Bold)
+                    state.path.rules.forEach { Numbered("•", it, accent) }
+                }
             }
             state.path.phases.forEach { phase ->
                 item {
@@ -66,7 +80,10 @@ fun PathScreen(state: InfraUiState, onBack: () -> Unit, onOpenWeek: (number: Int
                             done = completion == 1f,
                             accent = accent,
                             title = week.title,
-                            detail = week.project?.let { "Project: ${it.title}" }
+                            detail = listOfNotNull(
+                                week.label.takeIf { it != "Week ${week.number}" },
+                                week.project?.let { "Project: ${it.title}" }
+                            ).joinToString("  ·  ").ifEmpty { null }
                         )
                         if (week == current) Pill("YOU ARE HERE", accent)
                         GradientBar(completion, BrandBrush, thickness = 5.dp)
@@ -77,7 +94,7 @@ fun PathScreen(state: InfraUiState, onBack: () -> Unit, onOpenWeek: (number: Int
     }
 }
 
-/** One week: what to read, what to practise, what to repair and what to build. */
+/** One step: what to read, what to practise, what to repair and what to build. */
 @Composable
 fun WeekScreen(
     week: PathWeek,
@@ -87,7 +104,7 @@ fun WeekScreen(
     onComplete: (progressId: String, xp: Int) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
-        PageBar("Week ${week.number} of ${state.path.weeks.size}", onBack)
+        PageBar("${week.label}  ·  step ${week.number} of ${state.path.weeks.size}", onBack)
         GradientBar(
             LearningRules.completion(week, state.completed),
             BrandBrush,
@@ -116,6 +133,25 @@ fun WeekScreen(
                     }
                 }
             }
+            if (week.tasks.isNotEmpty()) {
+                Heading("Do it and tick it")
+                week.tasks.forEach { task ->
+                    val done = task.progressId in state.completed
+                    Panel(
+                        onClick = if (done) null else {
+                            { onComplete(task.progressId, LearningRules.TASK_XP) }
+                        }
+                    ) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            StepMark("○", done, MaterialTheme.colorScheme.primary)
+                            Text(task.text, Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
             if (week.missions.isNotEmpty()) {
                 Heading("Repair it in your lab")
                 Text(
@@ -134,9 +170,12 @@ fun WeekScreen(
                     onComplete(project.progressId, LearningRules.PROJECT_XP)
                 }
             }
+            week.gate?.let { gate ->
+                Panel { Labelled("Go on when", gate, MaterialTheme.colorScheme.primary) }
+            }
             Panel {
                 Text("Every day, ten minutes", fontWeight = FontWeight.Bold)
-                Text("Answer the cards in the Feed and type some drills from this week's topics. Little and often stays in your head.")
+                Text("Answer the cards in the Feed and type some drills from the topics of this step. Little and often stays in your head.")
             }
         }
     }
@@ -189,16 +228,21 @@ private fun ProjectPanel(project: Project, done: Boolean, onComplete: () -> Unit
         ItemRow("🚀", done, accent, project.title, "For your portfolio")
         Text(project.goal, style = MaterialTheme.typography.bodyLarge)
         project.steps.forEachIndexed { index, step ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("${index + 1}.", color = accent, fontWeight = FontWeight.Bold)
-                Text(step)
-            }
+            Numbered("${index + 1}.", step, accent)
         }
         Labelled("It is finished when", project.done, accent)
         Labelled("Say it in an interview", project.say, accent)
         if (!done) {
             GradientButton("I built it  +${LearningRules.PROJECT_XP} XP", BrandBrush, onComplete)
         }
+    }
+}
+
+@Composable
+private fun Numbered(mark: String, text: String, accent: Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(mark, color = accent, fontWeight = FontWeight.Bold)
+        Text(text)
     }
 }
 

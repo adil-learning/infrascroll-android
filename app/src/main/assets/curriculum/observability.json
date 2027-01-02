@@ -653,6 +653,12 @@
       "answer": "It shortens each step. Alerts on user symptoms find the problem early. Shared attributes let me go from the alert to the trace and to the log without searching. Deployment markers show what changed. Owners and runbooks say who acts and how. I would measure the time of each step and improve the longest."
     },
     {
+      "id": "elk-loki",
+      "level": "INTERMEDIATE",
+      "question": "Elasticsearch or Loki for logs?",
+      "answer": "Elasticsearch, with Logstash or Beats and Kibana, indexes the whole text. Searching anything is fast, but it needs much memory and storage. Loki indexes only a few labels and keeps the text compressed in object storage. It is much cheaper and fits Grafana and Kubernetes, but a search over a long time is slower, and labels with many values, such as a user ID, make it bad. For operating services I would take Loki, for security search or complex analysis Elasticsearch or OpenSearch."
+    },
+    {
       "id": "i6",
       "level": "ADVANCED",
       "question": "What is high cardinality, and how do you handle it?",
@@ -681,6 +687,12 @@
       "level": "ADVANCED",
       "question": "You send OpenTelemetry metrics to Prometheus. Where do the resource attributes go?",
       "answer": "service.name becomes job and service.instance.id becomes instance. The other attributes go on the metric target_info, and I join it when I need them. I promote only a few with a small number of values, such as the environment, because each label can multiply the number of series."
+    },
+    {
+      "id": "trace-how",
+      "level": "ADVANCED",
+      "question": "How does distributed tracing follow one request?",
+      "answer": "At the entry the request gets a trace ID. Each service makes spans, which have a name, a start, a duration and a parent. The ID travels in an HTTP header called traceparent, a W3C standard. A backend such as Tempo or Jaeger puts the spans together as a waterfall, and I see which call took the time. It breaks where somebody does not pass the header on, typically at queues and old libraries. Because of the cost I keep all errors and slow requests, and only a part of the rest."
     }
   ],
   "quiz": [
