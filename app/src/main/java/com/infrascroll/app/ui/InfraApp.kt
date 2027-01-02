@@ -44,6 +44,8 @@ import com.infrascroll.app.ui.learn.LessonScreen
 import com.infrascroll.app.ui.learn.ScenarioScreen
 import com.infrascroll.app.ui.learn.TopicScreen
 import com.infrascroll.app.ui.learn.TopicSection
+import com.infrascroll.app.ui.path.PathScreen
+import com.infrascroll.app.ui.path.WeekScreen
 import com.infrascroll.app.ui.progress.ProgressScreen
 
 private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
@@ -56,7 +58,10 @@ private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
 /**
  * The open page is a path: "" for the tabs, "azure" for a topic, and "azure/lesson/identity",
  * "azure/lab/nsg-lab", "azure/scenario/expired" or "azure/drills" for the pages inside it. Back removes the last part.
+ * "path" is the plan and "path/week/3" one week of it.
  */
+private const val PLAN = "path"
+
 private fun parentOf(path: String) = if ('/' in path) path.substringBefore('/') else ""
 
 private fun depthOf(path: String) = if (path.isEmpty()) 0 else if ('/' in path) 2 else 1
@@ -67,11 +72,18 @@ fun InfraApp(viewModel: InfraViewModel) {
     var tab by rememberSaveable { mutableStateOf(Tab.LEARN) }
     var path by rememberSaveable { mutableStateOf("") }
     var section by rememberSaveable { mutableStateOf(TopicSection.LESSONS) }
+    // The week from which a lesson or lab was opened, so that back returns to it.
+    var openedFrom by rememberSaveable { mutableStateOf("") }
     // Remembers scroll positions while another page is open.
     val pages = rememberSaveableStateHolder()
 
+    fun goBack() {
+        path = openedFrom.ifEmpty { parentOf(path) }
+        openedFrom = ""
+    }
+
     BackHandler(enabled = path.isNotEmpty() || tab != Tab.LEARN) {
-        if (path.isNotEmpty()) path = parentOf(path) else tab = Tab.LEARN
+        if (path.isNotEmpty()) goBack() else tab = Tab.LEARN
     }
 
     fun openTopic(topicId: String, at: TopicSection) {
@@ -119,12 +131,34 @@ fun InfraApp(viewModel: InfraViewModel) {
                 label = "page"
             ) { shownPath ->
                 val parts = shownPath.split('/')
+                if (parts[0] == PLAN) {
+                    pages.SaveableStateProvider(shownPath) {
+                        val week = state.path.weeks.find { it.number.toString() == parts.getOrNull(2) }
+                        if (week == null) {
+                            PathScreen(state, onBack = ::goBack, onOpenWeek = { path = "$PLAN/week/$it" })
+                        } else {
+                            WeekScreen(
+                                week = week,
+                                state = state,
+                                onBack = ::goBack,
+                                onOpen = {
+                                    openedFrom = shownPath
+                                    path = it
+                                },
+                                onComplete = viewModel::completeItem
+                            )
+                        }
+                    }
+                    return@AnimatedContent
+                }
                 val topic = state.topics.find { it.id == parts[0] }
                 if (topic == null) {
                     pages.SaveableStateProvider("tab/$tab") {
                         when (tab) {
                             Tab.LEARN -> LearnScreen(
                                 state = state,
+                                onOpenPath = { path = PLAN },
+                                onOpenWeek = { path = "$PLAN/week/$it" },
                                 onOpenTopic = { openTopic(it, TopicSection.LESSONS) },
                                 onOpenLesson = { topicId, lessonId ->
                                     section = TopicSection.LESSONS
@@ -148,26 +182,32 @@ fun InfraApp(viewModel: InfraViewModel) {
                     return@AnimatedContent
                 }
 
-                val goBack = { path = parentOf(shownPath) }
                 val itemId = parts.getOrNull(2)
                 fun isDone(id: String) = topic.progressId(id) in state.completed
                 pages.SaveableStateProvider(shownPath) {
                     when (parts.getOrNull(1)) {
                         "lesson" -> topic.lessons.find { it.id == itemId }?.let { lesson ->
-                            val next = topic.lessons.getOrNull(topic.lessons.indexOf(lesson) + 1)
+                            val week = state.path.weeks.find { openedFrom == "$PLAN/week/${it.number}" }
+                            val lessons = week?.items?.mapNotNull { LearningRules.lesson(state.topics, it) }
+                                ?: topic.lessons.map { topic to it }
+                            val next = lessons.getOrNull(lessons.indexOf(topic to lesson) + 1)
                             LessonScreen(
                                 topic = topic,
                                 lesson = lesson,
                                 isDone = isDone(lesson.id),
-                                nextTitle = next?.title,
-                                onBack = goBack,
+                                nextTitle = next?.second?.title,
+                                backTitle = if (week == null) topic.title else "week ${week.number}",
+                                onBack = ::goBack,
                                 onComplete = {
                                     viewModel.completeItem(
                                         topic.progressId(lesson.id),
                                         LearningRules.LESSON_XP
                                     )
                                 },
-                                onNext = { path = if (next == null) topic.id else "${topic.id}/lesson/${next.id}" }
+                                onNext = {
+                                    if (next == null) goBack()
+                                    else path = "${next.first.id}/lesson/${next.second.id}"
+                                }
                             )
                         }
                         "lab" -> topic.labs.find { it.id == itemId }?.let { lab ->
@@ -175,7 +215,7 @@ fun InfraApp(viewModel: InfraViewModel) {
                                 topic = topic,
                                 lab = lab,
                                 isDone = isDone(lab.id),
-                                onBack = goBack,
+                                onBack = ::goBack,
                                 onComplete = {
                                     viewModel.completeItem(topic.progressId(lab.id), LearningRules.LAB_XP)
                                 }
@@ -186,7 +226,7 @@ fun InfraApp(viewModel: InfraViewModel) {
                                 topic = topic,
                                 scenario = scenario,
                                 isDone = isDone(scenario.id),
-                                onBack = goBack,
+                                onBack = ::goBack,
                                 onComplete = {
                                     viewModel.completeItem(
                                         topic.progressId(scenario.id),
@@ -197,7 +237,7 @@ fun InfraApp(viewModel: InfraViewModel) {
                         }
                         "drills" -> DrillScreen(
                             topic = topic,
-                            onBack = goBack,
+                            onBack = ::goBack,
                             onSolved = {
                                 viewModel.completeItem(topic.progressId(it), LearningRules.DRILL_XP)
                             }
@@ -208,7 +248,7 @@ fun InfraApp(viewModel: InfraViewModel) {
                             cards = state.cards.filter { it.subject in topic.subjects },
                             section = section,
                             onSection = { section = it },
-                            onBack = goBack,
+                            onBack = ::goBack,
                             onOpenLesson = { path = "${topic.id}/lesson/$it" },
                             onOpenLab = { path = "${topic.id}/lab/$it" },
                             onOpenScenario = { path = "${topic.id}/scenario/$it" },

@@ -22,7 +22,8 @@ class CurriculumTest {
 
     private val topics = File("src/main/assets/curriculum").listFiles { file -> file.extension == "json" }!!
         .map { CurriculumJson.parseTopic(it.readText()) }
-    private val curriculum = CurriculumSource.build(topics)
+    private val path = CurriculumJson.parsePath(File("src/main/assets/path.json").readText())
+    private val curriculum = CurriculumSource.build(topics, path)
     private val azure = curriculum.topic("azure")!!
     private val today = LocalDate.of(2027, 1, 2)
 
@@ -33,8 +34,8 @@ class CurriculumTest {
 
     @Test
     fun `every topic has lessons at every level and something in each section`() {
-        assertEquals(12, topics.size)
-        assertEquals((1..12).toList(), topics.map { it.order }.sorted())
+        assertEquals(18, topics.size)
+        assertEquals((1..18).toList(), topics.map { it.order }.sorted())
         topics.forEach { topic ->
             assertEquals(topic.id, Level.entries.toSet(), topic.lessons.map { it.level }.toSet())
             assertTrue(topic.id, topic.labs.isNotEmpty() && topic.drills.isNotEmpty())
@@ -121,16 +122,42 @@ class CurriculumTest {
     }
 
     @Test
-    fun `next lesson follows the topic in progress`() {
-        assertEquals(azure.lessons[0], LearningRules.nextLesson(curriculum.topics, emptySet())?.second)
+    fun `the plan contains every lesson, lab and scenario once`() {
+        val all = topics.flatMap { topic ->
+            (topic.lessons.map { it.id } + topic.labs.map { it.id } + topic.scenarios.map { it.id })
+                .map(topic::progressId)
+        }
+        assertEquals(all.sorted(), path.weeks.flatMap { it.items }.sorted())
+        assertUnique("weeks", path.weeks.map { "${it.number}" } + path.weeks.map { it.title })
+        assertUnique("plan items", path.weeks.flatMap { it.progressIds })
+    }
 
-        val git = curriculum.topic("git")!!
-        val done = setOf(git.progressId(git.lessons[0].id))
-        assertEquals(git to git.lessons[1], LearningRules.nextLesson(curriculum.topics, done))
+    @Test
+    fun `every mission of the practice environment is in the app and exists`() {
+        val started = Regex("""lab\.sh (?:start|check|solution) ([\w-]+)""")
+        val inLabs = topics.flatMap { it.labs }.flatMap { it.steps }.mapNotNull { it.command }
+            .flatMap { command -> started.findAll(command).map { it.groupValues[1] } }
+        val files = File("../lab/missions").listFiles()!!.map { it.nameWithoutExtension }
 
-        val all = topics.flatMap { it.progressIds }.toSet()
-        assertNull(LearningRules.nextLesson(curriculum.topics, all))
-        assertEquals(1f, LearningRules.completion(git, all), 0f)
+        assertEquals(files.toSet(), (inLabs + path.weeks.flatMap { it.missions }.map { it.id }).toSet())
+    }
+
+    @Test
+    fun `next lesson and week follow the plan`() {
+        val lessons = path.weeks.flatMap { it.items }.filter { LearningRules.lesson(topics, it) != null }
+        fun next(done: Set<String>) = LearningRules.nextLesson(path, topics, done)
+            ?.let { (topic, lesson) -> topic.progressId(lesson.id) }
+
+        assertEquals(lessons[0], next(emptySet()))
+        // A lesson that was read earlier is skipped.
+        assertEquals(lessons[2], next(setOf(lessons[0], lessons[1])))
+        assertNull(next(lessons.toSet()))
+
+        assertEquals(1, LearningRules.currentWeek(path, topics, emptySet())?.number)
+        assertEquals(2, LearningRules.currentWeek(path, topics, path.weeks[0].items.toSet())?.number)
+        // All lessons are read, but the labs of the first week are open.
+        assertEquals(1, LearningRules.currentWeek(path, topics, lessons.toSet())?.number)
+        assertNull(LearningRules.currentWeek(path, topics, path.weeks.flatMap { it.progressIds }.toSet()))
     }
 
     @Test

@@ -30,6 +30,7 @@ fun LessonScreen(
     lesson: Lesson,
     isDone: Boolean,
     nextTitle: String?,
+    backTitle: String,
     onBack: () -> Unit,
     onComplete: () -> Unit,
     onNext: () -> Unit
@@ -83,7 +84,7 @@ fun LessonScreen(
                 text = when {
                     !isDone -> "I understand this  +${LearningRules.LESSON_XP} XP"
                     nextTitle != null -> "Next: $nextTitle"
-                    else -> "Back to ${topic.title}"
+                    else -> "Back to $backTitle"
                 },
                 brush = style.brush,
                 onClick = if (isDone) onNext else onComplete,

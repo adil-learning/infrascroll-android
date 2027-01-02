@@ -31,7 +31,13 @@ private val styles = mapOf(
     "networking" to TopicStyle(Color(0xFF00737A), Color(0xFF1B5FA8), Color(0xFF5FE0DC), R.drawable.ic_topic_networking),
     "bash" to TopicStyle(Color(0xFF1C7A3E), Color(0xFF0F6F75), Color(0xFF7BE59A), R.drawable.ic_topic_bash),
     "observability" to TopicStyle(Color(0xFFA8481A), Color(0xFF9A2F6A), Color(0xFFFFB08A), R.drawable.ic_topic_observability),
-    "sdlc" to TopicStyle(Color(0xFFA02C86), Color(0xFF5440C4), Color(0xFFFF9CE0), R.drawable.ic_topic_sdlc)
+    "sdlc" to TopicStyle(Color(0xFFA02C86), Color(0xFF5440C4), Color(0xFFFF9CE0), R.drawable.ic_topic_sdlc),
+    "python" to TopicStyle(Color(0xFF2B5F9E), Color(0xFF6E6A00), Color(0xFFFFDE6B), R.drawable.ic_topic_python),
+    "ansible" to TopicStyle(Color(0xFF9C2743), Color(0xFF3E3E8F), Color(0xFFFFA3B5), R.drawable.ic_topic_ansible),
+    "aws" to TopicStyle(Color(0xFF9A5200), Color(0xFF374A6B), Color(0xFFFFBE6B), R.drawable.ic_topic_aws),
+    "githubactions" to TopicStyle(Color(0xFF3B3F8F), Color(0xFF1C6B8A), Color(0xFFA9B8FF), R.drawable.ic_topic_githubactions),
+    "devsecops" to TopicStyle(Color(0xFF0F6B52), Color(0xFF23528F), Color(0xFF6BE8BC), R.drawable.ic_topic_devsecops),
+    "career" to TopicStyle(Color(0xFF7A2FA8), Color(0xFFB03058), Color(0xFFE7A6FF), R.drawable.ic_topic_career)
 )
 
 fun topicStyle(topicId: String): TopicStyle = styles[topicId] ?: defaultStyle

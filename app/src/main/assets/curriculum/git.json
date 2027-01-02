@@ -5,7 +5,6 @@
   "tagline": "Version control and GitHub Actions",
   "subjects": [
     "GIT",
-    "GITHUB_ACTIONS",
     "GITLAB_CI"
   ],
   "lessons": [
@@ -503,24 +502,6 @@
       "checks": "Safe recovery on shared branches."
     },
     {
-      "id": "gitq_secret",
-      "subject": "GITHUB_ACTIONS",
-      "type": "PRODUCTION_FIRE",
-      "difficulty": "SENIOR_ENGINEER",
-      "pillar": "CICD_AUTOMATION",
-      "title": "A cloud key is in the public repository",
-      "scenario": "Someone committed an access key an hour ago. What comes first?",
-      "options": [
-        "Revoke the key at the provider",
-        "Delete the line and commit",
-        "Make the repository private",
-        "Rename the file"
-      ],
-      "correct": 0,
-      "why": "Assume that the key has been copied. Revoke it first, then clean up and investigate.",
-      "checks": "Getting the order right under pressure."
-    },
-    {
       "id": "gitq_detached",
       "subject": "GIT",
       "type": "CONCEPT_PULSE",
@@ -555,43 +536,6 @@
       "correct": 0,
       "why": "Objects stay in every clone that had them. Restore main from a clone that has the commits, and then protect the branch.",
       "checks": "Calm recovery, then prevention."
-    },
-    {
-      "id": "gha_target",
-      "subject": "GITHUB_ACTIONS",
-      "type": "CODE_BUG_HUNT",
-      "difficulty": "PRINCIPAL_ARCHITECT",
-      "pillar": "CICD_AUTOMATION",
-      "title": "A friendly workflow with a hole",
-      "scenario": "This workflow in a public repository tests pull requests from forks.",
-      "code": "on: pull_request_target\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: npm ci && npm test",
-      "options": [
-        "Code from strangers runs with access to secrets",
-        "The checkout is too old",
-        "npm test must run twice",
-        "It only works on Windows"
-      ],
-      "correct": 0,
-      "why": "pull_request_target gives secrets and a strong token, and the workflow then runs code from the fork. Use pull_request, which gives forks no secrets.",
-      "checks": "Knowing this famous attack."
-    },
-    {
-      "id": "gha_pin",
-      "subject": "GITHUB_ACTIONS",
-      "type": "INTERVIEW_TRAP",
-      "difficulty": "PRINCIPAL_ARCHITECT",
-      "pillar": "CICD_AUTOMATION",
-      "title": "Version tag or commit id?",
-      "scenario": "A security review asks why you use some-vendor/deploy@v3.",
-      "options": [
-        "The tag can be moved to other code; pin the full commit id",
-        "v3 is too old",
-        "Tags are slower than ids",
-        "Actions must be written in Bash"
-      ],
-      "correct": 0,
-      "why": "Whoever controls the action can move the tag, and the new code runs with your secrets. A commit id cannot change. Dependabot can keep it up to date.",
-      "checks": "Supply chain awareness."
     }
   ],
   "resources": [

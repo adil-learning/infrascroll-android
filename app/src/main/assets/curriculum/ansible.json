@@ -1,0 +1,739 @@
+{
+  "id": "ansible",
+  "order": 14,
+  "title": "Ansible",
+  "tagline": "Configure many servers the same way",
+  "subjects": [
+    "ANSIBLE"
+  ],
+  "lessons": [
+    {
+      "id": "idea",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "What Ansible does",
+      "sections": [
+        {
+          "heading": "The problem",
+          "body": "You have 40 servers. Logging in to each and typing the same commands takes a day, and server 17 will be different. Ansible describes the wanted state in YAML files and brings all servers to that state."
+        },
+        {
+          "heading": "No agent",
+          "body": "Ansible runs on your computer or in a pipeline. It connects with SSH, copies a small Python program, runs it and removes it. The servers need only SSH and Python. Windows servers work with WinRM or SSH. The control computer itself must be Linux or macOS; on Windows use WSL or a container."
+        },
+        {
+          "heading": "The words",
+          "body": "Inventory: the list of servers. Module: a small tool, such as \"install a package\". Task: one call of a module. Play: tasks for a group of servers. Playbook: a file with plays. Role: a package of tasks, templates and defaults that you can use again."
+        },
+        {
+          "heading": "Idempotent",
+          "body": "Most modules look first and change only what is different. The first run says changed, the second says ok. So you can run a playbook every night without fear."
+        },
+        {
+          "heading": "Ansible or Terraform?",
+          "body": "Terraform creates the servers, networks and databases, and keeps a state file. Ansible configures what is inside the servers and has no state file. Many teams use both. With containers there is less to configure, but the machines below them still need it."
+        }
+      ],
+      "takeaways": [
+        "Describe the state, not the steps",
+        "SSH and Python, no agent",
+        "A second run changes nothing",
+        "Terraform builds it, Ansible configures it"
+      ]
+    },
+    {
+      "id": "inventory",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "Inventory and first commands",
+      "sections": [
+        {
+          "heading": "The list",
+          "body": "Groups can overlap and contain other groups.",
+          "code": "# inventory.ini\n[web]\nweb1\nweb2\n\n[db]\ndb1 ansible_host=10.0.2.10\n\n[prod:children]\nweb\ndb"
+        },
+        {
+          "heading": "Ad hoc commands",
+          "body": "For one quick question to all servers. ping here is not the network ping: it tests SSH and Python.",
+          "code": "ansible all -i inventory.ini -m ping\nansible web -i inventory.ini -a \"uptime\"\nansible web -i inventory.ini -b -m apt -a \"name=curl state=present\""
+        },
+        {
+          "heading": "Variables for groups and hosts",
+          "body": "Put them in files next to the inventory, not in the playbook. The name of the file is the name of the group or host.",
+          "code": "group_vars/all.yml     # everybody\ngroup_vars/web.yml     # only web servers\nhost_vars/db1.yml      # only this server"
+        },
+        {
+          "heading": "Dynamic inventory",
+          "body": "In a cloud, servers come and go. An inventory plugin asks AWS or Azure for the list on each run and makes groups from tags. A list that somebody writes by hand is always old."
+        },
+        {
+          "heading": "ansible.cfg",
+          "body": "Settings for the project in its folder: where the inventory is, which user, how many servers at once (forks, 5 by default)."
+        }
+      ],
+      "takeaways": [
+        "Groups make playbooks reusable",
+        "-m ping tests the login and Python",
+        "Variables go to group_vars and host_vars",
+        "In the cloud use a dynamic inventory"
+      ]
+    },
+    {
+      "id": "playbook",
+      "level": "BASIC",
+      "module": "Playbooks",
+      "minutes": 11,
+      "title": "Your first playbook",
+      "sections": [
+        {
+          "heading": "Read it from top to bottom",
+          "body": "hosts says where. become means: use sudo. Each task has a name that explains it, and one module.",
+          "code": "- name: Web servers\n  hosts: web\n  become: true\n  tasks:\n    - name: Install nginx\n      ansible.builtin.apt:\n        name: nginx\n        state: present\n        update_cache: true\n\n    - name: Copy the configuration\n      ansible.builtin.copy:\n        src: shop.conf\n        dest: /etc/nginx/conf.d/shop.conf\n        mode: \"0644\"\n      notify: Reload nginx\n\n    - name: nginx runs, also after a restart\n      ansible.builtin.service:\n        name: nginx\n        state: started\n        enabled: true\n\n  handlers:\n    - name: Reload nginx\n      ansible.builtin.service:\n        name: nginx\n        state: reloaded"
+        },
+        {
+          "heading": "Handlers",
+          "body": "A handler runs only if a task that notifies it changed something, and only once, at the end of the play. So nginx reloads only after a real change."
+        },
+        {
+          "heading": "Run it with care",
+          "body": "--check shows what would change. --diff shows the lines. --limit takes one server first. --syntax-check finds typing mistakes.",
+          "code": "ansible-playbook -i inventory.ini site.yml --check --diff --limit web1\nansible-playbook -i inventory.ini site.yml"
+        },
+        {
+          "heading": "Read the result",
+          "body": "ok: was already right. changed: was changed. failed: this server stops here, the others go on. unreachable: no SSH. skipped: a condition was false."
+        }
+      ],
+      "takeaways": [
+        "Always use the full module name, such as ansible.builtin.copy",
+        "Handlers react to changes, once, at the end",
+        "--check --diff --limit before the real run"
+      ]
+    },
+    {
+      "id": "variables",
+      "level": "INTERMEDIATE",
+      "module": "Playbooks",
+      "minutes": 11,
+      "title": "Variables, facts, conditions and loops",
+      "sections": [
+        {
+          "heading": "Facts",
+          "body": "At the start of a play, Ansible collects data about each server: system, memory, addresses. Use them in conditions. If you do not need them, gather_facts: false saves time.",
+          "code": "- name: Install the web server on Debian and Ubuntu\n  ansible.builtin.apt:\n    name: nginx\n  when: ansible_facts[\"os_family\"] == \"Debian\""
+        },
+        {
+          "heading": "Loops",
+          "body": "One task for many items.",
+          "code": "- name: Create the users\n  ansible.builtin.user:\n    name: \"{{ item.name }}\"\n    groups: \"{{ item.groups }}\"\n    append: true\n  loop:\n    - { name: anna, groups: devs }\n    - { name: ben, groups: \"devs,docker\" }"
+        },
+        {
+          "heading": "Keep a result",
+          "body": "register stores the answer of a task. changed_when and failed_when tell Ansible how to judge a plain command, which it cannot know.",
+          "code": "- name: Read the version\n  ansible.builtin.command: /opt/shop/bin/shop --version\n  register: shop_version\n  changed_when: false\n\n- name: Show it\n  ansible.builtin.debug:\n    msg: \"{{ shop_version.stdout }}\""
+        },
+        {
+          "heading": "Which value wins?",
+          "body": "There are more than twenty places for variables. Remember the order of the usual ones, from weak to strong: role defaults, group_vars/all, group_vars of a group, host_vars, vars in the play, and -e on the command line, which always wins."
+        },
+        {
+          "heading": "Quotes",
+          "body": "A value that begins with {{ must be in quotes, or YAML reads it as a dictionary. This is the most common error message for beginners."
+        }
+      ],
+      "takeaways": [
+        "Facts describe the server",
+        "changed_when: false for commands that only read",
+        "-e always wins, role defaults always lose",
+        "Quote values that begin with {{"
+      ]
+    },
+    {
+      "id": "templates",
+      "level": "INTERMEDIATE",
+      "module": "Playbooks",
+      "minutes": 9,
+      "title": "Templates with Jinja2",
+      "sections": [
+        {
+          "heading": "One file for all servers",
+          "body": "A template is a file with holes. Ansible fills in the values for each server and copies the result.",
+          "code": "# templates/shop.conf.j2\n# Managed by Ansible. Changes by hand will be lost.\nserver {\n    listen {{ http_port }};\n    server_name {{ inventory_hostname }};\n{% for path in blocked_paths %}\n    location {{ path }} { return 403; }\n{% endfor %}\n}"
+        },
+        {
+          "heading": "Test before you replace",
+          "body": "validate runs a command on the new file, and the old file stays if it fails. %s is the temporary name. This one line has prevented many outages.",
+          "code": "- name: sudo rules\n  ansible.builtin.template:\n    src: devs.j2\n    dest: /etc/sudoers.d/devs\n    mode: \"0440\"\n    validate: visudo -cf %s"
+        },
+        {
+          "heading": "Filters",
+          "body": "They change a value: {{ name | upper }}, {{ port | default(8080) }}, {{ list | join(\",\") }}, {{ data | to_nice_json }}."
+        },
+        {
+          "heading": "Data from other servers",
+          "body": "hostvars gives you the facts of another host, and groups gives the list of a group. So a load balancer can write all web servers into its configuration by itself.",
+          "code": "{% for host in groups[\"web\"] %}\n    server {{ hostvars[host][\"ansible_facts\"][\"default_ipv4\"][\"address\"] }}:8080;\n{% endfor %}"
+        }
+      ],
+      "takeaways": [
+        "Write \"Managed by Ansible\" at the top",
+        "validate protects you from a broken file",
+        "default() gives a value when none is set"
+      ]
+    },
+    {
+      "id": "roles",
+      "level": "INTERMEDIATE",
+      "module": "Structure",
+      "minutes": 10,
+      "title": "Roles and collections",
+      "sections": [
+        {
+          "heading": "From one file to a structure",
+          "body": "A role has fixed folders, so everybody finds everything.",
+          "code": "roles/nginx/\n  defaults/main.yml    values that a user may change\n  tasks/main.yml       what it does\n  handlers/main.yml\n  templates/\n  files/\n  meta/main.yml        on which roles it depends"
+        },
+        {
+          "heading": "Use it",
+          "body": "The playbook becomes short and says only who gets what.",
+          "code": "- name: Web servers\n  hosts: web\n  become: true\n  roles:\n    - role: nginx\n      vars:\n        http_port: 8080"
+        },
+        {
+          "heading": "Collections",
+          "body": "A collection is a package with modules, roles and plugins. ansible-core brings only ansible.builtin. Others come from Ansible Galaxy. Fix the versions in a file in Git.",
+          "code": "# requirements.yml\ncollections:\n  - name: community.postgresql\n    version: 4.1.0\n\n# ansible-galaxy collection install -r requirements.yml"
+        },
+        {
+          "heading": "One job for each role",
+          "body": "A role \"webserver-and-database-and-monitoring\" cannot be used again. Keep defaults few and documented, and never put a company secret in a role."
+        }
+      ],
+      "takeaways": [
+        "defaults are the interface of a role",
+        "Fix the versions of collections",
+        "Small roles with one job"
+      ]
+    },
+    {
+      "id": "vault",
+      "level": "INTERMEDIATE",
+      "module": "Structure",
+      "minutes": 8,
+      "title": "Secrets with Ansible Vault",
+      "sections": [
+        {
+          "heading": "Encrypt the file",
+          "body": "Vault encrypts a file with a password (AES-256), so it can live in Git.",
+          "code": "ansible-vault create group_vars/prod/vault.yml\nansible-vault edit   group_vars/prod/vault.yml\nansible-playbook site.yml --ask-vault-pass"
+        },
+        {
+          "heading": "A good habit",
+          "body": "Keep two files: vars.yml with readable names, and vault.yml with the secret values. Then a search in Git shows where a variable comes from.",
+          "code": "# vars.yml\ndb_password: \"{{ vault_db_password }}\"\n# vault.yml, encrypted\nvault_db_password: ..."
+        },
+        {
+          "heading": "In the pipeline",
+          "body": "The pipeline gets the vault password from its own secret store and passes it with --vault-password-file. Better for bigger teams: no vault file, but a lookup in HashiCorp Vault or Azure Key Vault, where you can see who read what, and change a secret in one place."
+        },
+        {
+          "heading": "The log",
+          "body": "An encrypted file does not protect the output. Use no_log: true for each task that handles a secret. --diff and -vvv would show it."
+        }
+      ],
+      "takeaways": [
+        "Encrypted files may live in Git, the vault password may not",
+        "no_log: true for tasks with secrets",
+        "A central secret store is better for teams"
+      ]
+    },
+    {
+      "id": "safe",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Change 200 servers without an outage",
+      "sections": [
+        {
+          "heading": "In small groups",
+          "body": "By default Ansible changes all servers of a play task by task. If the new version is broken, all are broken. serial takes them in groups, and max_fail_percentage stops the run.",
+          "code": "- name: Update the web servers\n  hosts: web\n  become: true\n  serial: [1, \"10%\", \"50%\"]\n  max_fail_percentage: 0\n  tasks:\n    - name: Take it out of the load balancer\n      ansible.builtin.command: /usr/local/bin/lb disable {{ inventory_hostname }}\n      delegate_to: lb1\n      changed_when: true\n\n    - name: Install the new version\n      ansible.builtin.apt:\n        name: \"shop={{ shop_version }}\"\n\n    - name: Wait until it is healthy\n      ansible.builtin.uri:\n        url: \"http://{{ inventory_hostname }}:8080/health\"\n      register: health\n      until: health.status == 200\n      retries: 20\n      delay: 3\n\n    - name: Put it back\n      ansible.builtin.command: /usr/local/bin/lb enable {{ inventory_hostname }}\n      delegate_to: lb1\n      changed_when: true"
+        },
+        {
+          "heading": "delegate_to",
+          "body": "The task runs on another machine, here the load balancer, but with the variables of the current server."
+        },
+        {
+          "heading": "block, rescue, always",
+          "body": "Like try and except: rescue runs when a task in the block failed, always runs in every case. Use it to roll back, and to remove the maintenance page."
+        },
+        {
+          "heading": "Tags",
+          "body": "Tags let you run a part: --tags config. Use few of them. A playbook that works only with the right tags is a trap for the next colleague."
+        }
+      ],
+      "takeaways": [
+        "serial: first one, then some, then the rest",
+        "Take out, change, check, put back",
+        "A health check decides, not hope",
+        "rescue for the way back"
+      ]
+    },
+    {
+      "id": "quality",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 10,
+      "title": "Testing, speed and drift",
+      "sections": [
+        {
+          "heading": "Four levels of checks",
+          "body": "First yamllint and ansible-lint for style and known mistakes. Then --syntax-check. Then Molecule: it starts a container, runs the role, runs it again to prove that nothing changes, and tests the result. Last, --check --diff against the real servers."
+        },
+        {
+          "heading": "Find drift",
+          "body": "Run the playbook every night with --check. If a server says changed, somebody changed it by hand, or a colleague merged but never ran it. Both are worth a question in the morning."
+        },
+        {
+          "heading": "Why is it slow?",
+          "body": "Each task needs SSH to each server. Raise forks from 5 to 20 or more, turn on pipelining, do not collect facts when you do not need them, and give apt a list of packages instead of a loop. The callback profile_tasks shows the time of each task.",
+          "code": "[defaults]\nforks = 25\ncallbacks_enabled = ansible.posix.profile_tasks\n[ssh_connection]\npipelining = True"
+        },
+        {
+          "heading": "Who runs it?",
+          "body": "From laptops, nobody knows who changed what. Run it from a pipeline, or from AWX, the free base of the Red Hat Ansible Automation Platform. Then there is a log, rights for each person, and one version of the tools."
+        },
+        {
+          "heading": "Or build images",
+          "body": "For servers that come and go, build a ready image with Packer and Ansible, and replace servers instead of changing them. This is called immutable infrastructure: no drift, and the way back is the old image."
+        }
+      ],
+      "takeaways": [
+        "ansible-lint and Molecule before production",
+        "A nightly --check finds drift",
+        "forks and pipelining for speed",
+        "Run from a pipeline, not from laptops"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "ping-lab",
+      "level": "BASIC",
+      "minutes": 20,
+      "title": "Talk to two servers",
+      "goal": "Use ad hoc commands on two real Linux servers in the practice environment.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start the lab and go in.",
+          "command": "bash lab/lab.sh up\nbash lab/lab.sh shell"
+        },
+        {
+          "text": "Write an inventory.",
+          "command": "mkdir -p /work/first && cd /work/first\nprintf \"[web]\\nweb1\\nweb2\\n\" > inventory.ini"
+        },
+        {
+          "text": "Test the login.",
+          "command": "ansible all -i inventory.ini -m ping",
+          "expect": "SUCCESS and \"ping\": \"pong\" for both"
+        },
+        {
+          "text": "Ask both for the memory.",
+          "command": "ansible web -i inventory.ini -a \"free -m\"",
+          "expect": "One table for each server"
+        },
+        {
+          "text": "Create a folder as root on both.",
+          "command": "ansible web -i inventory.ini -b -m ansible.builtin.file -a \"path=/srv/first state=directory mode=0755\"",
+          "expect": "CHANGED"
+        },
+        {
+          "text": "Run the same command again.",
+          "expect": "SUCCESS and \"changed\": false. This is idempotence"
+        },
+        {
+          "text": "Look at the facts of one server.",
+          "command": "ansible web1 -i inventory.ini -m setup -a \"filter=ansible_distribution*\"",
+          "expect": "Ubuntu and its version"
+        }
+      ],
+      "challenge": "Use the module user to create the user deploy on both servers, and run it twice."
+    },
+    {
+      "id": "site-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 50,
+      "title": "Two web servers with one playbook",
+      "goal": "Write a playbook with a template and a handler. The lab checks that a second run changes nothing.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start the mission and read the task.",
+          "command": "bash lab/lab.sh start ansible-web"
+        },
+        {
+          "text": "Go in and write site.yml with the first task only: the folder.",
+          "command": "bash lab/lab.sh shell\ncd /work/ansible-web\nnano site.yml"
+        },
+        {
+          "text": "Test it after each new task. Small steps make small errors.",
+          "command": "ansible-playbook -i inventory.ini site.yml --check --diff",
+          "expect": "changed for the tasks that are new"
+        },
+        {
+          "text": "Add the template, the configuration with notify, and the handler. Run it for real.",
+          "command": "ansible-playbook -i inventory.ini site.yml"
+        },
+        {
+          "text": "Ask both servers.",
+          "command": "curl http://web1/; curl http://web2/",
+          "expect": "Each says its own name"
+        },
+        {
+          "text": "Run it again, then check.",
+          "command": "ansible-playbook -i inventory.ini site.yml\nexit\nbash lab/lab.sh check ansible-web",
+          "expect": "changed=0, then Mission complete"
+        }
+      ],
+      "challenge": "Turn it into a role named shop with http_port in its defaults."
+    },
+    {
+      "id": "vault-lab",
+      "level": "ADVANCED",
+      "minutes": 35,
+      "title": "Protect a secret",
+      "goal": "Encrypt a password, keep it out of the log and set the right permissions.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start the mission.",
+          "command": "bash lab/lab.sh start ansible-vault\nbash lab/lab.sh shell\ncd /work/ansible-vault"
+        },
+        {
+          "text": "See the problem with your own eyes.",
+          "command": "ansible-playbook -i inventory.ini deploy.yml --diff | grep PASSWORD",
+          "expect": "The password is in the output"
+        },
+        {
+          "text": "Encrypt the file and look at it.",
+          "command": "cp .vault-pass /tmp/vp && chmod 600 /tmp/vp\nansible-vault encrypt --vault-password-file /tmp/vp secrets.yml\nhead -2 secrets.yml",
+          "expect": "$ANSIBLE_VAULT;1.1;AES256"
+        },
+        {
+          "text": "Add no_log and mode to the task in deploy.yml.",
+          "command": "nano deploy.yml"
+        },
+        {
+          "text": "Run it again with --diff.",
+          "command": "ansible-playbook -i inventory.ini --vault-password-file /tmp/vp deploy.yml --diff",
+          "expect": "The output is hidden"
+        },
+        {
+          "text": "Check.",
+          "command": "exit\nbash lab/lab.sh check ansible-vault",
+          "expect": "Mission complete: 5 of 5."
+        }
+      ],
+      "challenge": "Change the vault password with ansible-vault rekey. Who would need to know about it in a team?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "ping",
+      "task": "Test the login and Python on all hosts of inventory.ini.",
+      "answers": [
+        "ansible all -i inventory.ini -m ping",
+        "ansible -i inventory.ini all -m ping",
+        "ansible -i inventory.ini -m ping all"
+      ],
+      "hint": "-m chooses the module",
+      "why": "pong means: SSH, the user and Python work."
+    },
+    {
+      "id": "dry",
+      "task": "Show what site.yml would change, with the lines, without changing it. Use inventory.ini.",
+      "answers": [
+        "ansible-playbook -i inventory.ini site.yml --check --diff",
+        "ansible-playbook -i inventory.ini site.yml --diff --check",
+        "ansible-playbook -i inventory.ini --check --diff site.yml"
+      ],
+      "hint": "Two options: check and diff",
+      "why": "Always do this before a run in production."
+    },
+    {
+      "id": "limit",
+      "task": "Run site.yml only on web1. Use inventory.ini.",
+      "answers": [
+        "ansible-playbook -i inventory.ini site.yml --limit web1",
+        "ansible-playbook -i inventory.ini site.yml -l web1",
+        "ansible-playbook -i inventory.ini --limit web1 site.yml"
+      ],
+      "hint": "--limit",
+      "why": "One server first, then the rest."
+    },
+    {
+      "id": "encrypt",
+      "task": "Encrypt the file secrets.yml.",
+      "answers": [
+        "ansible-vault encrypt secrets.yml"
+      ],
+      "hint": "ansible-vault has the word encrypt",
+      "why": "After that the file may live in Git."
+    },
+    {
+      "id": "syntax",
+      "task": "Check site.yml for typing mistakes without a connection to any server.",
+      "answers": [
+        "ansible-playbook site.yml --syntax-check",
+        "ansible-playbook --syntax-check site.yml"
+      ],
+      "hint": "The option has the word syntax",
+      "why": "A fast first check in a pipeline."
+    },
+    {
+      "id": "collections",
+      "task": "Install the collections from requirements.yml.",
+      "answers": [
+        "ansible-galaxy collection install -r requirements.yml"
+      ],
+      "hint": "ansible-galaxy collection",
+      "why": "Everybody uses the same versions."
+    }
+  ],
+  "interview": [
+    {
+      "id": "idempotent",
+      "level": "BASIC",
+      "question": "What does idempotent mean in Ansible?",
+      "answer": "Running the same playbook a second time changes nothing, because modules compare the real state with the wanted state first. command and shell do not do this, so I use a real module, or creates and changed_when. I prove it with a second run that must show changed=0."
+    },
+    {
+      "id": "vs-terraform",
+      "level": "BASIC",
+      "question": "Ansible or Terraform?",
+      "answer": "Terraform for resources with a life cycle: networks, servers, databases. It has state and can plan and destroy. Ansible for the inside of a machine: packages, files, services. I use both: Terraform creates, Ansible configures. I avoid creating cloud resources with Ansible, because it does not remember what it made."
+    },
+    {
+      "id": "handler",
+      "level": "INTERMEDIATE",
+      "question": "A handler did not run. Why?",
+      "answer": "Handlers run only when a notifying task reports changed, and only at the end of the play. Perhaps the file was already right, the name in notify is different, or another task failed before the end, so the handlers were skipped. After such a failure the next run says ok and the handler never runs. --force-handlers or meta: flush_handlers help."
+    },
+    {
+      "id": "precedence",
+      "level": "INTERMEDIATE",
+      "question": "Where do you put variables?",
+      "answer": "Defaults of a role for values that users may change, group_vars for an environment or a group, host_vars only for real exceptions, and -e only for a single run, such as a version number. If a value is set in many places, nobody knows which one wins."
+    },
+    {
+      "id": "rolling",
+      "level": "ADVANCED",
+      "question": "How do you update 200 servers without downtime?",
+      "answer": "With serial: first one server, then 10%, then half. For each group: out of the load balancer, update, health check, back in. max_fail_percentage stops the run. I test on staging with the same playbook, and the way back is the same playbook with the old version number."
+    },
+    {
+      "id": "secrets",
+      "level": "ADVANCED",
+      "question": "How do you handle secrets in Ansible?",
+      "answer": "Small team: Ansible Vault, with the password from the secret store of the pipeline. Bigger: a lookup in a central store such as HashiCorp Vault or Azure Key Vault, with short-lived access for the pipeline. In both cases no_log on the tasks, and strict file modes on the server."
+    },
+    {
+      "id": "slow",
+      "level": "ADVANCED",
+      "question": "A playbook takes 50 minutes. How do you make it faster?",
+      "answer": "I measure first with profile_tasks. Typical gains: more forks, SSH pipelining, no facts where they are not used, one apt task with a list instead of a loop, and strategy free when servers do not depend on each other. If it is mostly installing packages, I build an image and do this only once."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "ans-quote",
+      "subject": "ANSIBLE",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The YAML error for beginners",
+      "scenario": "Ansible stops with a syntax error near this line. What is wrong?",
+      "code": "- name: Create the folder\n  ansible.builtin.file:\n    path: {{ app_dir }}/conf\n    state: directory",
+      "options": [
+        "A value that begins with {{ must be in quotes",
+        "Variables need a dollar sign",
+        "path is not a valid option",
+        "Tabs are missing"
+      ],
+      "correct": 0,
+      "why": "YAML reads { as the start of a dictionary.",
+      "checks": "Write path: \"{{ app_dir }}/conf\"."
+    },
+    {
+      "id": "ans-shell",
+      "subject": "ANSIBLE",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "It is never finished",
+      "scenario": "Each run adds one more line to the file. Which change repairs it?",
+      "code": "- name: Set the limit\n  ansible.builtin.shell: echo \"vm.swappiness=10\" >> /etc/sysctl.conf",
+      "options": [
+        "Use the module lineinfile, which adds the line only when it is missing",
+        "Add become: true",
+        "Run the playbook only once a month",
+        "Use command instead of shell"
+      ],
+      "correct": 0,
+      "why": "shell does what it is told each time. lineinfile looks first.",
+      "checks": "Run the playbook twice. The second run must show changed=0."
+    },
+    {
+      "id": "ans-handler",
+      "subject": "ANSIBLE",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The new setting is not active",
+      "scenario": "A run copied a new nginx configuration, then failed at a later task. You repaired that task and ran the playbook again: all green. But nginx still uses the old configuration. Why?",
+      "options": [
+        "The handler was skipped after the failure, and in the second run the file was already right, so nothing notified it",
+        "Handlers run only once a day",
+        "nginx cannot be reloaded by Ansible",
+        "The copy task failed in silence"
+      ],
+      "correct": 0,
+      "why": "The notification was lost with the failed run.",
+      "checks": "Use --force-handlers or meta: flush_handlers after important changes."
+    },
+    {
+      "id": "ans-serial",
+      "subject": "ANSIBLE",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "All servers at once",
+      "scenario": "A playbook installed a broken version on all 40 web servers, and the shop was down. Which setting would have limited the damage?",
+      "options": [
+        "serial, with a health check after each group",
+        "forks: 1 only",
+        "gather_facts: false",
+        "become: false"
+      ],
+      "correct": 0,
+      "why": "serial finishes one group completely before the next begins. A failed health check stops the run.",
+      "checks": "forks only limits parallel connections. All servers still get each task."
+    },
+    {
+      "id": "ans-nolog",
+      "subject": "ANSIBLE",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Vault is not enough",
+      "scenario": "The password file is encrypted with Ansible Vault, but the password is in the pipeline log. How can this be?",
+      "options": [
+        "The task printed its content, for example with --diff or -vvv. It needs no_log: true",
+        "Vault encrypts only on Linux",
+        "The vault password was too short",
+        "Pipelines decrypt all files at the end"
+      ],
+      "correct": 0,
+      "why": "Vault protects the file in Git. During the run the value is plain text.",
+      "checks": "Add no_log: true, and change the password that was shown."
+    },
+    {
+      "id": "ans-wins",
+      "subject": "ANSIBLE",
+      "type": "QUICK_QUIZ",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Which port?",
+      "scenario": "A role has http_port 80 in defaults, group_vars/web.yml says 8080, and you run with -e http_port=9090. Which port is used?",
+      "options": [
+        "9090",
+        "8080",
+        "80",
+        "Ansible stops, because the value is set three times"
+      ],
+      "correct": 0,
+      "why": "Extra variables with -e always win. Role defaults are the weakest.",
+      "checks": "Print it with the debug module when you are not sure."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "snowflake",
+      "level": "INTERMEDIATE",
+      "title": "One server behaves differently",
+      "situation": "Customers sometimes see an old page. Three web servers should be equal.",
+      "steps": [
+        {
+          "text": "Ask each server directly, without the load balancer.",
+          "command": "for h in web1 web2 web3; do curl -s http://$h/version; done",
+          "expect": "2.4.1, 2.4.1, 2.3.0"
+        },
+        {
+          "text": "What would Ansible change?",
+          "command": "ansible-playbook -i prod site.yml --check --diff",
+          "expect": "web3: unreachable. The others: ok"
+        },
+        {
+          "text": "Why unreachable?",
+          "command": "ssh web3",
+          "expect": "The host key has changed. The server was rebuilt last week"
+        },
+        {
+          "text": "Look at old pipeline runs.",
+          "expect": "The last five runs say \"unreachable=1\", but the pipeline was green"
+        }
+      ],
+      "rootCause": "web3 was rebuilt and got a new SSH key. Ansible could not log in, and the pipeline ignored it, because somebody had added \"|| true\" to the command.",
+      "fix": "Check with the team that the rebuild was real, update the known host key and run the playbook.",
+      "prevention": "Remove \"|| true\". An unreachable server must make the run red. Run --check each night and send differences to the team.",
+      "interviewAnswer": "I asked the servers one by one and found one old version. Ansible had not reached it for a week, and the pipeline hid that. I repaired the key and the hidden error, because the second one was the real problem."
+    },
+    {
+      "id": "locked-out",
+      "level": "ADVANCED",
+      "title": "After the playbook, nobody can log in",
+      "situation": "A playbook hardened SSH on 30 servers. Now each login is refused. The website still works.",
+      "steps": [
+        {
+          "text": "Keep every session that is still open. Do not close it.",
+          "expect": "One colleague still has a shell on app7"
+        },
+        {
+          "text": "What does the SSH server say there?",
+          "command": "sudo sshd -t; sudo journalctl -u ssh -n 20",
+          "expect": "User ansible not allowed because not listed in AllowUsers"
+        },
+        {
+          "text": "Look at the change.",
+          "command": "git show --stat HEAD; git show HEAD -- roles/ssh",
+          "expect": "AllowUsers was added with only the name of one person"
+        },
+        {
+          "text": "Find another way in for the other 29.",
+          "expect": "The serial console or run command of the cloud works without SSH"
+        }
+      ],
+      "rootCause": "The new AllowUsers list did not contain the user of Ansible itself, and the play ran on all servers at the same time.",
+      "fix": "Add the user through the run command of the cloud, reload SSH, then correct the role and run it with --limit on one server.",
+      "prevention": "serial: 1 for the first server, a task that opens a NEW connection after the reload, validate: sshd -t -f %s, and a tested second way in.",
+      "interviewAnswer": "The website was not affected, so I did not hurry. I used the open session to find the cause, and the run command of the cloud to get back in. The lesson was serial plus a new connection test after each SSH change."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Ansible documentation",
+      "url": "https://docs.ansible.com/projects/ansible/latest/index.html",
+      "note": "All modules with examples."
+    },
+    {
+      "title": "Ansible tips and tricks",
+      "url": "https://docs.ansible.com/projects/ansible/latest/tips_tricks/ansible_tips_tricks.html",
+      "note": "Advice from the project itself."
+    }
+  ]
+}

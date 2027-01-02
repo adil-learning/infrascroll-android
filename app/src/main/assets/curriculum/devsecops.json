@@ -1,0 +1,741 @@
+{
+  "id": "devsecops",
+  "order": 17,
+  "title": "DevSecOps",
+  "tagline": "Security in every step of the pipeline",
+  "subjects": [
+    "DEVSECOPS"
+  ],
+  "lessons": [
+    {
+      "id": "idea",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "Security as a daily habit",
+      "sections": [
+        {
+          "heading": "Shift left",
+          "body": "A security hole costs little when you find it while typing, more in a pull request, and a lot in production. DevSecOps moves the checks to the left, to the developer, and makes them automatic."
+        },
+        {
+          "heading": "What it does not mean",
+          "body": "It does not mean ten scanners with 4,000 findings that nobody reads. One check that blocks real dangers is better than five that people have learned to ignore."
+        },
+        {
+          "heading": "The pipeline with security",
+          "body": "Before the commit: secret scan. Pull request: code scan (SAST), packages (SCA), Terraform and YAML scan. Build: image scan, list of contents (SBOM), signature. Deployment: policy in the cluster. Running: a test from outside (DAST), audit logs, alerts for strange behaviour."
+        },
+        {
+          "heading": "Three principles",
+          "body": "Least privilege: only the rights that are needed, only as long as needed. Defence in depth: each wall can fail, so there is a second one. Assume breach: plan what you do when somebody is already inside."
+        },
+        {
+          "heading": "The shared model",
+          "body": "The cloud provider protects the buildings and the service. You protect your settings, identities and data. Most cloud incidents come from wrong settings and stolen access, not from a broken cloud."
+        }
+      ],
+      "takeaways": [
+        "Find problems early, where they are cheap",
+        "Few checks that people trust",
+        "Least privilege, defence in depth, assume breach"
+      ]
+    },
+    {
+      "id": "threat",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "Think like an attacker: threat modelling",
+      "sections": [
+        {
+          "heading": "Four questions",
+          "body": "What do we build? What can go wrong? What do we do about it? Was it good enough? One hour with a drawing on a whiteboard is enough to begin."
+        },
+        {
+          "heading": "STRIDE helps to find ideas",
+          "body": "Spoofing: pretend to be somebody. Tampering: change data. Repudiation: deny what you did. Information disclosure: read secrets. Denial of service: make it stop. Elevation of privilege: get more rights."
+        },
+        {
+          "heading": "An example",
+          "body": "A pipeline deploys to production. Spoofing: somebody uses a stolen token. Tampering: a changed package. Disclosure: a secret in the log. Elevation: a pull request starts a job with administrator rights. Now you know what to protect first."
+        },
+        {
+          "heading": "Risk",
+          "body": "Risk is how likely it is, multiplied by how bad it would be. You may reduce it, avoid it, pass it on, or accept it. Accepting is allowed, but a person with a name writes it down with a date."
+        }
+      ],
+      "takeaways": [
+        "Draw it, then ask what can go wrong",
+        "STRIDE is a list for finding ideas",
+        "Accepted risks have an owner and a date"
+      ]
+    },
+    {
+      "id": "secrets",
+      "level": "BASIC",
+      "module": "Protect",
+      "minutes": 11,
+      "title": "Secrets: the most common hole",
+      "sections": [
+        {
+          "heading": "Where they leak",
+          "body": "Git history, pipeline logs, image layers, chat messages, screenshots, environment dumps in error pages, and Terraform state. Programs search public GitHub all the time and use a key within minutes."
+        },
+        {
+          "heading": "When it happened",
+          "body": "Order matters. First make the secret useless: revoke or change it. Then look where it was used. Then clean the history. Cleaning first only gives the attacker time."
+        },
+        {
+          "heading": "Stop it before the commit",
+          "body": "A hook runs the scan on your computer. Push protection on GitHub is the second net.",
+          "code": "# .pre-commit-config.yaml\nrepos:\n  - repo: https://github.com/gitleaks/gitleaks\n    rev: v8.30.1\n    hooks:\n      - id: gitleaks\n\n# once for each clone\npre-commit install"
+        },
+        {
+          "heading": "The best secret is none",
+          "body": "Workload identity (OIDC, managed identity, IAM roles) needs no stored value. Use it first. If a secret is necessary, keep it in a central store, give it a short life and let a machine change it."
+        },
+        {
+          "heading": "In Kubernetes",
+          "body": "A Secret is only base64, not encrypted. Turn on encryption at rest, limit who can read Secrets, and fetch values with the External Secrets Operator or the CSI driver. For GitOps, SOPS or Sealed Secrets encrypt the file in Git."
+        }
+      ],
+      "takeaways": [
+        "Change the secret first, clean later",
+        "gitleaks before the commit",
+        "Workload identity: nothing to steal",
+        "base64 is not encryption"
+      ]
+    },
+    {
+      "id": "code",
+      "level": "INTERMEDIATE",
+      "module": "Pipeline",
+      "minutes": 11,
+      "title": "Scan code, packages and infrastructure",
+      "sections": [
+        {
+          "heading": "Four kinds of scans",
+          "body": "SAST reads your code without starting it, for example CodeQL or Semgrep. SCA looks for known holes in the packages you use. IaC scan checks Terraform, Dockerfiles and Kubernetes files. DAST attacks the running app from outside, for example with ZAP."
+        },
+        {
+          "heading": "One tool for a start",
+          "body": "Trivy can do packages, images, secrets and infrastructure files.",
+          "code": "trivy fs --scanners vuln,secret,misconfig .\ntrivy image --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 shop:2.4.1"
+        },
+        {
+          "heading": "CVE, CVSS, EPSS, KEV",
+          "body": "CVE is the name of a hole. CVSS says how bad it could be, from 0 to 10. EPSS estimates how likely an attack is in the next 30 days. KEV is a list of holes that attackers really use. A 7.5 on the KEV list comes before a 9.8 that nobody uses."
+        },
+        {
+          "heading": "How to begin in an old project",
+          "body": "If you block everything on the first day, the team turns the scanner off. Accept what is there today as a baseline, block only new HIGH and CRITICAL with a fix, and reduce the old list each week."
+        },
+        {
+          "heading": "Exceptions",
+          "body": "Write them in a file in Git, with a reason and an end date.",
+          "code": "# .trivyignore\n# Not reachable: we do not use the XML part. Owner: platform team\nCVE-2026-12345 exp:2027-03-31"
+        }
+      ],
+      "takeaways": [
+        "SAST code, SCA packages, IaC settings, DAST from outside",
+        "What is used by attackers comes first",
+        "Block new problems, reduce old ones step by step",
+        "Exceptions have a reason and an end date"
+      ]
+    },
+    {
+      "id": "images",
+      "level": "INTERMEDIATE",
+      "module": "Pipeline",
+      "minutes": 10,
+      "title": "Safe containers",
+      "sections": [
+        {
+          "heading": "Less is safer",
+          "body": "Each program in an image can have a hole. A full Debian image brings hundreds of packages, distroless or Alpine only a few. A multi-stage build leaves the compiler behind.",
+          "code": "FROM golang:1.26 AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /shop .\n\nFROM gcr.io/distroless/static-debian13:nonroot\nCOPY --from=build /shop /shop\nENTRYPOINT [\"/shop\"]"
+        },
+        {
+          "heading": "How do you debug without a shell?",
+          "body": "kubectl debug adds a container with tools to a running pod. The image itself stays small.",
+          "code": "kubectl debug -it shop-7d9f --image=busybox:1.37 --target=shop"
+        },
+        {
+          "heading": "Run with few rights",
+          "body": "Not as root, a read-only file system, no extra capabilities, no privilege escalation. Never mount the Docker socket into a container: whoever has the socket is root on the host."
+        },
+        {
+          "heading": "Fix the base by digest",
+          "body": "A tag such as 3.13-slim moves. A digest (@sha256:...) is always the same image. Let a bot propose updates, and build again regularly: an image without changes still gets new holes, because people find them every day."
+        }
+      ],
+      "takeaways": [
+        "Small images, no shell, not root",
+        "The Docker socket means root on the host",
+        "Build again every week, also without a code change"
+      ]
+    },
+    {
+      "id": "supply",
+      "level": "ADVANCED",
+      "module": "Supply chain",
+      "minutes": 12,
+      "title": "Protect the supply chain",
+      "sections": [
+        {
+          "heading": "The idea of the attack",
+          "body": "Why break into a thousand companies, if you can change one package that all of them install? Known examples: SolarWinds in 2020, xz in 2024, tj-actions in 2025, and Trivy in 2026, where even a security scanner became the weapon."
+        },
+        {
+          "heading": "SBOM",
+          "body": "A software bill of materials lists everything in an image. When the next Log4Shell comes, you ask the list \"where do we have it?\" and get the answer in a minute.",
+          "code": "trivy image --format cyclonedx --output sbom.json shop:2.4.1\ntrivy sbom sbom.json"
+        },
+        {
+          "heading": "Signature",
+          "body": "cosign signs the digest of an image. Without your own key, it uses the OIDC identity of the pipeline. So you can prove: this image was built by this workflow in this repository.",
+          "code": "cosign sign ghcr.io/my-org/shop@sha256:...\ncosign verify ghcr.io/my-org/shop@sha256:... \\\n  --certificate-identity-regexp 'https://github.com/my-org/shop/.*' \\\n  --certificate-oidc-issuer https://token.actions.githubusercontent.com"
+        },
+        {
+          "heading": "Provenance and SLSA",
+          "body": "Provenance is a signed note: which source, which builder, when. SLSA gives levels for how hard it is to fake. Level 3 needs a build platform that the developer cannot influence."
+        },
+        {
+          "heading": "A signature helps only if somebody checks",
+          "body": "A policy in the cluster must refuse images without a valid signature. Otherwise it is decoration."
+        },
+        {
+          "heading": "Packages",
+          "body": "Use lock files with checksums, a private registry as a mirror, and wait a few days before you take a brand-new version: most bad packages are found in the first days. Protect internal names, or \"dependency confusion\" installs a stranger's package with the same name."
+        }
+      ],
+      "takeaways": [
+        "SBOM: what is inside? Signature: who built it?",
+        "Check signatures in the cluster",
+        "Lock files with checksums",
+        "Wait some days before you take new versions"
+      ]
+    },
+    {
+      "id": "policy",
+      "level": "ADVANCED",
+      "module": "Supply chain",
+      "minutes": 11,
+      "title": "Policy as code",
+      "sections": [
+        {
+          "heading": "Rules that a machine checks",
+          "body": "A rule in a PDF is a wish. A rule in code is checked every time, has a history in Git and has tests."
+        },
+        {
+          "heading": "Where to check",
+          "body": "In the pull request, so that the developer gets an answer in two minutes. And at the door of the cluster or the cloud, because not everything goes through your pipeline."
+        },
+        {
+          "heading": "Kubernetes",
+          "body": "Pod Security Standards are built in: baseline and restricted. ValidatingAdmissionPolicy is built in too and uses CEL. Kyverno and OPA Gatekeeper can do more, such as checking signatures.",
+          "code": "apiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicy\nmetadata:\n  name: no-latest\nspec:\n  matchConstraints:\n    resourceRules:\n      - apiGroups: [\"apps\"]\n        apiVersions: [\"v1\"]\n        operations: [CREATE, UPDATE]\n        resources: [deployments]\n  validations:\n    - expression: \"object.spec.template.spec.containers.all(c, !c.image.endsWith(':latest'))\"\n      message: \"Do not use the tag latest\""
+        },
+        {
+          "heading": "It needs a binding",
+          "body": "The policy alone does nothing. A ValidatingAdmissionPolicyBinding says where it counts and whether it blocks or only warns.",
+          "code": "apiVersion: admissionregistration.k8s.io/v1\nkind: ValidatingAdmissionPolicyBinding\nmetadata:\n  name: no-latest\nspec:\n  policyName: no-latest\n  validationActions: [Deny]"
+        },
+        {
+          "heading": "Cloud",
+          "body": "Azure Policy and AWS service control policies do the same for the cloud. For Terraform plans there are Checkov, Conftest with OPA, and Sentinel in HCP Terraform."
+        },
+        {
+          "heading": "Bring it in without a fight",
+          "body": "First only warn and count. Talk to the teams with the most hits. Then block. And give a way for exceptions, or people will find their own."
+        }
+      ],
+      "takeaways": [
+        "Check in the pull request and at the door",
+        "A policy needs a binding",
+        "Warn first, block later",
+        "Offer a way for exceptions"
+      ]
+    },
+    {
+      "id": "cluster",
+      "level": "ADVANCED",
+      "module": "Run",
+      "minutes": 11,
+      "title": "Secure a cluster that is running",
+      "sections": [
+        {
+          "heading": "The way of an attacker",
+          "body": "A hole in the app gives a shell in the pod. Then: read the token of the service account, ask the API what it may do, look for other services, try to reach the node, and from there the cloud identity."
+        },
+        {
+          "heading": "Close each step",
+          "body": "Small image without a shell. automountServiceAccountToken: false if the app does not talk to the API. RBAC without wildcards. Network policies that deny by default. Pod Security restricted. No way to the metadata address of the node.",
+          "code": "kubectl auth can-i --list --as=system:serviceaccount:shop:default\nkubectl get clusterrolebindings -o json | jq -r '.items[]\n  | select(.roleRef.name==\"cluster-admin\") | .metadata.name'"
+        },
+        {
+          "heading": "Rights that are more than they look",
+          "body": "Who may create pods can read each Secret in that namespace, by mounting it. Who may use exec is inside each container. \"escalate\", \"bind\" and \"impersonate\" are almost administrator rights."
+        },
+        {
+          "heading": "See it",
+          "body": "Audit logs of the API server show who asked for what. Falco or Tetragon watch the kernel and report, for example, a shell in a container or a read of /etc/shadow."
+        },
+        {
+          "heading": "Test yourself",
+          "body": "kube-bench compares the cluster with the CIS benchmark. Trivy can scan a cluster too. Do it every month, and after each upgrade."
+        }
+      ],
+      "takeaways": [
+        "Know the path: pod, token, API, node, cloud",
+        "create pods means read all secrets there",
+        "Deny by default in the network",
+        "Audit log and runtime detection"
+      ]
+    },
+    {
+      "id": "incident",
+      "level": "ADVANCED",
+      "module": "Run",
+      "minutes": 10,
+      "title": "A security incident, step by step",
+      "sections": [
+        {
+          "heading": "It is different from an outage",
+          "body": "In an outage you repair quickly. In an attack you also need the traces. If you delete the pod, you delete the evidence, and you do not know how they came in."
+        },
+        {
+          "heading": "The order",
+          "body": "Prepare, detect, contain, remove, recover, learn. Containment comes before the search for the cause, but choose a way that keeps the evidence."
+        },
+        {
+          "heading": "Contain in Kubernetes",
+          "body": "Cut the network of the pod with a policy, take it out of the Service by changing its label, and stop new pods on that node. Make a snapshot of the disk. Then change every secret that the pod could read.",
+          "code": "kubectl label pod shop-7d9f app=quarantine --overwrite\nkubectl cordon node-4"
+        },
+        {
+          "heading": "Who decides?",
+          "body": "One person leads, one writes the times down. Lawyers and the data protection officer come early: in the EU, a loss of personal data must be reported within 72 hours after you become aware of it."
+        },
+        {
+          "heading": "After it",
+          "body": "A review without blame. The question is not \"who clicked?\", but \"why was one click enough?\"."
+        }
+      ],
+      "takeaways": [
+        "Keep the evidence, do not delete",
+        "Isolate first, search second",
+        "Change every secret it could read",
+        "Know the reporting deadline of 72 hours"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "history-lab",
+      "level": "ADVANCED",
+      "minutes": 40,
+      "title": "A password in the Git history",
+      "goal": "Find a secret in old commits and remove it from the whole history.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start the mission.",
+          "command": "bash lab/lab.sh start git-secret\nbash lab/lab.sh shell\ncd /work/git-secret/api"
+        },
+        {
+          "text": "Look: the file is gone, but is the secret gone?",
+          "command": "ls; gitleaks git -v .",
+          "expect": "gitleaks finds it in an old commit"
+        },
+        {
+          "text": "In real life, what is the very first step? Say it loud before you continue.",
+          "expect": "Change the password"
+        },
+        {
+          "text": "Remove the file from every commit, then clean the old copies.",
+          "expect": "git log --all -- config.env shows nothing"
+        },
+        {
+          "text": "Make sure that it cannot happen again.",
+          "command": "echo config.env > .gitignore\ngit add .gitignore && git commit -m \"Ignore local settings\""
+        },
+        {
+          "text": "Check.",
+          "command": "exit\nbash lab/lab.sh check git-secret",
+          "expect": "Mission complete: 4 of 4."
+        }
+      ],
+      "challenge": "Write a pre-commit hook in .git/hooks/pre-commit that runs gitleaks, and try to commit a fake key."
+    },
+    {
+      "id": "pod-lab",
+      "level": "ADVANCED",
+      "minutes": 35,
+      "title": "Pass the strictest rules",
+      "goal": "Make a pod that the restricted Pod Security Standard accepts.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start the mission. It needs Kubernetes, so the first start takes some minutes.",
+          "command": "bash lab/lab.sh start k8s-secure-pod\nbash lab/lab.sh shell\ncd /work/k8s-secure-pod"
+        },
+        {
+          "text": "Try the pod, and read the whole message.",
+          "command": "kubectl apply -f pod.yaml",
+          "expect": "Forbidden, with a list of four settings"
+        },
+        {
+          "text": "Add the settings one by one. Know what each of them stops.",
+          "command": "nano pod.yaml"
+        },
+        {
+          "text": "Start it and try to write a file.",
+          "command": "kubectl apply -f pod.yaml\nkubectl -n vault exec worker -- touch /test",
+          "expect": "Read-only file system"
+        },
+        {
+          "text": "Check.",
+          "command": "exit\nbash lab/lab.sh check k8s-secure-pod",
+          "expect": "Mission complete: 4 of 4."
+        }
+      ],
+      "challenge": "Many apps need /tmp. Give the container a writable emptyDir there, and keep the rest read-only."
+    },
+    {
+      "id": "netpol-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 35,
+      "title": "Close the network around a database",
+      "goal": "Write network policies and prove that they work.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free",
+      "steps": [
+        {
+          "text": "Start the mission.",
+          "command": "bash lab/lab.sh start k8s-netpol\nbash lab/lab.sh shell\ncd /work/k8s-netpol"
+        },
+        {
+          "text": "Prove the problem first.",
+          "command": "kubectl -n bank exec visitor -- wget -qO- -T 3 http://db | head -3",
+          "expect": "The visitor reads the database"
+        },
+        {
+          "text": "Write the policy that denies everything and apply it. What works now?",
+          "expect": "Nobody reaches db, not even api"
+        },
+        {
+          "text": "Add the policy for api on port 80.",
+          "expect": "api works, visitor gets a timeout"
+        },
+        {
+          "text": "Check.",
+          "command": "exit\nbash lab/lab.sh check k8s-netpol",
+          "expect": "Mission complete: 5 of 5."
+        }
+      ],
+      "challenge": "Add a rule for outgoing traffic. Which service does every pod need, or nothing works? (DNS, port 53)"
+    }
+  ],
+  "drills": [
+    {
+      "id": "scan-image",
+      "task": "Scan the image shop:1 with Trivy, only HIGH and CRITICAL.",
+      "answers": [
+        "trivy image --severity HIGH,CRITICAL shop:1",
+        "trivy image shop:1 --severity HIGH,CRITICAL",
+        "trivy image --severity CRITICAL,HIGH shop:1",
+        "trivy image -s HIGH,CRITICAL shop:1"
+      ],
+      "hint": "trivy image --severity",
+      "why": "Start with what matters."
+    },
+    {
+      "id": "scan-git",
+      "task": "Search the history of this repository for secrets with gitleaks.",
+      "answers": [
+        "gitleaks git",
+        "gitleaks git .",
+        "gitleaks git -v",
+        "gitleaks git -v ."
+      ],
+      "hint": "gitleaks has the command git",
+      "why": "It reads each commit, not only the newest files."
+    },
+    {
+      "id": "can-i",
+      "task": "Show everything that you may do in the current namespace.",
+      "answers": [
+        "kubectl auth can-i --list"
+      ],
+      "hint": "kubectl auth",
+      "why": "With --as you can ask for somebody else."
+    },
+    {
+      "id": "sbom",
+      "task": "Write an SBOM of shop:1 in CycloneDX format to the screen with Trivy.",
+      "answers": [
+        "trivy image --format cyclonedx shop:1",
+        "trivy image shop:1 --format cyclonedx",
+        "trivy image -f cyclonedx shop:1"
+      ],
+      "hint": "--format",
+      "why": "Keep it next to the image."
+    },
+    {
+      "id": "restricted",
+      "task": "Make the namespace shop refuse pods that are not \"restricted\".",
+      "answers": [
+        "kubectl label ns shop pod-security.kubernetes.io/enforce=restricted",
+        "kubectl label namespace shop pod-security.kubernetes.io/enforce=restricted"
+      ],
+      "hint": "A label on the namespace",
+      "why": "First try warn instead of enforce."
+    }
+  ],
+  "interview": [
+    {
+      "id": "shift",
+      "level": "BASIC",
+      "question": "What does shift left mean?",
+      "answer": "Checks happen as early as possible, where a mistake is cheap: in the editor, before the commit, in the pull request. It does not replace protection in production. I would say: early checks find mistakes, late checks find attackers."
+    },
+    {
+      "id": "leak",
+      "level": "BASIC",
+      "question": "A developer pushed a password to GitHub. What do you do?",
+      "answer": "Change it at once, because it must count as stolen, also in a private repository. Then I check the logs for use by others. Then I remove it from the history, if the team agrees to the rewrite. At last I add a scan before the commit, so it does not happen again."
+    },
+    {
+      "id": "sast-dast",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between SAST, SCA and DAST?",
+      "answer": "SAST reads our own code. SCA checks the packages from others against lists of known holes. DAST tests the running application from outside. Most findings with the least work come from SCA, so I start there."
+    },
+    {
+      "id": "4000",
+      "level": "INTERMEDIATE",
+      "question": "The scanner shows 4,000 findings. What now?",
+      "answer": "I do not send a list of 4,000 to the developers. I filter: is there a fix, is the service reachable from the internet, is it on the KEV list? That usually leaves some dozens. A new base image often removes half. Then the pipeline blocks only new serious ones, and the old number must go down every week."
+    },
+    {
+      "id": "sign",
+      "level": "ADVANCED",
+      "question": "Why do you sign images?",
+      "answer": "A registry only says \"this is the image with this name\". A signature proves that our pipeline built exactly this digest. The cluster must check it, for example with Kyverno. With keyless signing there is no private key that could be stolen, the identity of the workflow counts."
+    },
+    {
+      "id": "pods-secrets",
+      "level": "ADVANCED",
+      "question": "A developer may create pods, but not read Secrets. Is the Secret safe?",
+      "answer": "No. They can create a pod that mounts the Secret and print it. So rights to create pods mean access to all Secrets and service accounts of that namespace. The namespace is the border: I separate what needs different protection."
+    },
+    {
+      "id": "balance",
+      "level": "ADVANCED",
+      "question": "Security slows the teams down. How do you find the balance?",
+      "answer": "I measure both: minutes in the pipeline and open risks. Checks run in parallel and give an answer in a few minutes with a hint how to repair it. I offer safe defaults, such as ready base images and templates, so the secure way is the easy way. Blocking is only for clear dangers."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "sec-first",
+      "subject": "DEVSECOPS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "SECURITY",
+      "title": "A key was pushed",
+      "scenario": "An access key is in the last commit on GitHub. What comes first?",
+      "options": [
+        "Disable the key",
+        "git push --force with a clean history",
+        "Delete the repository",
+        "Make the repository private"
+      ],
+      "correct": 0,
+      "why": "Programs copy keys within minutes. Only disabling makes it useless.",
+      "checks": "Then check the logs for use, and clean the history last."
+    },
+    {
+      "id": "sec-base64",
+      "subject": "DEVSECOPS",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "SECURITY",
+      "title": "Is it encrypted?",
+      "scenario": "A colleague says: \"The password is safe in Git, it is in a Kubernetes Secret.\" Is it?",
+      "options": [
+        "No, base64 can be read by everybody",
+        "Yes, Kubernetes encrypts it",
+        "Yes, if the namespace is private",
+        "Only if the file ends with .enc"
+      ],
+      "correct": 0,
+      "why": "base64 is a way of writing, not a protection.",
+      "checks": "Use SOPS, Sealed Secrets or an external store."
+    },
+    {
+      "id": "sec-prio",
+      "subject": "DEVSECOPS",
+      "type": "QUICK_QUIZ",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "SECURITY",
+      "title": "Which one first?",
+      "scenario": "You can repair one hole today. Which one?",
+      "options": [
+        "CVSS 7.5, on the KEV list, in a service that is open to the internet",
+        "CVSS 9.8, in a test tool without network",
+        "CVSS 9.1, no known attack, in an internal job",
+        "CVSS 10, in a package that is installed but never used"
+      ],
+      "correct": 0,
+      "why": "Real attacks and reachability count more than the number alone.",
+      "checks": "Use CVSS together with EPSS, KEV and your own architecture."
+    },
+    {
+      "id": "sec-sock",
+      "subject": "DEVSECOPS",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "SECURITY",
+      "title": "A small convenience",
+      "scenario": "What is the danger in this Compose file?",
+      "code": "services:\n  ci:\n    image: my-ci:3\n    volumes:\n      - /var/run/docker.sock:/var/run/docker.sock",
+      "options": [
+        "Whoever controls the container is root on the host",
+        "The container cannot start",
+        "The image is too old",
+        "Logs are lost"
+      ],
+      "correct": 0,
+      "why": "With the Docker socket, one can start a container that mounts the whole disk of the host.",
+      "checks": "For builds use rootless BuildKit or a separate build machine."
+    },
+    {
+      "id": "sec-rebuild",
+      "subject": "DEVSECOPS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "SECURITY",
+      "title": "New holes, no new code",
+      "scenario": "The image was clean in October. In January the same image shows 14 HIGH findings. Nobody changed anything. Why?",
+      "options": [
+        "New holes were found in packages that were already inside",
+        "The registry changed the image",
+        "The scanner is broken",
+        "Images get worse when they are stored"
+      ],
+      "correct": 0,
+      "why": "The image stayed the same, and the knowledge about it grew.",
+      "checks": "Build and deploy again regularly, and scan what is running, not only what is new."
+    },
+    {
+      "id": "sec-tokens",
+      "subject": "DEVSECOPS",
+      "type": "CONCEPT_PULSE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "SECURITY",
+      "title": "The silent key in each pod",
+      "scenario": "A web app never talks to the Kubernetes API. What do you set to help against an attacker in this pod?",
+      "options": [
+        "automountServiceAccountToken: false",
+        "hostNetwork: true",
+        "replicas: 1",
+        "imagePullPolicy: Never"
+      ],
+      "correct": 0,
+      "why": "Without this, each pod gets a token for the API, also if it does not need one.",
+      "checks": "Check what a token may do with kubectl auth can-i --list --as=..."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "miner",
+      "level": "ADVANCED",
+      "title": "The cluster calculates for somebody else",
+      "situation": "CPU of all nodes is at 100%. The apps are slow. Traffic is normal.",
+      "steps": [
+        {
+          "text": "What uses the CPU?",
+          "command": "kubectl top pods -A --sort-by=cpu | head -5",
+          "expect": "Pods \"metrics-helper\" in the namespace kube-public. Nobody knows them"
+        },
+        {
+          "text": "Do not delete them yet. Save what you can see.",
+          "command": "kubectl -n kube-public get pods -o yaml > evidence.yaml\nkubectl -n kube-public logs -l app=metrics-helper --tail=100 > evidence.log",
+          "expect": "The image is a program that mines a cryptocurrency"
+        },
+        {
+          "text": "Who created them?",
+          "expect": "Audit log: the service account jenkins, at 03:12, from an address outside"
+        },
+        {
+          "text": "What may this account do?",
+          "command": "kubectl auth can-i --list --as=system:serviceaccount:ci:jenkins",
+          "expect": "Everything: it is bound to cluster-admin"
+        },
+        {
+          "text": "How did the token get out?",
+          "expect": "It was printed in a build log that is open to the public"
+        }
+      ],
+      "rootCause": "A build log showed a token that never ends, and this token had administrator rights.",
+      "fix": "Block the network of the pods, delete the token, remove the binding, then delete the pods. Search for other things that were created: DaemonSets, CronJobs, webhooks, new bindings. If you cannot be sure, build the cluster again from Git.",
+      "prevention": "Short-lived tokens, a role only for the needed namespace, masked logs that are not public, quotas in each namespace, and an alert for images from unknown registries.",
+      "interviewAnswer": "High CPU with normal traffic made me look at who uses it. I saved the evidence and stopped the network before I deleted anything. The audit log showed a CI token with cluster-admin that had been in a public log. We replaced it with a short-lived token for one namespace."
+    },
+    {
+      "id": "log4shell",
+      "level": "INTERMEDIATE",
+      "title": "A new hole in a library is in the news",
+      "situation": "Friday, 16:00. A serious hole in a common library is public, and attacks have started. Your manager asks: are we affected?",
+      "steps": [
+        {
+          "text": "Ask the SBOMs, not the people.",
+          "command": "grep -l 'libexample' sboms/*.json",
+          "expect": "6 of 41 services contain it"
+        },
+        {
+          "text": "Which of them can be reached from the internet?",
+          "expect": "2 services"
+        },
+        {
+          "text": "Can you reduce the risk before the fix is out?",
+          "expect": "A rule in the web application firewall, and blocked outgoing traffic"
+        },
+        {
+          "text": "Update, test and deploy. First the 2, then the 4.",
+          "expect": "The pipeline needs 12 minutes for each"
+        },
+        {
+          "text": "Search the logs from before the fix for signs of an attack.",
+          "expect": "Attempts, but no success"
+        }
+      ],
+      "rootCause": "The library came in through another package, so nobody had it in mind. Only the list of contents showed it.",
+      "fix": "Update the library in all six services. Check old images that still run.",
+      "prevention": "An SBOM for each image, a scan of what is running every night, and a pipeline that can deliver a fix within an hour.",
+      "interviewAnswer": "My first step was to find out where we use it. With SBOMs this took minutes: six services, two open to the internet. We put a rule in front of these two, updated them first and then checked the logs. Without the lists, the search would have taken the weekend."
+    }
+  ],
+  "resources": [
+    {
+      "title": "OWASP Top 10 CI/CD security risks",
+      "url": "https://owasp.org/www-project-top-10-ci-cd-security-risks/",
+      "note": "The ten most common holes in pipelines."
+    },
+    {
+      "title": "SLSA",
+      "url": "https://slsa.dev/",
+      "note": "Levels for a safe supply chain."
+    },
+    {
+      "title": "Kubernetes: security checklist",
+      "url": "https://kubernetes.io/docs/concepts/security/security-checklist/",
+      "note": "A list for your own cluster."
+    }
+  ]
+}

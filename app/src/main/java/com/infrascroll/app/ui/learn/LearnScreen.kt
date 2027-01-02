@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.infrascroll.app.algorithm.LearningRules
 import com.infrascroll.app.model.Lesson
+import com.infrascroll.app.model.PathWeek
 import com.infrascroll.app.model.Topic
 import com.infrascroll.app.ui.InfraUiState
 import com.infrascroll.app.ui.common.GradientBar
@@ -47,6 +49,8 @@ private val white = SolidColor(Color.White)
 @Composable
 fun LearnScreen(
     state: InfraUiState,
+    onOpenPath: () -> Unit,
+    onOpenWeek: (number: Int) -> Unit,
     onOpenTopic: (topicId: String) -> Unit,
     onOpenLesson: (topicId: String, lessonId: String) -> Unit
 ) {
@@ -59,7 +63,10 @@ fun LearnScreen(
         modifier = Modifier.fillMaxSize()
     ) {
         item(span = fullWidth) { Hero(state) }
-        LearningRules.nextLesson(state.topics, state.completed)?.let { (topic, lesson) ->
+        LearningRules.currentWeek(state.path, state.topics, state.completed)?.let { week ->
+            item(span = fullWidth) { PathCard(week, state, onOpenPath) { onOpenWeek(week.number) } }
+        }
+        LearningRules.nextLesson(state.path, state.topics, state.completed)?.let { (topic, lesson) ->
             item(span = fullWidth) {
                 ContinueCard(topic, lesson) { onOpenLesson(topic.id, lesson.id) }
             }
@@ -120,6 +127,24 @@ private fun HeroStat(value: String, label: String) {
             fontWeight = FontWeight.Bold
         )
         Text(label, color = Color.White, style = MaterialTheme.typography.labelMedium)
+    }
+}
+
+@Composable
+private fun PathCard(week: PathWeek, state: InfraUiState, onOpenPath: () -> Unit, onOpenWeek: () -> Unit) {
+    Panel(onClick = onOpenWeek) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Your path  ·  week ${week.number} of ${state.path.weeks.size}",
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(onClick = onOpenPath) { Text("See all") }
+        }
+        Text(week.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(week.goal, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        GradientBar(LearningRules.completion(week, state.completed), BrandBrush)
     }
 }
 

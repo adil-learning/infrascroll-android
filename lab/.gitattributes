@@ -1,0 +1,2 @@
+# Linux reads these files, so they must keep Linux line endings on Windows too.
+* text eol=lf

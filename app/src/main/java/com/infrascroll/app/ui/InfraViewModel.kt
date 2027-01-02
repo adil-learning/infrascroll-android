@@ -14,6 +14,7 @@ import com.infrascroll.app.model.Curriculum
 import com.infrascroll.app.model.DailyActivity
 import com.infrascroll.app.model.FeedFilter
 import com.infrascroll.app.model.LearningCard
+import com.infrascroll.app.model.LearningPath
 import com.infrascroll.app.model.Topic
 import com.infrascroll.app.model.UserProgress
 import com.infrascroll.app.model.withProgress
@@ -32,7 +33,8 @@ import kotlinx.coroutines.withContext
 data class InfraUiState(
     val isLoading: Boolean = true,
     val topics: List<Topic> = emptyList(),
-    /** Finished lessons, labs and drills. */
+    val path: LearningPath = LearningPath(),
+    /** Finished lessons, labs, scenarios, drills, missions and projects. */
     val completed: Set<String> = emptySet(),
     val filter: FeedFilter = FeedFilter.All,
     /** Every card with its saved progress. */
@@ -159,6 +161,7 @@ class InfraViewModel(application: Application) : AndroidViewModel(application) {
         val cards = curriculum.cards.map { it.withProgress(progress.cards[it.id]) }
         return copy(
             topics = curriculum.topics,
+            path = curriculum.path,
             completed = progress.completed,
             cards = cards,
             activity = progress.activity,

@@ -36,9 +36,10 @@ android {
     }
 }
 
-// The tests read the lessons, so a changed lesson must run them again.
+// The tests read the lessons and the missions, so a change there must run them again.
 tasks.withType<Test>().configureEach {
     inputs.dir("src/main/assets").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.dir("../lab/missions").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 dependencies {

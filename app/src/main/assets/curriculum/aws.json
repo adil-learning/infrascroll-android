@@ -1,0 +1,793 @@
+{
+  "id": "aws",
+  "order": 15,
+  "title": "AWS",
+  "tagline": "The other big cloud, with Azure as your map",
+  "subjects": [
+    "AWS"
+  ],
+  "lessons": [
+    {
+      "id": "map",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 11,
+      "title": "AWS for somebody who knows Azure",
+      "sections": [
+        {
+          "heading": "Why learn it",
+          "body": "AWS is in more job ads than any other cloud. You already know Azure, so you do not start at zero: the ideas are the same and the names are different."
+        },
+        {
+          "heading": "The dictionary",
+          "body": "Subscription = account. Management group = organizational unit in AWS Organizations. Entra ID and RBAC = IAM. Virtual network = VPC. NSG = security group. VM = EC2 instance. VM scale set = Auto Scaling group. Blob storage = S3. Managed disk = EBS. Azure Files = EFS. AKS = EKS. Container Apps = ECS with Fargate. Functions = Lambda. Azure SQL = RDS. Key Vault = Secrets Manager and KMS. Azure Monitor = CloudWatch. Activity log = CloudTrail. Bicep = CloudFormation."
+        },
+        {
+          "heading": "Three real differences",
+          "body": "There are no resource groups that own things: you organise with accounts and tags, and deleting \"everything of this project\" is harder. A subnet lives in exactly one availability zone, in Azure it covers all zones. An IAM rule can be attached to the user and also to the resource itself."
+        },
+        {
+          "heading": "Regions and zones",
+          "body": "A region such as eu-central-1 has several availability zones. Each is one or more data centers with its own power. For production use at least two. Names are mixed: eu-central-1a in your account may be another building than in mine. The zone id, such as euc1-az1, is the same for everybody."
+        },
+        {
+          "heading": "The command line",
+          "body": "Same pattern for all services: aws, service, action. --query cuts out what you need.",
+          "code": "aws sts get-caller-identity          # who am I? always first\naws ec2 describe-instances \\\n  --query 'Reservations[].Instances[].[InstanceId,State.Name]' \\\n  --output table"
+        }
+      ],
+      "takeaways": [
+        "The ideas are the same, the names differ",
+        "A subnet belongs to one zone",
+        "Accounts and tags replace resource groups",
+        "First command: aws sts get-caller-identity"
+      ]
+    },
+    {
+      "id": "account",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "An account that cannot surprise you",
+      "sections": [
+        {
+          "heading": "The root user",
+          "body": "It can do everything, also close the account. Turn on MFA, delete its access keys if there are any, and do not use it for daily work."
+        },
+        {
+          "heading": "Free plan",
+          "body": "New customers get credits at the start, and can earn more by trying services. The free plan ends after six months or when the credits are used. Read the current rules on the AWS Free Tier page before you sign up, because AWS changed them in 2025. A payment card is needed."
+        },
+        {
+          "heading": "A budget on the first day",
+          "body": "AWS Budgets sends an email when the cost passes a limit. It warns, it does not stop anything. Create one with a small amount before you create anything else."
+        },
+        {
+          "heading": "What costs money in secret",
+          "body": "A NAT gateway costs money every hour, also without traffic. So do load balancers, public IPv4 addresses, disks of stopped machines, forgotten snapshots and EKS clusters. After a lab, look in every region that you used."
+        },
+        {
+          "heading": "Practise without an account",
+          "body": "The practice environment of this project has a free simulation of AWS. The commands and the Terraform code are the real ones, but nothing costs money and no real machine starts."
+        }
+      ],
+      "takeaways": [
+        "MFA for root, then leave root alone",
+        "A budget before the first resource",
+        "NAT gateways and load balancers cost money while idle",
+        "Use the simulation for the first steps"
+      ]
+    },
+    {
+      "id": "iam",
+      "level": "BASIC",
+      "module": "Identity",
+      "minutes": 12,
+      "title": "IAM: who may do what",
+      "sections": [
+        {
+          "heading": "Users, groups, roles",
+          "body": "A user has permanent keys. A role has none: somebody or something takes it for some hours and gets temporary keys. Use roles wherever you can. People log in through IAM Identity Center, which is connected to your company directory."
+        },
+        {
+          "heading": "A policy is JSON",
+          "body": "Effect, Action, Resource, and if you like a Condition.",
+          "code": "{\n  \"Version\": \"2012-10-17\",\n  \"Statement\": [{\n    \"Effect\": \"Allow\",\n    \"Action\": [\"s3:GetObject\", \"s3:PutObject\"],\n    \"Resource\": \"arn:aws:s3:::shop-invoices/2027/*\",\n    \"Condition\": {\"Bool\": {\"aws:SecureTransport\": \"true\"}}\n  }]\n}"
+        },
+        {
+          "heading": "How AWS decides",
+          "body": "Start: everything is denied. An explicit Deny anywhere always wins. Otherwise one Allow is enough. Service control policies of the organization and permission boundaries are upper limits: they never give a right."
+        },
+        {
+          "heading": "Two policies for a role",
+          "body": "The trust policy says who may take the role. The permission policy says what the role may do. If \"AssumeRole\" is denied, the first one is the usual reason."
+        },
+        {
+          "heading": "Machines",
+          "body": "An EC2 instance gets a role through an instance profile. A pod in EKS uses EKS Pod Identity or IRSA. A GitHub workflow uses OIDC. None of them needs a stored key."
+        },
+        {
+          "heading": "The two classic mistakes",
+          "body": "\"Action\": \"*\" with \"Resource\": \"*\", because it was quicker. And bucket permissions with the wrong ARN: ListBucket needs the bucket itself, GetObject needs the objects, with /* at the end."
+        }
+      ],
+      "takeaways": [
+        "Roles give temporary keys, users have permanent ones",
+        "An explicit Deny always wins",
+        "Trust policy: who. Permission policy: what",
+        "No stored keys for machines"
+      ]
+    },
+    {
+      "id": "vpc",
+      "level": "INTERMEDIATE",
+      "module": "Network",
+      "minutes": 12,
+      "title": "VPC: your network",
+      "sections": [
+        {
+          "heading": "The parts",
+          "body": "A VPC has an address range, for example 10.20.0.0/16. Each subnet is a part of it in one zone. A route table decides where packets go."
+        },
+        {
+          "heading": "Public or private?",
+          "body": "There is no switch named \"public\". A subnet is public when its route table sends 0.0.0.0/0 to an internet gateway. An instance there also needs a public address. A private subnet sends outgoing traffic to a NAT gateway, or nowhere."
+        },
+        {
+          "heading": "The usual design",
+          "body": "Two or three zones. In each zone a public subnet for the load balancer, a private one for the apps, and one for databases without any way to the internet."
+        },
+        {
+          "heading": "Security group or network ACL",
+          "body": "A security group belongs to the network card, has only allow rules and remembers connections: the answer is allowed automatically. A network ACL belongs to the subnet, has allow and deny, and remembers nothing, so you must also allow the answers on high ports. Most teams work only with security groups."
+        },
+        {
+          "heading": "Groups that point to groups",
+          "body": "The best rule for a database: allow port 5432 from the security group of the app. It stays right when the addresses change.",
+          "code": "aws ec2 authorize-security-group-ingress \\\n  --group-id \"$DB_SG\" --protocol tcp --port 5432 \\\n  --source-group \"$APP_SG\""
+        },
+        {
+          "heading": "VPC endpoints",
+          "body": "Traffic from a private subnet to S3 normally goes through the NAT gateway, and you pay for each gigabyte. A gateway endpoint for S3 and DynamoDB is free and keeps the traffic inside AWS. Interface endpoints for other services cost money by the hour."
+        }
+      ],
+      "takeaways": [
+        "Public means: a route to an internet gateway",
+        "Security groups remember, network ACLs do not",
+        "Allow from a group, not from an address",
+        "A free gateway endpoint for S3 saves NAT costs"
+      ]
+    },
+    {
+      "id": "compute",
+      "level": "INTERMEDIATE",
+      "module": "Compute",
+      "minutes": 11,
+      "title": "EC2, Auto Scaling and load balancers",
+      "sections": [
+        {
+          "heading": "Read the type",
+          "body": "m7g.large: family m (general), generation 7, g for the ARM processor Graviton, size large. c is for CPU, r for memory, t can go faster for a short time and then gets slow when its credits are gone."
+        },
+        {
+          "heading": "Auto Scaling group",
+          "body": "It keeps a number of equal instances over several zones and replaces broken ones. A launch template describes them. Use the health check of the load balancer, not only that of EC2: a machine can be on while the app is dead."
+        },
+        {
+          "heading": "Load balancers",
+          "body": "ALB understands HTTP: paths, host names, TLS. NLB works with TCP and UDP, is very fast and can have a fixed address. Traffic goes to a target group, and only to healthy targets."
+        },
+        {
+          "heading": "Access without SSH",
+          "body": "Session Manager opens a shell through the AWS API. No open port 22, no keys, and each session is in the log. The instance needs the SSM agent, a role and a way to the service.",
+          "code": "aws ssm start-session --target i-0abc1234"
+        },
+        {
+          "heading": "The metadata service",
+          "body": "At 169.254.169.254 an instance reads its own data and its role keys. With the old version, an attacker could steal keys through a badly written web app. Require version 2 (IMDSv2), which needs a token first."
+        },
+        {
+          "heading": "Pay less",
+          "body": "On demand for peaks, Savings Plans for what runs always, Spot for work that may stop with a two-minute warning: much cheaper, and good for pipelines and batch jobs."
+        }
+      ],
+      "takeaways": [
+        "Health check of the load balancer, not only of the machine",
+        "ALB for HTTP, NLB for TCP",
+        "Session Manager instead of SSH",
+        "Require IMDSv2"
+      ]
+    },
+    {
+      "id": "s3",
+      "level": "INTERMEDIATE",
+      "module": "Storage",
+      "minutes": 10,
+      "title": "S3: more than a folder in the cloud",
+      "sections": [
+        {
+          "heading": "Objects",
+          "body": "S3 stores objects under a key. There are no real folders: the slash is only a part of the name. Since 2020 a read after a write always shows the new data."
+        },
+        {
+          "heading": "Keep it closed",
+          "body": "New buckets block public access and have ACLs turned off. Leave it so. For a website, put CloudFront in front. For one file for one person, create a presigned link that ends after some minutes.",
+          "code": "aws s3 presign s3://shop-invoices/2027/1.pdf --expires-in 600"
+        },
+        {
+          "heading": "Versioning",
+          "body": "A deleted object gets only a marker, and the old version is still there. Good against mistakes and ransomware. But old versions cost money for ever, so add a lifecycle rule that removes them."
+        },
+        {
+          "heading": "Classes",
+          "body": "Standard for daily use, Standard-IA for rare reading, Glacier classes for archives. Reading from the cheap ones costs extra, and some need hours. If you do not know the pattern, use Intelligent-Tiering."
+        },
+        {
+          "heading": "Terraform state",
+          "body": "S3 is the usual backend for Terraform on AWS. Turn on versioning and use the lock in S3 itself. The older way with a DynamoDB table is deprecated.",
+          "code": "backend \"s3\" {\n  bucket       = \"shop-tfstate\"\n  key          = \"prod/network.tfstate\"\n  region       = \"eu-central-1\"\n  use_lockfile = true\n}"
+        }
+      ],
+      "takeaways": [
+        "Leave \"block public access\" on",
+        "Versioning needs a lifecycle rule",
+        "Presigned links for single files",
+        "use_lockfile replaces DynamoDB for the state lock"
+      ]
+    },
+    {
+      "id": "containers",
+      "level": "INTERMEDIATE",
+      "module": "Compute",
+      "minutes": 11,
+      "title": "ECR, ECS, EKS and Lambda",
+      "sections": [
+        {
+          "heading": "ECR",
+          "body": "The registry for images. Log in for 12 hours with a token. Turn on scanning and make tags immutable.",
+          "code": "aws ecr get-login-password | docker login \\\n  --username AWS --password-stdin \"$ACCOUNT.dkr.ecr.eu-central-1.amazonaws.com\""
+        },
+        {
+          "heading": "ECS",
+          "body": "The container service made by AWS. A task definition describes the containers, a service keeps the number running. Much simpler than Kubernetes. With Fargate there are no machines to care for."
+        },
+        {
+          "heading": "Two roles in ECS",
+          "body": "The execution role is used by ECS to fetch the image, read secrets and write logs. The task role is used by your code. \"Cannot pull image\" points to the first, \"AccessDenied in the app\" to the second."
+        },
+        {
+          "heading": "EKS",
+          "body": "Kubernetes, with the control plane run by AWS. You pay for the cluster by the hour, plus the nodes. Nodes are managed node groups, Fargate, Karpenter or Auto Mode. With the standard network plugin each pod gets a real VPC address, so small subnets run out of addresses."
+        },
+        {
+          "heading": "Lambda",
+          "body": "Runs a function for an event, up to 15 minutes, and costs nothing while idle. Good for glue: a file arrives, a message comes, a schedule fires. The first call after a pause is slower, the cold start."
+        },
+        {
+          "heading": "How to choose",
+          "body": "Short and event-driven: Lambda. A few services, small team: ECS with Fargate. Many teams, or you already use Kubernetes: EKS. Saying \"ECS is enough here\" is a good sign in an interview."
+        }
+      ],
+      "takeaways": [
+        "Execution role starts the task, task role is for your code",
+        "EKS pods use VPC addresses: plan big subnets",
+        "Lambda has a limit of 15 minutes",
+        "Choose the simplest service that is enough"
+      ]
+    },
+    {
+      "id": "data",
+      "level": "ADVANCED",
+      "module": "Data",
+      "minutes": 10,
+      "title": "RDS, secrets and encryption",
+      "sections": [
+        {
+          "heading": "Two things people mix up",
+          "body": "Multi-AZ keeps a copy in another zone for failures. Your app uses one address, and after a failure it points to the copy. A read replica is for more reading, is a little behind and has its own address. One is for availability, the other for speed."
+        },
+        {
+          "heading": "Backups",
+          "body": "Automatic backups allow you to go back to a second within up to 35 days. A restore always creates a NEW database with a new address. Practise it once, and write down how the app gets the new address."
+        },
+        {
+          "heading": "Connections",
+          "body": "Each Lambda or pod opens its own connections, and a database has a limit. RDS Proxy, or PgBouncer, shares them."
+        },
+        {
+          "heading": "Secrets",
+          "body": "Secrets Manager costs a little for each secret and can change passwords by itself. Parameter Store is cheaper for plain settings. RDS can create and rotate its main password in Secrets Manager."
+        },
+        {
+          "heading": "KMS",
+          "body": "It keeps the keys for encryption. Access to data then needs two rights: to the object and to the key. \"AccessDenied\" on a file you may read often means: no kms:Decrypt. Deleting a key makes all its data unreadable for ever, so AWS waits at least 7 days."
+        }
+      ],
+      "takeaways": [
+        "Multi-AZ for failures, read replicas for reading",
+        "A restore creates a new database",
+        "Encrypted data needs a right to the key too"
+      ]
+    },
+    {
+      "id": "watch",
+      "level": "ADVANCED",
+      "module": "Operations",
+      "minutes": 11,
+      "title": "CloudWatch, CloudTrail and finding the cause",
+      "sections": [
+        {
+          "heading": "CloudWatch",
+          "body": "Metrics, logs and alarms. Memory and disk use of an EC2 instance are NOT there by default, because AWS cannot look inside your machine: install the agent. Log groups keep data for ever unless you set a retention time."
+        },
+        {
+          "heading": "CloudTrail",
+          "body": "Each call to the AWS API: who, when, from where, with which result. First question in every incident: what changed? The event history shows 90 days for free.",
+          "code": "aws cloudtrail lookup-events \\\n  --lookup-attributes AttributeKey=EventName,AttributeValue=DeleteSecurityGroup \\\n  --query 'Events[].[EventTime,Username]' --output table"
+        },
+        {
+          "heading": "Logs Insights",
+          "body": "A query language for log groups.",
+          "code": "fields @timestamp, @message\n| filter @message like /ERROR/\n| stats count() by bin(5m)"
+        },
+        {
+          "heading": "The method for \"it is not reachable\"",
+          "body": "Follow the packet. DNS name, load balancer listener, target group health, security group of the load balancer, security group of the app, route table, network ACL, and at last the app itself. VPC Flow Logs show ACCEPT or REJECT for each connection. Reachability Analyzer checks the path for you."
+        },
+        {
+          "heading": "Governance",
+          "body": "AWS Config records how resources looked and checks rules. GuardDuty looks for attacks. Security Hub collects the results. Service control policies forbid things for whole accounts, for example other regions."
+        }
+      ],
+      "takeaways": [
+        "CloudWatch: how is it? CloudTrail: who did it?",
+        "Memory and disk need the agent",
+        "Set a retention time for each log group",
+        "Follow the packet, one station after another"
+      ]
+    },
+    {
+      "id": "design",
+      "level": "ADVANCED",
+      "module": "Operations",
+      "minutes": 12,
+      "title": "Design for failure, with Terraform",
+      "sections": [
+        {
+          "heading": "The six pillars",
+          "body": "The Well-Architected Framework asks about operational excellence, security, reliability, performance, cost and sustainability. Use the list when somebody asks you to judge a design."
+        },
+        {
+          "heading": "A typical answer",
+          "body": "Users, Route 53, CloudFront with WAF, an ALB in two zones, ECS or EKS in private subnets, RDS Multi-AZ, S3 for files, secrets in Secrets Manager, all in Terraform, with separate accounts for test and production. Say what you leave out for a small start, and why."
+        },
+        {
+          "heading": "How much failure?",
+          "body": "RTO: how long may it take to be back? RPO: how much data may be lost? From cheap to expensive: backup and restore, pilot light, warm standby, active in two regions. The business chooses, you show the price."
+        },
+        {
+          "heading": "Terraform on AWS",
+          "body": "The ideas you know from Azure stay the same.",
+          "code": "provider \"aws\" {\n  region = \"eu-central-1\"\n  default_tags {\n    tags = { project = \"shop\", env = \"prod\" }\n  }\n}\n\nmodule \"vpc\" {\n  source  = \"terraform-aws-modules/vpc/aws\"\n  version = \"~> 6.0\"\n  name    = \"shop\"\n  cidr    = \"10.20.0.0/16\"\n  azs             = [\"eu-central-1a\", \"eu-central-1b\"]\n  public_subnets  = [\"10.20.1.0/24\", \"10.20.2.0/24\"]\n  private_subnets = [\"10.20.11.0/24\", \"10.20.12.0/24\"]\n  enable_nat_gateway = true\n  single_nat_gateway = true   # cheaper, but one zone is a risk\n}"
+        },
+        {
+          "heading": "Many accounts",
+          "body": "One account for each environment limits the damage of a mistake. Organizations joins them, and Control Tower sets them up with rules. A pipeline takes a role in the target account."
+        }
+      ],
+      "takeaways": [
+        "Know RTO and RPO before you choose a design",
+        "default_tags puts tags on everything",
+        "Separate accounts for test and production",
+        "Say what you leave out, and why"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "bucket-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 35,
+      "title": "Close an open bucket",
+      "goal": "Find and repair a public bucket with the real AWS commands, in a free simulation.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free. No AWS account",
+      "steps": [
+        {
+          "text": "Start the mission.",
+          "command": "bash lab/lab.sh start aws-bucket\nbash lab/lab.sh shell"
+        },
+        {
+          "text": "Look around like in a real account.",
+          "command": "aws sts get-caller-identity\naws s3 ls\naws s3 ls s3://shop-invoices --recursive",
+          "expect": "One bucket with one invoice"
+        },
+        {
+          "text": "Read the policy. Which word makes it public?",
+          "command": "aws s3api get-bucket-policy --bucket shop-invoices --query Policy --output text | jq",
+          "expect": "\"Principal\": \"*\""
+        },
+        {
+          "text": "Look at the list of commands and find the four you need.",
+          "command": "aws s3api help | grep -E \"public-access|versioning|lifecycle|policy\""
+        },
+        {
+          "text": "Repair it, step by step, and read the state again after each step."
+        },
+        {
+          "text": "Check.",
+          "command": "exit\nbash lab/lab.sh check aws-bucket",
+          "expect": "Mission complete: 5 of 5."
+        }
+      ],
+      "challenge": "Write the same bucket in Terraform. The simulation works with it too: set the endpoints of the provider to http://aws:5000."
+    },
+    {
+      "id": "network-lab",
+      "level": "ADVANCED",
+      "minutes": 60,
+      "title": "Build a VPC by hand",
+      "goal": "Write a script that creates a network with a public and a private subnet. After this, every VPC module is easy to read.",
+      "needs": "Docker Desktop, and the practice environment in the folder lab of this project",
+      "cost": "Free. No AWS account",
+      "steps": [
+        {
+          "text": "Start the mission and draw the network on paper first.",
+          "command": "bash lab/lab.sh start aws-network"
+        },
+        {
+          "text": "Go in and create only the VPC. Keep the id in a variable.",
+          "command": "bash lab/lab.sh shell\ncd /work/aws-network\nvpc=$(aws ec2 create-vpc --cidr-block 10.20.0.0/16 --query Vpc.VpcId --output text)\necho $vpc",
+          "expect": "vpc- and some letters"
+        },
+        {
+          "text": "Now write network.sh with all steps. To try again, empty the cloud.",
+          "command": "curl -X POST http://aws:5000/moto-api/reset\nbash network.sh"
+        },
+        {
+          "text": "Look at the routes. Which subnet is public, and why?",
+          "command": "aws ec2 describe-route-tables --query 'RouteTables[].[RouteTableId,Routes[].GatewayId]'",
+          "expect": "Only one table has an igw-"
+        },
+        {
+          "text": "Check.",
+          "command": "exit\nbash lab/lab.sh check aws-network",
+          "expect": "Mission complete: 7 of 7."
+        }
+      ],
+      "challenge": "Add a second public and a second private subnet in another zone, as a load balancer needs it."
+    },
+    {
+      "id": "account-lab",
+      "level": "BASIC",
+      "minutes": 30,
+      "title": "Prepare your own AWS account safely",
+      "goal": "Only if you want a real account: make it safe before you use it.",
+      "needs": "A new AWS account and a payment card",
+      "cost": "Free, if you follow the steps",
+      "steps": [
+        {
+          "text": "Read the current rules of the free plan on the AWS Free Tier page before you sign up."
+        },
+        {
+          "text": "Turn on MFA for the root user, and check that it has no access keys.",
+          "expect": "IAM dashboard: no security recommendations for root"
+        },
+        {
+          "text": "Create a budget of a few dollars with an email at 50% and 100%.",
+          "expect": "Budgets shows it with status OK"
+        },
+        {
+          "text": "Create a user for yourself in IAM Identity Center, with MFA. From now on, leave root alone."
+        },
+        {
+          "text": "Connect the command line without a permanent key.",
+          "command": "aws configure sso\naws sts get-caller-identity",
+          "expect": "An ARN with assumed-role in it, not root"
+        }
+      ],
+      "challenge": "Write a service control policy, or an IAM policy, that forbids all regions except the one you use."
+    }
+  ],
+  "drills": [
+    {
+      "id": "who",
+      "task": "Show which AWS identity you are using.",
+      "answers": [
+        "aws sts get-caller-identity"
+      ],
+      "hint": "The service is sts",
+      "why": "Wrong account is the most common reason for strange errors."
+    },
+    {
+      "id": "ls",
+      "task": "List all objects in the bucket shop-logs, also in folders.",
+      "answers": [
+        "aws s3 ls s3://shop-logs --recursive",
+        "aws s3 ls s3://shop-logs/ --recursive",
+        "aws s3 ls --recursive s3://shop-logs"
+      ],
+      "hint": "s3 ls with one option",
+      "why": "The short s3 commands are for daily work, s3api for details."
+    },
+    {
+      "id": "sync",
+      "task": "Copy the folder dist to the bucket shop-web, only what changed.",
+      "answers": [
+        "aws s3 sync dist s3://shop-web",
+        "aws s3 sync dist/ s3://shop-web",
+        "aws s3 sync dist s3://shop-web/",
+        "aws s3 sync dist/ s3://shop-web/",
+        "aws s3 sync ./dist s3://shop-web"
+      ],
+      "hint": "Like rsync",
+      "why": "--delete would also remove files that no longer exist."
+    },
+    {
+      "id": "ssm",
+      "task": "Open a shell on the instance i-0abc1234 without SSH.",
+      "answers": [
+        "aws ssm start-session --target i-0abc1234"
+      ],
+      "hint": "The service is ssm",
+      "why": "No open port, no key, and a log of the session."
+    },
+    {
+      "id": "logs",
+      "task": "Follow the new lines of the log group /ecs/shop.",
+      "answers": [
+        "aws logs tail /ecs/shop --follow",
+        "aws logs tail --follow /ecs/shop"
+      ],
+      "hint": "aws logs tail",
+      "why": "Like tail -f for the cloud."
+    },
+    {
+      "id": "kubeconfig",
+      "task": "Connect kubectl to the EKS cluster named shop.",
+      "answers": [
+        "aws eks update-kubeconfig --name shop",
+        "aws eks update-kubeconfig --name=shop"
+      ],
+      "hint": "update-kubeconfig",
+      "why": "It writes the cluster into ~/.kube/config."
+    }
+  ],
+  "interview": [
+    {
+      "id": "public-subnet",
+      "level": "BASIC",
+      "question": "What makes a subnet public?",
+      "answer": "Its route table has a route 0.0.0.0/0 to an internet gateway. The instance also needs a public address, and the security group must allow the traffic. If one of the three is missing, it is not reachable."
+    },
+    {
+      "id": "sg-nacl",
+      "level": "BASIC",
+      "question": "Security group or network ACL?",
+      "answer": "A security group is on the network interface, has only allow rules and is stateful. A network ACL is on the subnet, has numbered allow and deny rules and is stateless, so I must allow the return traffic on ephemeral ports. I work with security groups and use ACLs only to block something for a whole subnet."
+    },
+    {
+      "id": "role-user",
+      "level": "INTERMEDIATE",
+      "question": "Why roles instead of users with access keys?",
+      "answer": "A key of a user is valid until somebody deletes it, and keys leak through Git and laptops. A role gives temporary credentials that end by themselves, and CloudTrail shows who took it. EC2, ECS, EKS, Lambda and GitHub with OIDC can all use roles."
+    },
+    {
+      "id": "denied",
+      "level": "INTERMEDIATE",
+      "question": "A user has an Allow for S3 but gets AccessDenied. How do you find the reason?",
+      "answer": "I check the identity first with get-caller-identity. Then the possible denies: bucket policy, service control policy, permission boundary, session policy, VPC endpoint policy. Then the ARN, bucket or objects, and the right to the KMS key. The error text often names the type of policy, and CloudTrail shows the exact call."
+    },
+    {
+      "id": "ecs-eks",
+      "level": "INTERMEDIATE",
+      "question": "ECS or EKS?",
+      "answer": "ECS when the team is small and lives only on AWS: less to learn and almost nothing to upgrade. EKS when we need the Kubernetes ecosystem, many teams share a platform, or we run in several clouds. EKS means upgrades several times a year and somebody who owns them."
+    },
+    {
+      "id": "nat-cost",
+      "level": "ADVANCED",
+      "question": "The NAT gateway is the third largest item on the bill. What do you do?",
+      "answer": "I use Flow Logs to see where the traffic goes. Often it is S3 or ECR. A gateway endpoint for S3 is free, and interface endpoints can be cheaper than NAT for much traffic. I also check traffic between zones, and in test one NAT gateway for all zones may be enough."
+    },
+    {
+      "id": "azure-aws",
+      "level": "ADVANCED",
+      "question": "You worked with Azure. How quickly can you work with AWS?",
+      "answer": "The concepts carry over: identity, networks, scaling, monitoring and Terraform. I know where they really differ: a subnet is in one zone, policies also live on resources, and accounts are the border instead of resource groups. I would be honest: I can build and repair standard setups now, and need some weeks for the special parts of your platform."
+    },
+    {
+      "id": "dr",
+      "level": "ADVANCED",
+      "question": "Design disaster recovery for a shop with RTO one hour and RPO five minutes.",
+      "answer": "Backup and restore is too slow. I would take a pilot light: in the second region the network, a cross-region database replica and the images are ready, and the apps are at zero or minimum. Terraform and the pipeline start them, and Route 53 changes the traffic. The important part is a test twice a year, because an untested plan is only a wish."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "aws-multiaz",
+      "subject": "AWS",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "More reading power",
+      "scenario": "The database is slow because of many reports. A colleague wants to turn on Multi-AZ for RDS. Does it help?",
+      "options": [
+        "No. The standby is for failures. Reports need a read replica",
+        "Yes, reads are shared between both",
+        "Yes, but only for writes",
+        "No, Multi-AZ makes reads impossible"
+      ],
+      "correct": 0,
+      "why": "In a Multi-AZ instance deployment the standby serves no traffic. (A Multi-AZ cluster with two readable standbys is a different product.)",
+      "checks": "Ask: is the problem failure or speed?"
+    },
+    {
+      "id": "aws-arn",
+      "subject": "AWS",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Can read, cannot list",
+      "scenario": "GetObject works, but \"aws s3 ls s3://shop-logs\" gives AccessDenied. Why?",
+      "code": "{\n  \"Effect\": \"Allow\",\n  \"Action\": [\"s3:GetObject\", \"s3:ListBucket\"],\n  \"Resource\": \"arn:aws:s3:::shop-logs/*\"\n}",
+      "options": [
+        "ListBucket belongs to the bucket ARN without /*",
+        "ListBucket needs the root user",
+        "The bucket is in another region",
+        "s3 ls works only with public buckets"
+      ],
+      "correct": 0,
+      "why": "Bucket actions need arn:aws:s3:::shop-logs, object actions need arn:aws:s3:::shop-logs/*.",
+      "checks": "Use two statements, one for the bucket and one for the objects."
+    },
+    {
+      "id": "aws-disk",
+      "subject": "AWS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "The disk was full, but the dashboard is green",
+      "scenario": "An EC2 instance stopped working because its disk was full. CloudWatch had no data about it. Why?",
+      "options": [
+        "Disk use inside the machine needs the CloudWatch agent",
+        "CloudWatch deletes disk data each day",
+        "Only Windows instances send it",
+        "The instance was too small"
+      ],
+      "correct": 0,
+      "why": "AWS sees the machine from outside: CPU, network, disk operations. It does not see the file system or memory.",
+      "checks": "Put the agent into the image, and alert on the trend."
+    },
+    {
+      "id": "aws-nacl",
+      "subject": "AWS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Requests arrive, answers do not",
+      "scenario": "After a new network ACL, servers in a subnet receive requests on port 443, but clients get a timeout. The ACL allows 443 in and 443 out. What is missing?",
+      "options": [
+        "Outgoing traffic to the high ports 1024-65535 of the clients",
+        "A security group rule for the answers",
+        "An internet gateway for each server",
+        "Port 80"
+      ],
+      "correct": 0,
+      "why": "A network ACL does not remember connections. The answer goes to the ephemeral port of the client.",
+      "checks": "Flow Logs show ACCEPT for the request and REJECT for the answer."
+    },
+    {
+      "id": "aws-pull",
+      "subject": "AWS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "The task does not start",
+      "scenario": "An ECS task on Fargate stops with CannotPullContainerError and a timeout to ECR. It runs in a private subnet without NAT. What do you need?",
+      "options": [
+        "VPC endpoints for ECR and S3, or a NAT gateway",
+        "A bigger task",
+        "A public bucket",
+        "The task role needs administrator rights"
+      ],
+      "correct": 0,
+      "why": "A timeout is a network problem, not a right. The task has no way to ECR. Image layers come from S3, so that endpoint is needed too.",
+      "checks": "AccessDenied means a role. A timeout means the network."
+    },
+    {
+      "id": "aws-trail",
+      "subject": "AWS",
+      "type": "QUICK_QUIZ",
+      "difficulty": "ASSOCIATE_REFRESH",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Who deleted it?",
+      "scenario": "A security group disappeared last night. Where do you look?",
+      "options": [
+        "CloudTrail",
+        "CloudWatch metrics",
+        "VPC Flow Logs",
+        "AWS Budgets"
+      ],
+      "correct": 0,
+      "why": "CloudTrail records calls to the AWS API with the user, the time and the address.",
+      "checks": "The event history keeps 90 days. For longer, send a trail to S3."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "ip-exhaust",
+      "level": "ADVANCED",
+      "title": "Pods stay in ContainerCreating on EKS",
+      "situation": "After a marketing campaign the cluster grew. New pods do not start, although the nodes have free CPU.",
+      "steps": [
+        {
+          "text": "Read the event.",
+          "command": "kubectl describe pod shop-7d9f | tail -5",
+          "expect": "failed to assign an IP address to container"
+        },
+        {
+          "text": "How many addresses are free in the subnets?",
+          "command": "aws ec2 describe-subnets --subnet-ids $SUBNETS --query 'Subnets[].[SubnetId,CidrBlock,AvailableIpAddressCount]' --output table",
+          "expect": "Three /24 subnets with 0 to 4 free addresses"
+        },
+        {
+          "text": "What uses them?",
+          "command": "kubectl get pods -A -o wide | wc -l",
+          "expect": "About 700 pods, and each has a real VPC address"
+        }
+      ],
+      "rootCause": "The VPC network plugin gives each pod an address of the subnet. Three /24 subnets have about 750 usable addresses, and the plugin also keeps some ready on each node.",
+      "fix": "Add a second address range to the VPC with large subnets, and use them for pods with custom networking or new node groups.",
+      "prevention": "Plan pod subnets of /19 or larger from the start, or IPv6. Alert when a subnet has less than 20% free addresses.",
+      "interviewAnswer": "The nodes had room, so I read the events instead of adding nodes. The subnets had no free addresses. We added a second range for pods. In new clusters I count pods, not servers, when I plan the network."
+    },
+    {
+      "id": "leaked-key",
+      "level": "ADVANCED",
+      "title": "An access key on GitHub",
+      "situation": "At 21:40 AWS sends a mail: an access key of your account was found in a public repository.",
+      "steps": [
+        {
+          "text": "Turn the key off first. Do not delete it yet, you need it for the search.",
+          "command": "aws iam update-access-key --user-name ci --access-key-id AKIA... --status Inactive"
+        },
+        {
+          "text": "What did somebody do with it?",
+          "command": "aws cloudtrail lookup-events --lookup-attributes AttributeKey=AccessKeyId,AttributeValue=AKIA...",
+          "expect": "RunInstances in four regions, CreateUser \"support1\""
+        },
+        {
+          "text": "Look in all regions, not only in yours.",
+          "expect": "32 large instances in regions that you never use"
+        },
+        {
+          "text": "Look for a back door.",
+          "command": "aws iam list-users; aws iam list-access-keys --user-name support1",
+          "expect": "A new user with administrator rights"
+        }
+      ],
+      "rootCause": "A permanent key of the user ci was committed by accident. Programs scan GitHub all the time and used it within minutes.",
+      "fix": "Stop the instances, remove the new user and all keys it made, check roles and policies, then delete the leaked key. Tell your security team and open a case with AWS support.",
+      "prevention": "No permanent keys: GitHub gets a role through OIDC. Push protection for secrets, a service control policy that forbids other regions, and a budget alarm.",
+      "interviewAnswer": "First I turned the key off, because each minute costs money. Then CloudTrail showed what it was used for, in all regions. We found a back door user and removed it. Afterwards we replaced all permanent keys with roles, so that there is nothing left to leak."
+    }
+  ],
+  "resources": [
+    {
+      "title": "AWS documentation",
+      "url": "https://docs.aws.amazon.com/",
+      "note": "The user guide of each service."
+    },
+    {
+      "title": "AWS Well-Architected Framework",
+      "url": "https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html",
+      "note": "The six pillars with questions."
+    },
+    {
+      "title": "AWS Free Tier",
+      "url": "https://aws.amazon.com/free/",
+      "note": "The current rules for new accounts."
+    }
+  ]
+}
