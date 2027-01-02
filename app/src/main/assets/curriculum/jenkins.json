@@ -1,6 +1,6 @@
 {
   "id": "jenkins",
-  "order": 4,
+  "order": 6,
   "title": "Jenkins",
   "tagline": "Pipelines you run yourself",
   "subjects": [
@@ -62,6 +62,42 @@
       ]
     },
     {
+      "id": "agents",
+      "level": "INTERMEDIATE",
+      "module": "Running Jenkins",
+      "minutes": 10,
+      "title": "Agents, labels and executors",
+      "sections": [
+        {
+          "heading": "Keep builds off the controller",
+          "body": "The controller plans jobs, stores settings and shows the pages. Set its executors to 0 and run builds on agents. A build on the controller can read its files, including credentials."
+        },
+        {
+          "heading": "Labels choose the place",
+          "body": "An agent has labels such as linux, docker or android. A stage asks for what it needs.",
+          "code": "pipeline {\n  agent none\n  stages {\n    stage('Build') {\n      agent { label 'linux && docker' }\n      steps { sh 'make build' }\n    }\n  }\n}"
+        },
+        {
+          "heading": "Short-lived agents",
+          "body": "A new container or VM for each build is always clean, and cannot keep secrets from the last job. The Kubernetes plugin starts a pod for each build. The price is an empty cache, so use a shared one."
+        },
+        {
+          "heading": "How agents connect",
+          "body": "SSH agents are started by the controller. Inbound agents connect from their side, which helps behind a firewall. Java must be a version that your Jenkins release supports."
+        },
+        {
+          "heading": "Waiting in the queue",
+          "body": "\"Waiting for next available executor\" means no agent with this label is free. Check offline agents, a label typing error, and jobs that hang. Add a timeout to every pipeline."
+        }
+      ],
+      "takeaways": [
+        "Zero executors on the controller",
+        "Labels connect a stage with an agent",
+        "Fresh agents give repeatable builds",
+        "Every pipeline needs a timeout"
+      ]
+    },
+    {
       "id": "secure",
       "level": "ADVANCED",
       "module": "Production",
@@ -86,6 +122,115 @@
         "Single quotes keep secrets out of Groovy strings",
         "Version shared libraries",
         "Short-lived agents give clean, repeatable builds"
+      ]
+    },
+    {
+      "id": "patterns",
+      "level": "ADVANCED",
+      "module": "Pipeline as code",
+      "minutes": 12,
+      "title": "Pipeline patterns for real projects",
+      "sections": [
+        {
+          "heading": "Parallel work",
+          "body": "Run independent checks at the same time. failFast stops the others when one fails.",
+          "code": "stage('Checks') {\n  failFast true\n  parallel {\n    stage('Unit') { steps { sh 'make test' } }\n    stage('Lint') { steps { sh 'make lint' } }\n    stage('Scan') { steps { sh 'make scan' } }\n  }\n}"
+        },
+        {
+          "heading": "Carry files between agents",
+          "body": "Another agent has another disk. Use stash and unstash for small files, and an artifact store for real build results."
+        },
+        {
+          "heading": "Retry with care",
+          "body": "Retry a download, which can fail by chance. Do not retry a test that sometimes fails: you hide a real problem. Do not retry a deployment unless it is safe to run twice.",
+          "code": "options {\n  timeout(time: 30, unit: 'MINUTES')\n  disableConcurrentBuilds()\n  buildDiscarder(logRotator(numToKeepStr: '20'))\n}"
+        },
+        {
+          "heading": "Wait without blocking",
+          "body": "An input step that waits for approval should not hold an agent. Put it in a stage with agent none, with a timeout."
+        },
+        {
+          "heading": "Build once, deploy many",
+          "body": "Build one artifact, give it a version, and send the same one to test and production. Only the settings differ."
+        }
+      ],
+      "takeaways": [
+        "Parallel stages save the most time",
+        "stash for small files only",
+        "Do not retry flaky tests",
+        "Approval must not hold an executor"
+      ]
+    },
+    {
+      "id": "shared",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Shared libraries and configuration as code",
+      "sections": [
+        {
+          "heading": "Forty copies of one Jenkinsfile",
+          "body": "When every team copies a pipeline, every fix must be made forty times. A shared library keeps common steps in one Git repository.",
+          "code": "// vars/buildApp.groovy in the library\ndef call(Map cfg) {\n  pipeline {\n    agent { label 'linux' }\n    stages {\n      stage('Build') { steps { sh \"make ${cfg.target}\" } }\n    }\n  }\n}\n// Jenkinsfile of a team\n@Library('company-pipeline@v2.3.0') _\nbuildApp(target: 'api')"
+        },
+        {
+          "heading": "Version the library",
+          "body": "If all teams use the main branch of the library, one mistake breaks every build. Load a tag, and let teams upgrade when they are ready."
+        },
+        {
+          "heading": "Jenkins itself as code",
+          "body": "The Configuration as Code plugin (JCasC) keeps the system settings in YAML, and jobs can come from Multibranch Pipelines or Job DSL. Then you can rebuild the server in an hour instead of remembering clicks."
+        },
+        {
+          "heading": "Backups",
+          "body": "Back up JENKINS_HOME, and above all the secrets folder: without its keys, stored credentials cannot be read. Practise a restore on another machine."
+        },
+        {
+          "heading": "Plugins are your biggest risk",
+          "body": "Plugins run with full rights. Use few, update often, read security advisories, and test updates on a second Jenkins before production."
+        }
+      ],
+      "takeaways": [
+        "Pin the library version",
+        "JCasC makes the server repeatable",
+        "Back up the secrets folder too",
+        "Fewer plugins, fewer problems"
+      ]
+    },
+    {
+      "id": "secure-pro",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Security and troubleshooting",
+      "sections": [
+        {
+          "heading": "Credentials in a pipeline",
+          "body": "withCredentials gives a secret to a few lines only. Masking hides the exact text in the log, but not a changed form such as base64. Use single quotes, so that the shell reads the variable and Groovy does not put the secret in the command line.",
+          "code": "withCredentials([string(credentialsId: 'api-token',\n                        variable: 'TOKEN')]) {\n  sh 'curl -fsS -H \"Authorization: Bearer $TOKEN\" $URL'\n}"
+        },
+        {
+          "heading": "Limit who can do what",
+          "body": "Use folders with their own credentials, role-based permissions, and no anonymous access. Anyone who can change a Jenkinsfile can use the credentials that the job can see."
+        },
+        {
+          "heading": "Multibranch and strangers",
+          "body": "Do not build pull requests from unknown forks with secrets. A changed Jenkinsfile can print them."
+        },
+        {
+          "heading": "When Jenkins is slow",
+          "body": "Check disk space, memory of the Java process, the number of kept builds, and jobs that print huge logs. The log of the controller and a thread dump show what it waits for."
+        },
+        {
+          "heading": "When a job fails only in Jenkins",
+          "body": "Compare user, environment variables, working folder, tool versions and network with your own terminal. Print env and versions at the start of the job. On Windows, a service account often lacks your PATH."
+        }
+      ],
+      "takeaways": [
+        "Single quotes around shell commands with secrets",
+        "Whoever edits a Jenkinsfile can use its credentials",
+        "Keep few builds and short logs",
+        "Print versions at the start of each job"
       ]
     }
   ],
@@ -142,6 +287,34 @@
         }
       ],
       "challenge": "What happens if nobody answers within five minutes, and is that a good default?"
+    },
+    {
+      "id": "parallel-lab",
+      "level": "ADVANCED",
+      "minutes": 20,
+      "title": "Parallel checks, a timeout and a cleanup",
+      "goal": "Make a pipeline faster and safer.",
+      "needs": "Your Jenkins on Windows. Create a new Pipeline job named lab-parallel.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Paste this script into the job, and save.",
+          "command": "pipeline {\n  agent any\n  options {\n    timeout(time: 2, unit: 'MINUTES')\n    disableConcurrentBuilds()\n  }\n  stages {\n    stage('Checks') {\n      parallel {\n        stage('Unit') { steps { bat 'ping -n 11 127.0.0.1 >NUL' } }\n        stage('Lint') { steps { bat 'ping -n 11 127.0.0.1 >NUL' } }\n      }\n    }\n    stage('Package') {\n      steps {\n        bat 'echo build %BUILD_NUMBER% > app.txt'\n        archiveArtifacts artifacts: 'app.txt', fingerprint: true\n      }\n    }\n  }\n  post {\n    always { echo 'This line runs after success and after failure.' }\n  }\n}"
+        },
+        {
+          "text": "Click Build Now and look at the time.",
+          "expect": "About 10 to 15 seconds, not 20 or more, because both checks run together. It needs two free executors."
+        },
+        {
+          "text": "Open the build page and find app.txt under Build Artifacts.",
+          "expect": "The file contains the build number."
+        },
+        {
+          "text": "Change the timeout to 5 SECONDS and build again.",
+          "expect": "The build is aborted, and the post step still runs."
+        }
+      ],
+      "challenge": "Your pipeline has checks of 2, 3 and 10 minutes. How long do they take in parallel? Which one would you work on next?"
     }
   ],
   "drills": [
@@ -185,6 +358,26 @@
       ],
       "hint": "archive + Artifacts.",
       "why": "Archived files stay after the workspace is cleaned."
+    },
+    {
+      "id": "timeout",
+      "task": "Write the option that stops a pipeline after 30 minutes.",
+      "answers": [
+        "timeout(time: 30, unit: 'MINUTES')",
+        "timeout(time: 30, unit: \"MINUTES\")"
+      ],
+      "hint": "Two named values: time and unit.",
+      "why": "It belongs in the options block."
+    },
+    {
+      "id": "library",
+      "task": "Load version v2.3.0 of the shared library company-pipeline.",
+      "answers": [
+        "@Library('company-pipeline@v2.3.0') _",
+        "@Library(\"company-pipeline@v2.3.0\") _"
+      ],
+      "hint": "It starts with @ and ends with an underscore.",
+      "why": "A fixed version protects you from surprise changes."
     }
   ],
   "interview": [
@@ -207,10 +400,34 @@
       "answer": "Use the credentials store or an external vault, limit credentials to a folder, and load them with withCredentials for the shortest time. Masking in logs helps, but it is not a security boundary. Use short-lived cloud credentials where possible."
     },
     {
+      "id": "p1",
+      "level": "INTERMEDIATE",
+      "question": "How do you scale Jenkins?",
+      "answer": "No builds on the controller, and agents that start on demand, often as Kubernetes pods. Labels and folders separate teams. I keep fewer old builds, move artifacts to a real store, and split into several controllers when one serves too many teams."
+    },
+    {
       "id": "i4",
       "level": "ADVANCED",
       "question": "How would you make Jenkins reliable for 50 teams?",
       "answer": "Run no builds on the controller, use short-lived agents, and keep settings in Configuration as Code. Back up and test restores, stage plugin updates, give teams folders with limited permissions, and offer versioned shared libraries."
+    },
+    {
+      "id": "p2",
+      "level": "ADVANCED",
+      "question": "How do you back up and restore Jenkins?",
+      "answer": "I keep configuration in JCasC and pipelines in Git, so most of it can be rebuilt. I also back up JENKINS_HOME without workspaces, and include the secrets folder, because credentials are encrypted with those keys. I test the restore on another server."
+    },
+    {
+      "id": "p3",
+      "level": "ADVANCED",
+      "question": "Your pipeline takes 50 minutes. How do you make it faster?",
+      "answer": "I measure each stage first. Then I run independent stages in parallel, cache dependencies, avoid building twice, split slow test suites over agents, and run long tests only on main. I also look at queue time, because sometimes the build is fast and the agents are missing."
+    },
+    {
+      "id": "p4",
+      "level": "ADVANCED",
+      "question": "Jenkins or GitHub Actions?",
+      "answer": "Jenkins is flexible, runs anywhere and has plugins for old systems, but I must run, update and secure it. Actions has little to maintain and works closely with GitHub. For a new project on GitHub I choose Actions. In a company with special networks or large existing pipelines, Jenkins may be right. Moving has a cost, so there must be a reason."
     }
   ],
   "quiz": [
@@ -269,6 +486,43 @@
       "correct": 0,
       "why": "Build code runs with the access of the machine it runs on. Keep it away from the server that holds every credential.",
       "checks": "Security thinking, not only setup."
+    },
+    {
+      "id": "jnkq_mask",
+      "subject": "JENKINS",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The token is masked, so it is safe?",
+      "scenario": "A security tool finds the token in the process list of the agent.",
+      "code": "withCredentials([string(credentialsId: 'tok',\n                        variable: 'TOKEN')]) {\n  sh \"curl -H 'X-Token: ${TOKEN}' https://api.example.com\"\n}",
+      "options": [
+        "Groovy put the secret into the command; use single quotes so that the shell reads it",
+        "Masking was turned off",
+        "The agent has too many executors",
+        "The credential id is public"
+      ],
+      "correct": 0,
+      "why": "With double quotes, Groovy replaces the variable before the shell starts, so the real token is part of the command. With single quotes the shell reads it from the environment.",
+      "checks": "The difference between Groovy and shell variables."
+    },
+    {
+      "id": "jnkq_queue",
+      "subject": "JENKINS",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Builds wait and agents are idle",
+      "scenario": "Builds wait with \"There are no nodes with the label lunix\". Three agents are idle.",
+      "options": [
+        "The label in the Jenkinsfile has a typing mistake",
+        "The agents need more memory",
+        "The controller needs executors",
+        "The job needs a restart"
+      ],
+      "correct": 0,
+      "why": "A job waits for ever when no agent has its label. Correct linux, and add a timeout so that such a mistake is noticed.",
+      "checks": "Reading the queue reason."
     }
   ],
   "resources": [
@@ -286,6 +540,62 @@
       "title": "Pipeline syntax",
       "url": "https://www.jenkins.io/doc/book/pipeline/syntax/",
       "note": "Every directive with examples."
+    },
+    {
+      "title": "Jenkins Configuration as Code",
+      "url": "https://www.jenkins.io/projects/jcasc/",
+      "note": "Official page of the plugin that keeps settings in YAML."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "win-only",
+      "level": "INTERMEDIATE",
+      "title": "It builds in my terminal but not in Jenkins",
+      "situation": "A project builds in VS Code. In Jenkins on Windows the same command fails: \"terraform is not recognized as an internal or external command\".",
+      "steps": [
+        {
+          "text": "Print the user and path in the job.",
+          "command": "whoami\npath",
+          "expect": "nt authority\\system, and a PATH without the Terraform folder."
+        },
+        {
+          "text": "Compare with your own terminal.",
+          "command": "where terraform",
+          "expect": "A folder inside your own user profile."
+        }
+      ],
+      "rootCause": "Jenkins runs as a Windows service with another account. That account does not have your user PATH.",
+      "fix": "Install the tool for all users and add it to the system PATH, then restart the Jenkins service. Or set the full path in the environment block of the pipeline.",
+      "prevention": "Use agents made from an image that contains all tools, and print tool versions in the first stage.",
+      "interviewAnswer": "I compared the environments instead of guessing. The service account had another PATH. I installed the tool for the whole machine, and added a first stage that prints versions, so the next problem like this is clear in seconds."
+    },
+    {
+      "id": "controller-down",
+      "level": "ADVANCED",
+      "title": "Jenkins is down on release day",
+      "situation": "The page does not load. The service restarts every few minutes. Two teams need to release today.",
+      "steps": [
+        {
+          "text": "Check disk and memory first.",
+          "command": "df -h; free -m",
+          "expect": "/var/lib/jenkins is 100% full."
+        },
+        {
+          "text": "Find what is using it.",
+          "command": "sudo du -xh --max-depth=2 /var/lib/jenkins | sort -h | tail -5",
+          "expect": "jobs/nightly-e2e: 180 GB of videos kept for 900 builds."
+        },
+        {
+          "text": "Look at the log of the service.",
+          "command": "journalctl -u jenkins -n 50",
+          "expect": "java.io.IOException: No space left on device"
+        }
+      ],
+      "rootCause": "A nightly job archived test videos and never deleted old builds. The disk became full, and Jenkins could not write.",
+      "fix": "Move old builds of that job to other storage, restart, and check that the config files are not empty or damaged. Restore damaged ones from backup.",
+      "prevention": "Set buildDiscarder everywhere, keep large artifacts in object storage, alert at 80% disk, and put Jenkins settings in code.",
+      "interviewAnswer": "I checked disk, memory and the log before restarting again. The disk was full from old test videos. I freed space without deleting settings, checked the configuration, and had releases running within half an hour. Then I set limits for kept builds in all jobs."
     }
   ]
 }

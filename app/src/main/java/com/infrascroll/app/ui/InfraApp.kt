@@ -41,6 +41,7 @@ import com.infrascroll.app.ui.learn.DrillScreen
 import com.infrascroll.app.ui.learn.LabScreen
 import com.infrascroll.app.ui.learn.LearnScreen
 import com.infrascroll.app.ui.learn.LessonScreen
+import com.infrascroll.app.ui.learn.ScenarioScreen
 import com.infrascroll.app.ui.learn.TopicScreen
 import com.infrascroll.app.ui.learn.TopicSection
 import com.infrascroll.app.ui.progress.ProgressScreen
@@ -54,7 +55,7 @@ private enum class Tab(val label: String, @param:DrawableRes val icon: Int) {
 
 /**
  * The open page is a path: "" for the tabs, "azure" for a topic, and "azure/lesson/identity",
- * "azure/lab/nsg-lab" or "azure/drills" for the pages inside it. Back removes the last part.
+ * "azure/lab/nsg-lab", "azure/scenario/expired" or "azure/drills" for the pages inside it. Back removes the last part.
  */
 private fun parentOf(path: String) = if ('/' in path) path.substringBefore('/') else ""
 
@@ -180,6 +181,20 @@ fun InfraApp(viewModel: InfraViewModel) {
                                 }
                             )
                         }
+                        "scenario" -> topic.scenarios.find { it.id == itemId }?.let { scenario ->
+                            ScenarioScreen(
+                                topic = topic,
+                                scenario = scenario,
+                                isDone = isDone(scenario.id),
+                                onBack = goBack,
+                                onComplete = {
+                                    viewModel.completeItem(
+                                        topic.progressId(scenario.id),
+                                        LearningRules.SCENARIO_XP
+                                    )
+                                }
+                            )
+                        }
                         "drills" -> DrillScreen(
                             topic = topic,
                             onBack = goBack,
@@ -196,6 +211,7 @@ fun InfraApp(viewModel: InfraViewModel) {
                             onBack = goBack,
                             onOpenLesson = { path = "${topic.id}/lesson/$it" },
                             onOpenLab = { path = "${topic.id}/lab/$it" },
+                            onOpenScenario = { path = "${topic.id}/scenario/$it" },
                             onOpenDrills = { path = "${topic.id}/drills" },
                             onPractise = {
                                 viewModel.selectFilter(topic.feedFilter)

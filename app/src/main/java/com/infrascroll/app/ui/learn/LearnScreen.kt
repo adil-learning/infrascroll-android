@@ -187,7 +187,7 @@ private fun TopicCard(topic: Topic, completion: Float, onClick: () -> Unit) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    "${topic.lessons.size} lessons  ·  ${topic.labs.size} labs",
+                    "${topic.lessons.size} lessons  ·  ${topic.scenarios.size + topic.labs.size} hands-on",
                     color = Color.White,
                     style = MaterialTheme.typography.labelSmall
                 )

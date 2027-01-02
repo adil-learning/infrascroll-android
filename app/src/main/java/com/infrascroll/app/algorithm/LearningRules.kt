@@ -11,6 +11,7 @@ object LearningRules {
 
     const val LESSON_XP = 15
     const val LAB_XP = 40
+    const val SCENARIO_XP = 25
     const val DRILL_XP = 5
     private const val XP_PER_LEVEL = 250
 
@@ -23,7 +24,7 @@ object LearningRules {
         )
     }
 
-    /** Share of a topic's lessons, labs and drills that are done, from 0 to 1. */
+    /** Share of a topic's lessons, labs, scenarios and drills that are done, from 0 to 1. */
     fun completion(topic: Topic, completed: Set<String>): Float {
         val ids = topic.progressIds
         return if (ids.isEmpty()) 0f else ids.count { it in completed } / ids.size.toFloat()

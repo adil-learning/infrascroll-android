@@ -12,6 +12,7 @@ import com.infrascroll.app.model.Lesson
 import com.infrascroll.app.model.LessonSection
 import com.infrascroll.app.model.Level
 import com.infrascroll.app.model.Resource
+import com.infrascroll.app.model.Scenario
 import com.infrascroll.app.model.SubjectTrack
 import com.infrascroll.app.model.Topic
 import org.json.JSONArray
@@ -39,6 +40,7 @@ object CurriculumJson {
                     why = it.getString("why")
                 )
             },
+            scenarios = root.objects("scenarios", ::scenario),
             interview = root.objects("interview") {
                 InterviewQuestion(
                     id = it.getString("id"),
@@ -74,11 +76,24 @@ object CurriculumJson {
         goal = json.getString("goal"),
         needs = json.getString("needs"),
         cost = json.getString("cost"),
-        steps = json.objects("steps") {
-            LabStep(it.getString("text"), it.optionalString("command"), it.optionalString("expect"))
-        },
+        steps = json.objects("steps", ::step),
         challenge = json.getString("challenge")
     )
+
+    private fun scenario(json: JSONObject) = Scenario(
+        id = json.getString("id"),
+        level = Level.valueOf(json.getString("level")),
+        title = json.getString("title"),
+        situation = json.getString("situation"),
+        steps = json.objects("steps", ::step),
+        rootCause = json.getString("rootCause"),
+        fix = json.getString("fix"),
+        prevention = json.getString("prevention"),
+        interviewAnswer = json.getString("interviewAnswer")
+    )
+
+    private fun step(json: JSONObject) =
+        LabStep(json.getString("text"), json.optionalString("command"), json.optionalString("expect"))
 
     private fun card(json: JSONObject) = LearningCard(
         id = json.getString("id"),

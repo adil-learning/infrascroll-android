@@ -33,12 +33,13 @@ class CurriculumTest {
 
     @Test
     fun `every topic has lessons at every level and something in each section`() {
-        assertEquals(8, topics.size)
+        assertEquals(10, topics.size)
+        assertEquals((1..10).toList(), topics.map { it.order }.sorted())
         topics.forEach { topic ->
             assertEquals(topic.id, Level.entries.toSet(), topic.lessons.map { it.level }.toSet())
             assertTrue(topic.id, topic.labs.isNotEmpty() && topic.drills.isNotEmpty())
             assertTrue(topic.id, topic.interview.isNotEmpty() && topic.resources.isNotEmpty())
-            assertTrue(topic.id, topic.quiz.isNotEmpty())
+            assertTrue(topic.id, topic.quiz.isNotEmpty() && topic.scenarios.isNotEmpty())
         }
     }
 
@@ -72,6 +73,11 @@ class CurriculumTest {
             topic.labs.forEach { lab ->
                 assertTrue(lab.id, lab.steps.size >= 3)
                 lab.steps.forEach { assertTrue("${topic.id} ${lab.id}", it.text.length > 5) }
+            }
+            topic.scenarios.forEach { scenario ->
+                assertTrue(scenario.id, scenario.steps.size >= 2)
+                // Every step must lead somewhere, or opening it teaches nothing.
+                scenario.steps.forEach { assertTrue("${topic.id} ${scenario.id}", it.expect != null || it.command != null) }
             }
             topic.resources.forEach { assertEquals(it.url, "https", URI(it.url).scheme) }
         }

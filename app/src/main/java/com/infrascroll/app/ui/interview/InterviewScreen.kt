@@ -53,6 +53,7 @@ private val InterviewPillar.shortName: String
         InterviewPillar.AZURE_ARCHITECTURE -> "Azure"
         InterviewPillar.CICD_AUTOMATION -> "CI/CD"
         InterviewPillar.LINUX_AND_NET -> "Linux & Net"
+        InterviewPillar.CONTAINERS -> "Containers"
     }
 
 @Composable

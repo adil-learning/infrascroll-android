@@ -1,0 +1,767 @@
+{
+  "id": "docker",
+  "order": 3,
+  "title": "Docker",
+  "tagline": "Images, containers and safe builds",
+  "subjects": [
+    "DOCKER"
+  ],
+  "lessons": [
+    {
+      "id": "what",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 9,
+      "title": "What a container really is",
+      "sections": [
+        {
+          "heading": "A process with walls around it",
+          "body": "A container is not a small virtual machine. It is a normal Linux process that the kernel isolates. Namespaces limit what it can see: its own process list, network, mounts and hostname. Control groups (cgroups) limit what it can use: CPU, memory and number of processes."
+        },
+        {
+          "heading": "Container or VM?",
+          "body": "A VM runs its own kernel, so it is heavier and more strongly isolated. Containers share the host kernel, so they start in milliseconds and use little memory, but a kernel bug can affect all of them. On Windows and Mac, Docker Desktop runs a small Linux VM and your containers live inside it."
+        },
+        {
+          "heading": "Image and container",
+          "body": "An image is a read-only package: files plus settings such as the start command. A container is a running copy with a thin writable layer on top. Delete the container and that layer is gone. You can start many containers from one image.",
+          "code": "docker run --name web -d -p 8080:80 nginx:1.29-alpine\ndocker ps\ndocker logs web\ndocker exec -it web sh\ndocker rm -f web"
+        },
+        {
+          "heading": "Who does the work",
+          "body": "The docker command talks to the Docker daemon. The daemon uses containerd to manage containers, and containerd uses runc to start the process. Kubernetes also uses containerd or CRI-O, which is why it runs images built by Docker without needing Docker itself."
+        }
+      ],
+      "takeaways": [
+        "Namespaces limit what it sees; cgroups limit what it uses",
+        "Containers share the host kernel; VMs do not",
+        "Anything in the writable layer dies with the container",
+        "Images follow the OCI standard, so they run outside Docker too"
+      ]
+    },
+    {
+      "id": "dockerfile",
+      "level": "BASIC",
+      "module": "Foundations",
+      "minutes": 10,
+      "title": "Write a Dockerfile properly",
+      "sections": [
+        {
+          "heading": "Each instruction matters",
+          "body": "FROM picks the base image. WORKDIR sets the folder. COPY adds files. RUN executes a command at build time. CMD is the default command at run time. EXPOSE only documents a port: it does not publish it.",
+          "code": "FROM python:3.13-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .\nUSER 10001\nCMD [\"python\", \"app.py\"]"
+        },
+        {
+          "heading": "Order for the cache",
+          "body": "Docker reuses a layer if nothing it depends on changed. Once one layer changes, every later layer is rebuilt. So copy the dependency list and install first, then copy the source code. A one-line code change then rebuilds in seconds instead of minutes."
+        },
+        {
+          "heading": "CMD and ENTRYPOINT",
+          "body": "ENTRYPOINT is the program that always runs. CMD gives default arguments that the user can replace. Use the JSON form, [\"python\",\"app.py\"]. The plain text form starts a shell as process 1, and that shell often does not pass the stop signal to your app."
+        },
+        {
+          "heading": "Keep junk out",
+          "body": "A .dockerignore file keeps .git, node_modules, local secrets and build output away from the build. Builds get faster, and you avoid copying a .env file into an image by accident."
+        }
+      ],
+      "takeaways": [
+        "EXPOSE does not publish a port; -p does",
+        "Copy dependencies before code to keep the cache",
+        "Use the JSON form of CMD and ENTRYPOINT",
+        "Always have a .dockerignore file"
+      ]
+    },
+    {
+      "id": "multistage",
+      "level": "INTERMEDIATE",
+      "module": "Building images",
+      "minutes": 10,
+      "title": "Small images with multi-stage builds",
+      "sections": [
+        {
+          "heading": "Build tools do not belong in production",
+          "body": "A compiler, package cache and source code make an image bigger and give an attacker more to use. A multi-stage build compiles in one stage and copies only the result into a clean final stage.",
+          "code": "FROM golang:1.25 AS build\nWORKDIR /src\nCOPY go.mod go.sum ./\nRUN go mod download\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /app ./cmd/api\n\nFROM gcr.io/distroless/static-debian12:nonroot\nCOPY --from=build /app /app\nENTRYPOINT [\"/app\"]"
+        },
+        {
+          "heading": "Choosing a base",
+          "body": "Full images are easy to debug but large. Slim images remove extras. Alpine is tiny but uses musl instead of glibc, which can break or slow some Python and Node packages. Distroless has no shell or package manager, so it is safer and harder to debug."
+        },
+        {
+          "heading": "Deleting later does not shrink",
+          "body": "Every instruction adds a layer, and layers are never removed. If one RUN downloads 500 MB and the next RUN deletes it, the image still carries 500 MB. Download, use and delete in the same RUN.",
+          "code": "RUN apt-get update \\\n && apt-get install -y --no-install-recommends curl \\\n && rm -rf /var/lib/apt/lists/*"
+        },
+        {
+          "heading": "Find the fat",
+          "body": "docker history shows the size of each layer. Look for a big COPY, which usually means a missing .dockerignore, and for package caches.",
+          "code": "docker history my-api:1.4.0\ndocker build --target build -t my-api:debug ."
+        }
+      ],
+      "takeaways": [
+        "Build in one stage, ship only the result",
+        "A file deleted in a later layer still takes space",
+        "Alpine is small, but test your libraries on it",
+        "docker history shows which layer is big"
+      ]
+    },
+    {
+      "id": "network",
+      "level": "INTERMEDIATE",
+      "module": "Running containers",
+      "minutes": 10,
+      "title": "Container networking and ports",
+      "sections": [
+        {
+          "heading": "Four network choices",
+          "body": "A user-defined bridge is the normal choice for containers on one host. host shares the network of the host and skips isolation. none gives no network. overlay connects containers across hosts in Swarm."
+        },
+        {
+          "heading": "Names, not addresses",
+          "body": "On a user-defined network, Docker gives containers DNS: one container reaches another by its name. The default bridge network does not do this. Container addresses change on restart, so never write them in configuration.",
+          "code": "docker network create shop\ndocker run -d --name db --network shop \\\n  -e POSTGRES_PASSWORD=local-only postgres:17\ndocker run --rm --network shop postgres:17 \\\n  pg_isready -h db"
+        },
+        {
+          "heading": "What -p really does",
+          "body": "-p 8080:80 sends port 8080 on the host to port 80 in the container. Containers on the same network do not need -p to talk to each other. Publish only what must be reached from outside, and use 127.0.0.1:5432:5432 to keep a database port on your own machine."
+        },
+        {
+          "heading": "The localhost trap",
+          "body": "Inside a container, localhost is that container, not your laptop. An app that connects to localhost:5432 looks for a database inside itself. Use the other container name, or host.docker.internal to reach the host from Docker Desktop. Also make the app listen on 0.0.0.0, because one that listens on 127.0.0.1 cannot be reached through a published port."
+        }
+      ],
+      "takeaways": [
+        "Create a network to get DNS between containers",
+        "localhost means this container",
+        "Apps must listen on 0.0.0.0 inside a container",
+        "Publishing a port is only for traffic from outside"
+      ]
+    },
+    {
+      "id": "data",
+      "level": "INTERMEDIATE",
+      "module": "Running containers",
+      "minutes": 9,
+      "title": "Volumes, configuration and Compose",
+      "sections": [
+        {
+          "heading": "Where data should live",
+          "body": "A named volume is managed by Docker and survives when the container is removed. A bind mount shares a folder from the host, which suits local development. tmpfs keeps data in memory only.",
+          "code": "docker volume create pgdata\ndocker run -d --name db \\\n  -e POSTGRES_PASSWORD=local-only \\\n  -v pgdata:/var/lib/postgresql/data postgres:17"
+        },
+        {
+          "heading": "Configuration comes from outside",
+          "body": "Build one image and run it everywhere. Pass settings as environment variables or mounted files. Never bake a password into an image: anyone who can pull the image can read every layer, even if a later layer deletes the file."
+        },
+        {
+          "heading": "Compose describes the whole stack",
+          "body": "A compose.yaml file lists services, networks and volumes. docker compose up -d starts everything, and down stops it. down -v also deletes the volumes, and the data in them.",
+          "code": "services:\n  api:\n    build: .\n    ports: [\"8080:8080\"]\n    environment:\n      DB_HOST: db\n    depends_on:\n      db:\n        condition: service_healthy\n  db:\n    image: postgres:17\n    environment:\n      POSTGRES_PASSWORD: local-only\n    volumes: [\"pgdata:/var/lib/postgresql/data\"]\n    healthcheck:\n      test: [\"CMD-SHELL\", \"pg_isready -U postgres\"]\n      interval: 5s\n      retries: 10\nvolumes:\n  pgdata:"
+        },
+        {
+          "heading": "Started is not ready",
+          "body": "Plain depends_on only waits for the container to start, not for the database to accept connections. Use a healthcheck with condition: service_healthy, and still make the app retry, because databases also restart later."
+        }
+      ],
+      "takeaways": [
+        "Named volumes outlive containers",
+        "Same image everywhere, settings from outside",
+        "docker compose down -v deletes data",
+        "depends_on needs a healthcheck to wait for readiness"
+      ]
+    },
+    {
+      "id": "limits",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Limits, signals and exit codes",
+      "sections": [
+        {
+          "heading": "Set a memory limit",
+          "body": "Without limits, one container can take all the memory of the host. With --memory, the kernel kills the process when it goes over. That shows as exit code 137 and OOMKilled true. A CPU limit does not kill: it slows the process down, which is called throttling.",
+          "code": "docker run -d --name api \\\n  --memory 512m --cpus 1.5 my-api:1.4.0\ndocker stats --no-stream\ndocker inspect api \\\n  --format '{{.State.OOMKilled}} {{.State.ExitCode}}' "
+        },
+        {
+          "heading": "Read the exit code",
+          "body": "0 means it finished normally. 1 is usually an application error. 125 is a problem with the docker run command itself. 126 means the command is not executable. 127 means the command was not found. 137 is SIGKILL (128 + 9), often memory. 143 is SIGTERM (128 + 15), a normal stop request."
+        },
+        {
+          "heading": "Stopping well",
+          "body": "docker stop sends SIGTERM, waits (10 seconds is the usual default), then sends SIGKILL. Process 1 must handle SIGTERM: stop taking requests, finish the current ones and close connections. If your app always uses up the whole waiting time, it is ignoring the signal. --init adds a tiny process that forwards signals and cleans up zombie processes."
+        },
+        {
+          "heading": "Logs can fill a disk",
+          "body": "Write logs to stdout and stderr. The default json-file driver does not rotate logs unless you configure it, so a noisy container can fill the host. Set max-size and max-file in the daemon settings.",
+          "code": "docker system df\ndocker run -d --log-opt max-size=10m \\\n  --log-opt max-file=3 my-api:1.4.0"
+        }
+      ],
+      "takeaways": [
+        "137 often means out of memory; check OOMKilled",
+        "Too much CPU is throttled, too much memory is killed",
+        "A stop that uses the full waiting time means SIGTERM is ignored",
+        "Configure log rotation"
+      ]
+    },
+    {
+      "id": "security",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Secure images and the supply chain",
+      "sections": [
+        {
+          "heading": "Do not run as root",
+          "body": "By default the process is root inside the container. If it escapes, that is a bad starting point. Add a USER line, drop Linux capabilities, and make the file system read-only where possible.",
+          "code": "docker run -d --read-only --tmpfs /tmp \\\n  --cap-drop ALL \\\n  --security-opt no-new-privileges \\\n  --user 10001 my-api:1.4.0"
+        },
+        {
+          "heading": "The Docker socket is root",
+          "body": "Mounting /var/run/docker.sock into a container gives that container full control of the host: it can start a privileged container and read everything. Be very careful with CI tools that ask for it. The same is true for --privileged."
+        },
+        {
+          "heading": "Build secrets",
+          "body": "A secret passed with ARG or ENV can be read later from the image history or settings. Use a BuildKit secret mount, which exists only during that one RUN.",
+          "code": "# In the Dockerfile\nRUN --mount=type=secret,id=npm,target=/root/.npmrc npm ci\n# On the command line\ndocker build --secret id=npm,src=$HOME/.npmrc ."
+        },
+        {
+          "heading": "Know what you ship",
+          "body": "Scan images for known vulnerabilities in the pipeline, and fail on serious ones that have a fix. Create a list of contents (SBOM), sign the image, and let the cluster accept only signed images. Rebuild regularly, because a clean image today gets new known problems next month."
+        },
+        {
+          "heading": "Tags move, digests do not",
+          "body": "A tag such as 1.4 or latest can point to a different image tomorrow. A digest, image@sha256:..., always means exactly the same bytes. Deploy a unique version or a digest, and never latest."
+        }
+      ],
+      "takeaways": [
+        "Non-root, read-only, no extra capabilities",
+        "Access to docker.sock is root on the host",
+        "Use secret mounts, not ARG or ENV",
+        "Deploy by unique tag or digest"
+      ]
+    },
+    {
+      "id": "registry",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 9,
+      "title": "Registries, tags and pipeline builds",
+      "sections": [
+        {
+          "heading": "What a registry stores",
+          "body": "A registry keeps layers and manifests. Layers are shared between images, so a push sends only what is missing. A multi-platform tag points to a list with one image for each CPU type."
+        },
+        {
+          "heading": "A tag strategy that works",
+          "body": "Tag each build with something unique, such as the Git commit. Add a version tag for releases. Turn on immutable tags if your registry has them. Then you can always say which commit is running.",
+          "code": "TAG=$(git rev-parse --short HEAD)\ndocker build -t myregistry.azurecr.io/api:$TAG .\ndocker push myregistry.azurecr.io/api:$TAG"
+        },
+        {
+          "heading": "Fast builds on fresh agents",
+          "body": "A new CI agent has an empty cache. Store the cache in the registry so that the next build can use it.",
+          "code": "docker buildx build \\\n  --cache-from type=registry,ref=reg.example.com/api:cache \\\n  --cache-to type=registry,ref=reg.example.com/api:cache,mode=max \\\n  --platform linux/amd64,linux/arm64 \\\n  -t reg.example.com/api:$TAG --push ."
+        },
+        {
+          "heading": "exec format error",
+          "body": "This message usually means the image was built for another CPU type: for example, built on an Arm Mac and run on an x86 server. Build for the right --platform."
+        },
+        {
+          "heading": "Clean up",
+          "body": "Registries grow without limit. Set a retention rule that deletes old untagged images but keeps anything still running in production."
+        }
+      ],
+      "takeaways": [
+        "Unique tag for each build, such as the commit",
+        "Promote the same image; do not rebuild it",
+        "exec format error means wrong CPU type",
+        "Use a registry cache for short-lived agents"
+      ]
+    }
+  ],
+  "labs": [
+    {
+      "id": "first-container",
+      "level": "BASIC",
+      "minutes": 15,
+      "title": "Run, look inside and remove a container",
+      "goal": "Learn the daily commands on a real web server.",
+      "needs": "Docker Desktop and a terminal (Git Bash).",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Start a web server in the background.",
+          "command": "docker run -d --name web -p 8085:80 nginx:1.29-alpine",
+          "expect": "A long id. The first run also downloads the image."
+        },
+        {
+          "text": "Ask it for its page.",
+          "command": "curl -sI http://localhost:8085",
+          "expect": "The first line is HTTP/1.1 200 OK."
+        },
+        {
+          "text": "Read its log.",
+          "command": "docker logs web",
+          "expect": "The last line shows your HEAD request."
+        },
+        {
+          "text": "Change the page inside the container.",
+          "command": "docker exec web sh -c 'echo hello-from-me > /usr/share/nginx/html/index.html'\ncurl -s http://localhost:8085",
+          "expect": "hello-from-me"
+        },
+        {
+          "text": "Replace the container with a new one from the same image.",
+          "command": "docker rm -f web\ndocker run -d --name web -p 8085:80 nginx:1.29-alpine\nsleep 1\ncurl -s http://localhost:8085 | grep title",
+          "expect": "The original Welcome to nginx! page. Your change was in the writable layer, which is gone."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker rm -f web"
+        }
+      ],
+      "challenge": "You changed a file in a running container to fix production. Why will the problem come back, and what should you do instead?"
+    },
+    {
+      "id": "image-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 25,
+      "title": "Build a good image and watch the cache",
+      "goal": "Build a small web app that runs as a normal user, and see why the order of lines matters.",
+      "needs": "Docker Desktop and a terminal (Git Bash).",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Create the app and a dependency file.",
+          "command": "mkdir -p ~/docker-lab && cd ~/docker-lab\ncat > app.py <<'EOF'\nimport os\nfrom http.server import BaseHTTPRequestHandler, HTTPServer\nclass Hello(BaseHTTPRequestHandler):\n    def do_GET(self):\n        self.send_response(200)\n        self.end_headers()\n        self.wfile.write(f\"version 1, user {os.getuid()}\\n\".encode())\nHTTPServer((\"0.0.0.0\", 8000), Hello).serve_forever()\nEOF\necho \"# no packages yet\" > requirements.txt"
+        },
+        {
+          "text": "Write the Dockerfile.",
+          "command": "cat > Dockerfile <<'EOF'\nFROM python:3.13-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY app.py .\nUSER 10001\nCMD [\"python\", \"app.py\"]\nEOF"
+        },
+        {
+          "text": "Build and run it.",
+          "command": "docker build -t hello:1 .\ndocker run -d --name hello -p 8000:8000 hello:1\nsleep 2\ncurl -s http://localhost:8000",
+          "expect": "version 1, user 10001"
+        },
+        {
+          "text": "Change only the code and build again.",
+          "command": "sed -i \"s/version 1/version 2/\" app.py\ndocker build --progress=plain -t hello:2 . 2>&1 | grep CACHED",
+          "expect": "The pip install step is CACHED, because requirements.txt did not change."
+        },
+        {
+          "text": "See which layers take space.",
+          "command": "docker history hello:2"
+        },
+        {
+          "text": "Time how long the app takes to stop.",
+          "command": "time docker stop hello\ndocker inspect hello --format \"{{.State.ExitCode}}\"",
+          "expect": "Several seconds, and then 137. Python is process 1 here and has no handler for SIGTERM, so Docker waited and then killed it."
+        },
+        {
+          "text": "Run it with a small init process and stop it again.",
+          "command": "docker run -d --name hello2 --init hello:2\nsleep 1\ntime docker stop hello2\ndocker inspect hello2 --format \"{{.State.ExitCode}}\"",
+          "expect": "About a second, and then 143 (128 + 15): the signal now works."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker rm -f hello hello2\ndocker rmi hello:1 hello:2"
+        }
+      ],
+      "challenge": "Move the COPY app.py line above the pip install line. What happens to the build time after each code change, and why?"
+    },
+    {
+      "id": "compose-lab",
+      "level": "ADVANCED",
+      "minutes": 25,
+      "title": "Run a stack that waits and remembers",
+      "goal": "Connect two services by name, wait for readiness and keep data after a restart.",
+      "needs": "Docker Desktop and a terminal (Git Bash).",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Create the stack file.",
+          "command": "mkdir -p ~/compose-lab && cd ~/compose-lab\ncat > compose.yaml <<'EOF'\nservices:\n  db:\n    image: redis:8-alpine\n    command: [\"redis-server\", \"--appendonly\", \"yes\"]\n    volumes: [\"dbdata:/data\"]\n    healthcheck:\n      test: [\"CMD\", \"redis-cli\", \"ping\"]\n      interval: 2s\n      retries: 10\n  counter:\n    image: redis:8-alpine\n    depends_on:\n      db:\n        condition: service_healthy\n    command: [\"redis-cli\", \"-h\", \"db\", \"incr\", \"visits\"]\nvolumes:\n  dbdata:\nEOF"
+        },
+        {
+          "text": "Start it and read the counter.",
+          "command": "docker compose up -d\nsleep 2\ndocker compose logs counter",
+          "expect": "The number 1. The counter found the database by the name db."
+        },
+        {
+          "text": "Run the counter twice more.",
+          "command": "docker compose run --rm counter\ndocker compose run --rm counter",
+          "expect": "2, then 3."
+        },
+        {
+          "text": "Remove the containers, but keep the volume.",
+          "command": "docker compose down\ndocker compose up -d\nsleep 2\ndocker compose logs counter",
+          "expect": "4. The data survived because it is in a named volume."
+        },
+        {
+          "text": "Now remove the volume too.",
+          "command": "docker compose down -v\ndocker compose up -d\nsleep 2\ndocker compose logs counter",
+          "expect": "1. The -v option deleted the data."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker compose down -v"
+        }
+      ],
+      "challenge": "A teammate runs docker compose down -v on a shared test server to fix a bug. What did they lose, and how would you prevent that?"
+    }
+  ],
+  "drills": [
+    {
+      "id": "run",
+      "task": "Run nginx:1.29-alpine in the background with host port 8080 going to container port 80.",
+      "answers": [
+        "docker run -d -p 8080:80 nginx:1.29-alpine",
+        "docker run -p 8080:80 -d nginx:1.29-alpine",
+        "docker run --detach --publish 8080:80 nginx:1.29-alpine"
+      ],
+      "hint": "-d for background, -p HOST:CONTAINER for the port.",
+      "why": "The host port always comes first."
+    },
+    {
+      "id": "shell",
+      "task": "Open an interactive sh shell in the running container api.",
+      "answers": [
+        "docker exec -it api sh",
+        "docker exec -ti api sh",
+        "docker exec -i -t api sh"
+      ],
+      "hint": "exec runs a command in a container that is already running.",
+      "why": "docker run would start a new container instead."
+    },
+    {
+      "id": "tail",
+      "task": "Follow the log of container api, starting with its last 100 lines.",
+      "answers": [
+        "docker logs -f --tail 100 api",
+        "docker logs --tail 100 -f api",
+        "docker logs --follow --tail 100 api",
+        "docker logs --tail 100 --follow api"
+      ],
+      "hint": "Two options: one follows, one limits.",
+      "why": "Without --tail you may print gigabytes."
+    },
+    {
+      "id": "build",
+      "task": "Build an image named api with tag 1.4.0 from the current folder.",
+      "answers": [
+        "docker build -t api:1.4.0 .",
+        "docker build --tag api:1.4.0 ."
+      ],
+      "hint": "Do not forget the last character: the build folder.",
+      "why": "The dot is the build context, which is sent to the builder."
+    },
+    {
+      "id": "size",
+      "task": "Show the layers of image api:1.4.0 and their sizes.",
+      "answers": [
+        "docker history api:1.4.0",
+        "docker image history api:1.4.0"
+      ],
+      "hint": "It is the story of the image.",
+      "why": "This is the quickest way to find what makes an image big."
+    },
+    {
+      "id": "usage",
+      "task": "Show how much disk space Docker uses.",
+      "answers": [
+        "docker system df"
+      ],
+      "hint": "Like the Linux command for free disk space.",
+      "why": "Run it before you prune, so that you know what you will win."
+    },
+    {
+      "id": "live",
+      "task": "Show live CPU and memory use of running containers.",
+      "answers": [
+        "docker stats"
+      ],
+      "hint": "One word after docker.",
+      "why": "Compare memory use with the limit."
+    },
+    {
+      "id": "composeup",
+      "task": "Start a Compose stack in the background and rebuild its images.",
+      "answers": [
+        "docker compose up -d --build",
+        "docker compose up --build -d",
+        "docker compose up --detach --build"
+      ],
+      "hint": "up, with two options.",
+      "why": "Without --build, Compose reuses the old image."
+    }
+  ],
+  "interview": [
+    {
+      "id": "i1",
+      "level": "BASIC",
+      "question": "What is the difference between an image and a container?",
+      "answer": "An image is a read-only package of files and settings, stored in layers. A container is a running process made from an image, with its own thin writable layer, network and process space. Many containers can share one image. Changes inside a container are lost when it is removed, unless they are in a volume."
+    },
+    {
+      "id": "i2",
+      "level": "BASIC",
+      "question": "How is a container different from a virtual machine?",
+      "answer": "A VM virtualises hardware and runs its own kernel. A container is an isolated process that shares the host kernel, using namespaces for visibility and cgroups for limits. Containers start faster and use less, but the isolation is weaker, so untrusted code may still need a VM or a sandbox such as gVisor or Kata Containers."
+    },
+    {
+      "id": "i3",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between CMD and ENTRYPOINT?",
+      "answer": "ENTRYPOINT sets the program that runs. CMD sets default arguments, or the default command if there is no ENTRYPOINT. Arguments after the image name replace CMD but are added to ENTRYPOINT. I use the JSON form so that my app is process 1 and receives SIGTERM."
+    },
+    {
+      "id": "i4",
+      "level": "INTERMEDIATE",
+      "question": "Your image is 1.8 GB. How do you make it smaller?",
+      "answer": "I look at docker history to find the big layers. Then I use a multi-stage build so that compilers and source stay out of the final image, choose a slim or distroless base, add a .dockerignore, install only production dependencies, and clean caches in the same RUN. I check that the app still works, because Alpine can cause library problems."
+    },
+    {
+      "id": "i5",
+      "level": "INTERMEDIATE",
+      "question": "How do containers find each other?",
+      "answer": "On a user-defined bridge network, Docker runs a DNS server and resolves container names. In Compose, the service name works as the host name. The default bridge does not offer names. Inside a container localhost means the container itself, which is a very common mistake."
+    },
+    {
+      "id": "i6",
+      "level": "ADVANCED",
+      "question": "A container exits with code 137. What do you check?",
+      "answer": "137 is 128 plus 9, so it got SIGKILL. I check docker inspect for OOMKilled. If it is true, I compare the memory limit with actual use and look for a leak or a runtime that does not respect the limit. If it is false, something else killed it: often docker stop after the grace period because the app ignores SIGTERM, or the host itself ran out of memory, which I check in the kernel log."
+    },
+    {
+      "id": "i7",
+      "level": "ADVANCED",
+      "question": "How do you keep secrets out of images?",
+      "answer": "Never with ENV, ARG or COPY, because they stay in the layers or the image settings. During the build I use BuildKit secret mounts. At run time the secret comes from the platform, such as a Key Vault or Kubernetes secret, as a file or variable. If a secret was ever in a pushed image, I change the secret, because deleting a layer does not help those who already pulled it."
+    },
+    {
+      "id": "i8",
+      "level": "ADVANCED",
+      "question": "Describe a secure container build pipeline.",
+      "answer": "Lint the Dockerfile, build with a pinned base image, run tests, scan for vulnerabilities and fail on serious ones that can be fixed, create an SBOM, sign the image and push it with an immutable tag. Deploy the same digest to every environment, and have the cluster reject unsigned images. Agents should be short-lived and should not share the host Docker socket."
+    }
+  ],
+  "quiz": [
+    {
+      "id": "dkrq_localhost",
+      "subject": "DOCKER",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "Connection refused to the database",
+      "scenario": "The API and PostgreSQL each run in a container on one Compose network. The API is set to DB_HOST=localhost and fails with connection refused.",
+      "options": [
+        "localhost is the API container itself; use the service name of the database",
+        "PostgreSQL must be published with -p first",
+        "Both containers must use the same image",
+        "Compose needs a restart to open port 5432"
+      ],
+      "correct": 0,
+      "why": "Each container has its own network space, so localhost never means another container. On a Compose network the service name works as a DNS name. Ports only need publishing for access from outside.",
+      "checks": "Understanding of container networking."
+    },
+    {
+      "id": "dkrq_cache",
+      "subject": "DOCKER",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "Every build takes eight minutes",
+      "scenario": "A one-line change in the source makes npm install run again every time.",
+      "code": "FROM node:22-slim\nWORKDIR /app\nCOPY . .\nRUN npm ci\nCMD [\"node\", \"server.js\"]",
+      "options": [
+        "Copy package files and install before copying the rest of the code",
+        "Add --no-cache to the build",
+        "Move CMD to the top",
+        "Use ADD instead of COPY"
+      ],
+      "correct": 0,
+      "why": "COPY . . changes whenever any file changes, so every layer after it is rebuilt. Copy only the package files first, install, and then copy the code. The install layer is then reused.",
+      "checks": "How layer caching works."
+    },
+    {
+      "id": "dkrq_137",
+      "subject": "DOCKER",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "Exit code 137 every few hours",
+      "scenario": "A Java service is restarted several times a day. Its exit code is 137 and docker inspect shows OOMKilled: true.",
+      "options": [
+        "It went over its memory limit; check heap size against the limit",
+        "A network timeout killed it",
+        "The image was built for another CPU",
+        "It finished normally"
+      ],
+      "correct": 0,
+      "why": "137 is SIGKILL, and OOMKilled confirms that the kernel stopped it for memory. Java uses memory outside the heap as well, so leave room between the maximum heap and the container limit, then look for a leak.",
+      "checks": "Reading exit codes instead of guessing."
+    },
+    {
+      "id": "dkrq_secret",
+      "subject": "DOCKER",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "We deleted the key in the next line",
+      "scenario": "A Dockerfile copies a private key, uses it, and removes it in a later RUN. The team says the image is safe.",
+      "options": [
+        "It is not: the key is still in the earlier layer, so replace the key",
+        "It is safe, because the file is not visible",
+        "It is safe if the image is private",
+        "It is safe after docker image prune"
+      ],
+      "correct": 0,
+      "why": "Layers are only added, never changed. Anyone who can pull the image can unpack the earlier layer. Change the key now, and use a BuildKit secret mount in future.",
+      "checks": "Knowing that layers keep history."
+    },
+    {
+      "id": "dkrq_latest",
+      "subject": "DOCKER",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CONTAINERS",
+      "title": "Two servers, same tag, different app",
+      "scenario": "Both servers run api:latest, but only one has the new feature.",
+      "options": [
+        "latest is just a tag; each server kept the image it pulled at the time",
+        "Docker updates latest every hour",
+        "One server has a broken volume",
+        "latest always means the newest stable release"
+      ],
+      "correct": 0,
+      "why": "A tag can move, and a host does not pull again just because it did. Deploy a unique tag, such as the commit id, or a digest.",
+      "checks": "Why mutable tags cause trouble."
+    },
+    {
+      "id": "dkrq_socket",
+      "subject": "DOCKER",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CONTAINERS",
+      "title": "CI needs to build images",
+      "scenario": "Someone mounts /var/run/docker.sock into every build container so that it can build images.",
+      "options": [
+        "This gives each build full control of the host; use an isolated builder instead",
+        "It is safe, because containers are isolated",
+        "It is safe if the image is official",
+        "It only allows docker build"
+      ],
+      "correct": 0,
+      "why": "The socket controls the daemon, which runs as root. A bad build could start a privileged container and read all secrets on that host. Use rootless BuildKit, a remote builder or short-lived agents.",
+      "checks": "Awareness of container escape risks."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "disk-full",
+      "level": "INTERMEDIATE",
+      "title": "The build server has no disk space left",
+      "situation": "At 09:30 every pipeline fails with \"no space left on device\". The Docker host has a 100 GB disk, and nobody changed anything today.",
+      "steps": [
+        {
+          "text": "Confirm which file system is full.",
+          "command": "df -h /var/lib/docker",
+          "expect": "/dev/sda1  100G  100G  0  100% /"
+        },
+        {
+          "text": "Ask Docker where its space goes.",
+          "command": "docker system df",
+          "expect": "Images 212, 61GB, 48GB reclaimable. Build cache 22GB. Local volumes 3GB."
+        },
+        {
+          "text": "Check for a container with a huge log.",
+          "command": "sudo sh -c \"du -sh /var/lib/docker/containers/*\" | sort -h | tail -3",
+          "expect": "14G for one container."
+        },
+        {
+          "text": "Free safe space first: old build cache and unused images. Leave volumes alone.",
+          "command": "docker builder prune --filter until=72h\ndocker image prune -a --filter until=168h",
+          "expect": "About 60 GB is free and the pipelines pass again."
+        }
+      ],
+      "rootCause": "Every build leaves images and cache behind, and no job removed them. One container also logged without rotation.",
+      "fix": "Prune old build cache and unused images. Empty the large log with truncate -s 0, because deleting an open log file does not free its space.",
+      "prevention": "Schedule a prune with an age filter, set max-size and max-file for logs, and alert when the disk reaches 80%. Never put docker system prune --volumes in a schedule: it can delete data.",
+      "interviewAnswer": "Builds stopped because the Docker host was full. I used df and docker system df to see that images and cache took most of the space, and removed only items older than a few days. Then I fixed the cause with scheduled pruning, log rotation and a disk alert. I avoided pruning volumes, because they can hold data."
+    },
+    {
+      "id": "slow-start",
+      "level": "ADVANCED",
+      "title": "Deployments drop requests for ten seconds",
+      "situation": "Each time a new version goes live, users see errors for about ten seconds. The new container is healthy before the old one is stopped.",
+      "steps": [
+        {
+          "text": "Time a stop of the old container.",
+          "command": "time docker stop api",
+          "expect": "real 0m10.4s, exactly the default grace period."
+        },
+        {
+          "text": "See which process has id 1.",
+          "command": "docker exec api ps -o pid,args",
+          "expect": "1 /bin/sh -c node server.js\n7 node server.js"
+        },
+        {
+          "text": "Look at the Dockerfile.",
+          "command": "grep CMD Dockerfile",
+          "expect": "CMD node server.js"
+        }
+      ],
+      "rootCause": "The plain text form of CMD starts a shell as process 1. The shell receives SIGTERM but does not pass it to Node, so the app never finishes its requests and is killed after 10 seconds.",
+      "fix": "Change it to CMD [\"node\", \"server.js\"], and handle SIGTERM in the app: stop accepting, finish current requests, close connections, then exit.",
+      "prevention": "Test the stop time in the pipeline, and take the container out of the load balancer before you stop it.",
+      "interviewAnswer": "The stop always took ten seconds, which told me SIGTERM was being ignored. Process 1 was a shell because of the text form of CMD. I switched to the JSON form and added a graceful shutdown. Stops then took under a second, and the errors during releases disappeared."
+    },
+    {
+      "id": "works-here",
+      "level": "INTERMEDIATE",
+      "title": "It works on my machine",
+      "situation": "A Python image runs well on the laptop of a developer. On the server it stops at once with \"exec /usr/local/bin/python: exec format error\".",
+      "steps": [
+        {
+          "text": "Check the CPU type of the server.",
+          "command": "uname -m",
+          "expect": "x86_64"
+        },
+        {
+          "text": "Check the CPU type of the image.",
+          "command": "docker image inspect api:1.9 --format \"{{.Os}}/{{.Architecture}}\"",
+          "expect": "linux/arm64"
+        },
+        {
+          "text": "Ask where it was built.",
+          "expect": "On an Arm laptop, and pushed by hand."
+        }
+      ],
+      "rootCause": "The image was built for Arm and the server is x86. The kernel cannot run the program.",
+      "fix": "Build for the server: docker buildx build --platform linux/amd64 -t api:1.9.1 --push .",
+      "prevention": "Only the pipeline builds and pushes release images. Build for several platforms if people need both.",
+      "interviewAnswer": "exec format error almost always means the wrong CPU type. I compared uname on the server with the architecture in the image, rebuilt for amd64, and then removed the real cause by letting only the pipeline push images."
+    }
+  ],
+  "resources": [
+    {
+      "title": "Docker documentation",
+      "url": "https://docs.docker.com/get-started/",
+      "note": "The official start guide and reference."
+    },
+    {
+      "title": "Dockerfile best practices",
+      "url": "https://docs.docker.com/build/building/best-practices/",
+      "note": "Official advice for small, fast and safe images."
+    },
+    {
+      "title": "Play with Docker",
+      "url": "https://labs.play-with-docker.com/",
+      "note": "A free Docker host in the browser for a few hours."
+    },
+    {
+      "title": "Docker samples",
+      "url": "https://github.com/docker/awesome-compose",
+      "note": "Example Compose stacks to read and run."
+    }
+  ]
+}

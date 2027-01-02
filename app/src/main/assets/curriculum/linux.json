@@ -1,6 +1,6 @@
 {
   "id": "linux",
-  "order": 5,
+  "order": 7,
   "title": "Linux",
   "tagline": "The system under every cloud",
   "subjects": [
@@ -68,6 +68,44 @@
       ]
     },
     {
+      "id": "process",
+      "level": "INTERMEDIATE",
+      "module": "Inside the system",
+      "minutes": 11,
+      "title": "Processes, signals and memory",
+      "sections": [
+        {
+          "heading": "States that matter",
+          "body": "R is running. S is sleeping, which is normal. D waits for disk or network storage and cannot be killed: many D processes mean a storage problem. Z is a zombie: it has ended, but its parent has not read its result. It uses no memory, only a process id.",
+          "code": "ps -eo pid,ppid,stat,etime,%cpu,%mem,args \\\n  --sort=-%cpu | head\npstree -p | head"
+        },
+        {
+          "heading": "Load average",
+          "body": "Load counts processes that run or want to run, plus those in state D. Compare it with the number of CPUs: load 8 is full on 8 CPUs, and a big problem on 1. High load with a low CPU percentage points to disk or network storage.",
+          "code": "uptime\nnproc\nvmstat 1 5"
+        },
+        {
+          "heading": "Free memory is a misleading number",
+          "body": "Linux uses spare memory as file cache and gives it back when needed. Look at the available column, not at free. Heavy swapping (si and so in vmstat) is what really makes a system slow."
+        },
+        {
+          "heading": "The OOM killer",
+          "body": "When memory runs out, the kernel kills the process with the worst score, often your database. The app log shows nothing, because the process had no chance to write. The kernel log does.",
+          "code": "free -h\njournalctl -k | grep -i -E \"oom|killed process\""
+        },
+        {
+          "heading": "Signals",
+          "body": "kill sends SIGTERM, a polite request. kill -9 sends SIGKILL, which cannot be caught, so files may be left half written. SIGHUP often means: read your settings again."
+        }
+      ],
+      "takeaways": [
+        "High load with low CPU means waiting for storage",
+        "Read available, not free",
+        "OOM kills appear in the kernel log",
+        "Use kill -9 only when kill does not work"
+      ]
+    },
+    {
       "id": "trouble",
       "level": "ADVANCED",
       "module": "Production",
@@ -99,6 +137,120 @@
         "Compare load with the number of cores",
         "Deleted but open files still use disk",
         "Full inodes look like a full disk"
+      ]
+    },
+    {
+      "id": "storage",
+      "level": "ADVANCED",
+      "module": "Inside the system",
+      "minutes": 11,
+      "title": "Disks, LVM and file systems",
+      "sections": [
+        {
+          "heading": "From disk to folder",
+          "body": "A disk has partitions. LVM joins them into a volume group and cuts logical volumes from it. A file system such as ext4 or XFS goes on top, and is mounted on a folder.",
+          "code": "lsblk -f\ndf -hT\nfindmnt /data"
+        },
+        {
+          "heading": "Grow a full disk without stopping",
+          "body": "After you make the cloud disk bigger, grow each layer on top of it. ext4 and XFS can both grow while in use. XFS cannot shrink.",
+          "code": "sudo growpart /dev/sda 3\nsudo pvresize /dev/sda3\nsudo lvextend -r -l +100%FREE /dev/vg0/data"
+        },
+        {
+          "heading": "Mount at start",
+          "body": "Use the UUID in /etc/fstab, because names such as /dev/sdb can change. Add nofail for data disks, or a missing disk can stop the server from starting. Test with mount -a before you restart."
+        },
+        {
+          "heading": "Is the disk slow?",
+          "body": "iostat shows r_await and w_await, the time each request waits, and %util. On cloud servers, also check the IOPS limit of the disk and of the VM size.",
+          "code": "iostat -xz 1 3\nsudo iotop -o"
+        },
+        {
+          "heading": "Full, but where?",
+          "body": "du and df do not agree when a deleted file is still open by a process. lsof +L1 finds it. Restart that process, or empty the file through /proc. Full inodes also give \"no space left\", with free gigabytes.",
+          "code": "sudo lsof +L1 | head\ndf -i"
+        }
+      ],
+      "takeaways": [
+        "Grow each layer: disk, partition, LVM, file system",
+        "Use UUID and nofail in fstab",
+        "Deleted but open files still use space",
+        "Check inodes as well as gigabytes"
+      ]
+    },
+    {
+      "id": "security",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 11,
+      "title": "Users, SSH and hardening",
+      "sections": [
+        {
+          "heading": "Permissions beyond chmod",
+          "body": "Setuid on a program runs it as its owner. Setgid on a folder gives new files the group of the folder, which suits shared folders. The sticky bit on /tmp stops people from deleting files of others. ACLs give access to one more user.",
+          "code": "sudo chmod 2775 /srv/shared\nsetfacl -m u:deploy:rx /srv/app\ngetfacl /srv/app"
+        },
+        {
+          "heading": "Safe SSH",
+          "body": "Use keys, not passwords. No direct root login. Limit who may connect. Test a new SSH connection before you close the old one, or you may lock yourself out.",
+          "code": "# /etc/ssh/sshd_config.d/hardening.conf\nPermitRootLogin no\nPasswordAuthentication no\nAllowGroups ssh-users\n# then\nsudo sshd -t && sudo systemctl reload ssh"
+        },
+        {
+          "heading": "sudo with limits",
+          "body": "Give exact commands, not ALL. Always edit with visudo, which checks the syntax: a broken sudoers file can lock out everybody."
+        },
+        {
+          "heading": "SELinux and AppArmor",
+          "body": "They limit what a program may do, even as root. If a service gets \"permission denied\" although the file permissions are right, look there. Do not turn SELinux off: read the denial and correct the label.",
+          "code": "getenforce\nsudo ausearch -m avc -ts recent\nsudo restorecon -Rv /srv/web"
+        },
+        {
+          "heading": "Keep it current",
+          "body": "Install security updates on a schedule, remove unused packages and services, and check which ports are open. In the cloud, replace servers with a new image instead of repairing old ones."
+        }
+      ],
+      "takeaways": [
+        "Test SSH in a second window",
+        "Use visudo for sudoers",
+        "Right permissions but denied? Check SELinux",
+        "Replace servers instead of patching by hand"
+      ]
+    },
+    {
+      "id": "performance",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 12,
+      "title": "Find a performance problem in 60 seconds",
+      "sections": [
+        {
+          "heading": "A method instead of luck",
+          "body": "For each resource (CPU, memory, disk, network) check use, saturation and errors. Saturation means work is waiting. Start with the whole system, then go to one process."
+        },
+        {
+          "heading": "The first minute",
+          "body": "These commands show most problems.",
+          "code": "uptime\ndmesg -T | tail\nvmstat 1 5\nmpstat -P ALL 1 3\npidstat 1 3\niostat -xz 1 3\nfree -h\nsar -n DEV 1 3\nss -s"
+        },
+        {
+          "heading": "Read vmstat",
+          "body": "r is the number of processes waiting for CPU. wa is time waiting for disk. st is time stolen by the hypervisor, which means the host of your VM is busy. si and so show swapping."
+        },
+        {
+          "heading": "One process",
+          "body": "strace shows system calls and slows the process down a lot, so take care in production. perf shows where CPU time goes. ls -l /proc/PID/fd shows open files: \"too many open files\" means a limit or a leak.",
+          "code": "sudo ls /proc/1234/fd | wc -l\ngrep \"open files\" /proc/1234/limits\nsudo perf top -p 1234"
+        },
+        {
+          "heading": "Settings worth knowing",
+          "body": "For many connections: the open file limit of the service (LimitNOFILE), net.core.somaxconn and the range of local ports. Change one thing at a time, and measure before and after."
+        }
+      ],
+      "takeaways": [
+        "Use, saturation, errors for each resource",
+        "wa is disk; st is a busy host",
+        "strace slows the process down",
+        "Change one setting at a time"
       ]
     }
   ],
@@ -170,6 +322,51 @@
         }
       ],
       "challenge": "What would you do if the process was a production database?"
+    },
+    {
+      "id": "incident-lab",
+      "level": "ADVANCED",
+      "minutes": 25,
+      "title": "Find three hidden problems",
+      "goal": "Practise the checks of an on-call engineer in a container.",
+      "needs": "Docker Desktop and a terminal (Git Bash).",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Start a practice server with three problems.",
+          "command": "docker run -d --name broken --memory 300m nginx:1.29-alpine sh -c '\n  (while :; do :; done) &\n  sh -c \"exec 3>/tmp/big.log; head -c 80000000 /dev/zero >&3; rm /tmp/big.log; sleep 9999; :\" &\n  sleep 9999'\ndocker exec broken apk add -q procps lsof"
+        },
+        {
+          "text": "Problem 1: what uses the CPU?",
+          "command": "docker exec broken sh -c 'ps -eo pid,stat,%cpu,args --sort=-%cpu | head -4'",
+          "expect": "A sh process with state R and close to 100% CPU. ps may list itself for a moment too: ignore it."
+        },
+        {
+          "text": "Stop only that process.",
+          "command": "docker exec broken pkill -o -f \"while :\"\ndocker exec broken ps -eo pid,stat,%cpu,args",
+          "expect": "The busy process is gone, or has state Z: a zombie, already dead."
+        },
+        {
+          "text": "Problem 2: a file was deleted, but its space is not free. Who holds it?",
+          "command": "docker exec broken sh -c 'lsof +L1'",
+          "expect": "/tmp/big.log (deleted), 80000000 bytes, held by a process that is still running."
+        },
+        {
+          "text": "Free the space by stopping the holder.",
+          "command": "docker exec broken sh -c 'kill $(lsof -t +L1)'\ndocker exec broken sh -c 'lsof +L1 | wc -l'",
+          "expect": "0"
+        },
+        {
+          "text": "Problem 3: read the memory limit that applies here.",
+          "command": "docker exec broken sh -c 'cat /sys/fs/cgroup/memory.max; free -m | head -2'",
+          "expect": "314572800 bytes, but free shows the memory of the whole host. Inside a container, free misleads you."
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker rm -f broken"
+        }
+      ],
+      "challenge": "Write down the first five commands you would run on a slow server, and say what each one tells you."
     }
   ],
   "drills": [
@@ -229,6 +426,48 @@
       ],
       "hint": "enable, with an option for right away.",
       "why": "Forgetting enable is why services vanish after a reboot."
+    },
+    {
+      "id": "kernel",
+      "task": "Show kernel messages in the journal.",
+      "answers": [
+        "journalctl -k",
+        "sudo journalctl -k",
+        "journalctl --dmesg"
+      ],
+      "hint": "journalctl with the letter of kernel.",
+      "why": "The OOM killer writes here."
+    },
+    {
+      "id": "deleted",
+      "task": "List deleted files that are still open.",
+      "answers": [
+        "lsof +L1",
+        "sudo lsof +L1"
+      ],
+      "hint": "lsof, link count below 1.",
+      "why": "Explains why df says full and du does not."
+    },
+    {
+      "id": "failed",
+      "task": "List systemd units that have failed.",
+      "answers": [
+        "systemctl --failed",
+        "systemctl list-units --failed",
+        "systemctl list-units --state=failed"
+      ],
+      "hint": "systemctl with one option.",
+      "why": "A good first command on a server with problems."
+    },
+    {
+      "id": "bigdirs",
+      "task": "Show the size of each item in /var, readable, sorted with the largest last.",
+      "answers": [
+        "du -sh /var/* | sort -h",
+        "sudo du -sh /var/* | sort -h"
+      ],
+      "hint": "du with two letters, then sort for human sizes.",
+      "why": "Repeat it one level deeper until you find the file."
     }
   ],
   "interview": [
@@ -251,10 +490,40 @@
       "answer": "Linux load also counts tasks waiting in uninterruptible sleep, usually for disk or network storage. I would check I/O wait with vmstat, find the blocked processes, and look at storage health."
     },
     {
+      "id": "p4",
+      "level": "INTERMEDIATE",
+      "question": "What is a zombie process?",
+      "answer": "A process that has ended, but whose parent has not read its exit status. It uses only a process id, and cannot be killed because it is already dead. The fix is in the parent: restart or repair it. In containers, a small init process cleans them up."
+    },
+    {
       "id": "i4",
       "level": "ADVANCED",
       "question": "A server is slow. Talk me through the first five minutes.",
       "answer": "Ask what changed and who is affected. Then check load, memory, disk, network and errors with quick read-only commands. Narrow it to one resource and one process, compare with normal values, and make a single reversible change. Keep notes and tell people what is going on."
+    },
+    {
+      "id": "p1",
+      "level": "ADVANCED",
+      "question": "A server is slow. What do you do?",
+      "answer": "I ask what is slow and since when, and what changed. Then uptime, vmstat, free, iostat and ss show whether it is CPU, memory, disk or network. High load with low CPU means waiting for disk. Then I find the process with pidstat or iotop and read its log. I compare with a normal day, and if a release matches the start time, I roll back."
+    },
+    {
+      "id": "p2",
+      "level": "ADVANCED",
+      "question": "df says 100% but du finds only 40%. Why?",
+      "answer": "Most likely a deleted file is still open by a process. lsof +L1 shows it, and a restart of the process frees the space. Other reasons: files hidden under a mount point, or du without permission to read some folders. I also check inodes with df -i."
+    },
+    {
+      "id": "p3",
+      "level": "ADVANCED",
+      "question": "What happens when Linux boots?",
+      "answer": "The firmware starts the boot loader, usually GRUB. It loads the kernel and a small initial file system with drivers. The kernel mounts the root file system and starts systemd as process 1, which starts units until the default target is reached. systemd-analyze blame shows slow units. If it hangs, I check fstab and use rescue mode."
+    },
+    {
+      "id": "p5",
+      "level": "ADVANCED",
+      "question": "You cannot connect with SSH. How do you investigate?",
+      "answer": "The message tells me much. Timeout: network, NSG, firewall or a server that is down. Refused: the host answers but sshd does not listen. Permission denied: key, user or file permissions. ssh -v shows the step. If I have no access, I use the serial console or Run Command of the cloud to read the sshd log."
     }
   ],
   "quiz": [
@@ -311,6 +580,60 @@
       "correct": 0,
       "why": "KILL cannot be caught, so the program has no chance to finish writes or release locks.",
       "checks": "Care with production data."
+    },
+    {
+      "id": "lnxq_load",
+      "subject": "LINUX",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "LINUX_AND_NET",
+      "title": "Load is 40, CPU is 5%",
+      "scenario": "A server with 8 CPUs has a load of 40. CPU use is only 5%, and wa is 70%.",
+      "options": [
+        "Processes wait for slow storage; check iostat and the disk limits",
+        "Add more CPUs",
+        "A virus hides the CPU use",
+        "The load value is wrong"
+      ],
+      "correct": 0,
+      "why": "Load also counts processes waiting for disk (state D). High wa confirms it. On cloud disks, a reached IOPS limit is common.",
+      "checks": "Reading load correctly."
+    },
+    {
+      "id": "lnxq_fstab",
+      "subject": "LINUX",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "LINUX_AND_NET",
+      "title": "The server does not come back",
+      "scenario": "After a restart a VM stays offline. Yesterday someone removed a data disk.",
+      "options": [
+        "An fstab line without nofail waits for the missing disk; repair it from the console",
+        "The kernel was deleted",
+        "SSH keys have expired",
+        "The VM needs a bigger size"
+      ],
+      "correct": 0,
+      "why": "systemd waits for the mount and then enters emergency mode. Use the serial console to correct fstab. Add nofail for data disks.",
+      "checks": "Recovering a server that will not boot."
+    },
+    {
+      "id": "lnxq_avail",
+      "subject": "LINUX",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "LINUX_AND_NET",
+      "title": "Only 200 MB free: buy memory?",
+      "scenario": "free -h on a 16 GB server shows free 200M, buff/cache 11G, available 11G.",
+      "options": [
+        "No: memory used as cache is given back when it is needed",
+        "Yes: under 1 GB is critical",
+        "Yes: cache is a memory leak",
+        "No: Linux does not use memory above 4 GB"
+      ],
+      "correct": 0,
+      "why": "The available value already counts cache that can be released. Worry when available is low and swapping starts.",
+      "checks": "A classic trap about Linux memory."
     }
   ],
   "resources": [
@@ -328,6 +651,72 @@
       "title": "Linux man pages",
       "url": "https://www.man7.org/linux/man-pages/",
       "note": "The reference for every command."
+    },
+    {
+      "title": "Linux performance",
+      "url": "https://www.brendangregg.com/linuxperf.html",
+      "note": "Brendan Gregg: tools, maps and methods for performance work."
+    },
+    {
+      "title": "SadServers",
+      "url": "https://sadservers.com/",
+      "note": "Broken Linux servers to repair in the browser. Many are free."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "no-space",
+      "level": "INTERMEDIATE",
+      "title": "No space left, but df shows free space",
+      "situation": "A web server cannot write uploads: \"No space left on device\". df -h shows 45% used.",
+      "steps": [
+        {
+          "text": "Check inodes.",
+          "command": "df -i /var",
+          "expect": "IUse% 100%"
+        },
+        {
+          "text": "Find the folder with very many files.",
+          "command": "sudo find /var -xdev -type f | cut -d/ -f1-4 | sort | uniq -c | sort -n | tail -3",
+          "expect": "6,200,000 in /var/lib/php"
+        },
+        {
+          "text": "Look at these files.",
+          "command": "ls /var/lib/php/sessions | head -3",
+          "expect": "Session files. Thousands of new ones every hour."
+        }
+      ],
+      "rootCause": "Each visit made a small session file, and the cleanup job had been off for months. All inodes were used.",
+      "fix": "Delete old sessions in steps: find /var/lib/php/sessions -type f -mmin +1440 -delete. Turn the cleanup timer on again.",
+      "prevention": "Alert on inodes as well as on gigabytes. Keep sessions in Redis.",
+      "interviewAnswer": "The message was about space, but df showed free space, so I checked inodes. They were full of old session files. I deleted files older than a day, repaired the cleanup timer, and added an inode alert."
+    },
+    {
+      "id": "killed-db",
+      "level": "ADVANCED",
+      "title": "The database disappears at night",
+      "situation": "PostgreSQL stops between 02:00 and 03:00 on some nights. Its own log just ends, without any error.",
+      "steps": [
+        {
+          "text": "Look in the kernel log.",
+          "command": "journalctl -k --since \"02:00\" | grep -i \"killed process\"",
+          "expect": "Out of memory: Killed process 2211 (postgres)"
+        },
+        {
+          "text": "See what else runs at that time.",
+          "command": "systemctl list-timers; ls /etc/cron.d",
+          "expect": "report-export at 02:00"
+        },
+        {
+          "text": "Measure the memory of that job.",
+          "command": "sar -r -s 02:00:00 -e 03:00:00",
+          "expect": "Available memory falls from 6 GB to 0."
+        }
+      ],
+      "rootCause": "A nightly export loads a whole table into memory. Memory runs out, and the kernel kills the largest process, which is the database.",
+      "fix": "Limit the job with systemd (MemoryMax=2G), and make it read the data in parts. Start the database again and check that it is healthy.",
+      "prevention": "Run heavy jobs on another machine, alert on low available memory, and protect important services with OOMScoreAdjust.",
+      "interviewAnswer": "A log that simply ends means the process was killed from outside. The kernel log proved it was the OOM killer. The guilty process was not the victim: a nightly export used the memory. I limited the export and then rewrote it to read in parts."
     }
   ]
 }

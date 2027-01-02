@@ -22,6 +22,8 @@ private val defaultStyle =
 private val styles = mapOf(
     "azure" to TopicStyle(Color(0xFF0B5CC2), Color(0xFF0A7E9C), Color(0xFF6CBCFF), R.drawable.ic_topic_azure),
     "terraform" to TopicStyle(Color(0xFF5A3FD0), Color(0xFF8E3DB8), Color(0xFFBBA4FF), R.drawable.ic_topic_terraform),
+    "docker" to TopicStyle(Color(0xFF1463B8), Color(0xFF3A48B8), Color(0xFF7FC4FF), R.drawable.ic_topic_docker),
+    "kubernetes" to TopicStyle(Color(0xFF2F4FD0), Color(0xFF6B3CC8), Color(0xFF9DB2FF), R.drawable.ic_topic_kubernetes),
     "git" to TopicStyle(Color(0xFFC23A22), Color(0xFFB0305E), Color(0xFFFF9C85), R.drawable.ic_topic_git),
     "jenkins" to TopicStyle(Color(0xFFA83246), Color(0xFF6C3A9C), Color(0xFFFF9DB0), R.drawable.ic_topic_jenkins),
     "linux" to TopicStyle(Color(0xFF8A5A00), Color(0xFFA8431C), Color(0xFFFFC863), R.drawable.ic_topic_linux),

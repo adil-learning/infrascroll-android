@@ -98,6 +98,44 @@
       ]
     },
     {
+      "id": "language",
+      "level": "INTERMEDIATE",
+      "module": "Writing good code",
+      "minutes": 11,
+      "title": "Expressions, data sources and validation",
+      "sections": [
+        {
+          "heading": "Resource or data?",
+          "body": "A resource block creates and manages something. A data block only reads something that already exists. If you delete a data block, nothing happens in the cloud.",
+          "code": "data \"azurerm_resource_group\" \"shared\" {\n  name = \"rg-shared\"\n}"
+        },
+        {
+          "heading": "Locals, types and defaults",
+          "body": "Use locals for values you repeat. Give variables a strict type. optional() inside an object lets callers leave out values.",
+          "code": "variable \"apps\" {\n  type = map(object({\n    size = optional(string, \"B1\")\n    tags = optional(map(string), {})\n  }))\n}\nlocals {\n  prod_apps = {\n    for name, app in var.apps : name => app\n    if app.size != \"B1\"\n  }\n}"
+        },
+        {
+          "heading": "Stop bad input early",
+          "body": "A validation block checks a variable before anything is created. Preconditions and postconditions check assumptions about resources. check blocks warn without stopping the run.",
+          "code": "variable \"env\" {\n  type = string\n  validation {\n    condition     = contains([\"dev\",\"test\",\"prod\"], var.env)\n    error_message = \"env must be dev, test or prod.\"\n  }\n}"
+        },
+        {
+          "heading": "Dynamic blocks",
+          "body": "A dynamic block repeats a nested block, for example one security rule for each item. Use it only when the number really varies, because it is harder to read."
+        },
+        {
+          "heading": "Order of creation",
+          "body": "Terraform finds the order from references between resources. Use depends_on only for a dependency it cannot see, such as a role assignment that must exist first."
+        }
+      ],
+      "takeaways": [
+        "data reads, resource manages",
+        "Validate variables so that mistakes fail early",
+        "References give the order; depends_on is the exception",
+        "Use dynamic blocks only when needed"
+      ]
+    },
+    {
       "id": "advanced",
       "level": "ADVANCED",
       "module": "Production",
@@ -129,6 +167,114 @@
         "Apply the same plan that was approved",
         "Use OIDC instead of stored secrets",
         "Small states limit damage"
+      ]
+    },
+    {
+      "id": "structure",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 12,
+      "title": "Structure for many teams and environments",
+      "sections": [
+        {
+          "heading": "Split the state",
+          "body": "One state for everything is slow and dangerous: one mistake can touch it all, and one lock blocks everybody. Split by environment and by how often things change: network, platform, apps.",
+          "code": "live/\n  prod/network/\n  prod/app/\n  test/network/\n  test/app/\nmodules/\n  web-app/\n  network/"
+        },
+        {
+          "heading": "Folders or workspaces?",
+          "body": "CLI workspaces use the same code and backend with different states. It is easy to forget which one is active. Separate folders are clearer, allow different permissions for production, and are the usual choice for environments. HCP Terraform workspaces are a different thing: each has its own state, variables and permissions."
+        },
+        {
+          "heading": "Sharing values",
+          "body": "One state can read outputs of another with terraform_remote_state, but that gives access to the whole state, with its secrets. Reading with a data source, or publishing values to a shared store, is a looser connection."
+        },
+        {
+          "heading": "Modules worth having",
+          "body": "A good module has a clear purpose, few variables, sensible defaults and a version. A module that only wraps one resource and passes every option adds work. Pin versions, and release a new major version when you break callers.",
+          "code": "module \"web\" {\n  source  = \"app.terraform.io/company/web-app/azurerm\"\n  version = \"~> 3.2\"\n  name    = \"shop\"\n}"
+        }
+      ],
+      "takeaways": [
+        "Small states limit the damage of a mistake",
+        "Use folders for environments",
+        "Remote state access includes its secrets",
+        "Pin module versions"
+      ]
+    },
+    {
+      "id": "pipeline",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 12,
+      "title": "Testing, policy and a safe pipeline",
+      "sections": [
+        {
+          "heading": "The pipeline",
+          "body": "On a pull request: fmt, validate, lint, security scan, then plan, and show the plan in the review. After merge: apply exactly the saved plan, after approval for production.",
+          "code": "terraform fmt -check -recursive\nterraform init -input=false\nterraform validate\nterraform plan -input=false -out=tfplan\nterraform apply -input=false tfplan"
+        },
+        {
+          "heading": "Why a saved plan?",
+          "body": "Between the review and the apply the world may change. Applying the saved file does exactly what was approved, or fails if the state has moved on. The plan file can contain secrets, so protect it and delete it quickly."
+        },
+        {
+          "heading": "Read a plan like a professional",
+          "body": "Look at the summary, then search for \"must be replaced\" and for destroys. A minus and plus sign means the resource is deleted and created again. \"forces replacement\" marks the argument that causes it. For a database, stop and think."
+        },
+        {
+          "heading": "Tests and policy",
+          "body": "terraform test runs .tftest.hcl files that plan or apply a module and check results. Policy tools such as Sentinel, OPA or Checkov refuse plans that break rules, for example public storage.",
+          "code": "run \"https_only\" {\n  command = plan\n  assert {\n    condition     = azurerm_storage_account.main.https_traffic_only_enabled\n    error_message = \"HTTPS must be required.\"\n  }\n}"
+        },
+        {
+          "heading": "Credentials",
+          "body": "Use OIDC federation from the pipeline to the cloud, with a read-only identity for plan and a stronger one for apply. Only the production environment may use the strong one."
+        }
+      ],
+      "takeaways": [
+        "Apply the plan that was reviewed",
+        "Search every plan for replacements",
+        "Use different identities for plan and apply",
+        "Plan files can contain secrets"
+      ]
+    },
+    {
+      "id": "surgery",
+      "level": "ADVANCED",
+      "module": "Production",
+      "minutes": 12,
+      "title": "Import, state surgery and recovery",
+      "sections": [
+        {
+          "heading": "Bring existing things under control",
+          "body": "An import block connects a real resource to your code. Terraform can write a first version of the code for you. Plan until there are no changes before you trust it.",
+          "code": "import {\n  to = azurerm_resource_group.main\n  id = \"/subscriptions/SUB_ID/resourceGroups/rg-app\"\n}\n# terraform plan -generate-config-out=generated.tf"
+        },
+        {
+          "heading": "Stop managing without deleting",
+          "body": "A removed block takes a resource out of the state and leaves the real one alone.",
+          "code": "removed {\n  from = azurerm_storage_account.old\n  lifecycle {\n    destroy = false\n  }\n}"
+        },
+        {
+          "heading": "Before you touch state",
+          "body": "Take a copy first, stop other runs, and prefer moved, import and removed blocks, because they are reviewed like other code. state mv and state rm act at once.",
+          "code": "terraform state pull > backup.tfstate\nterraform state list\nterraform state show azurerm_resource_group.main"
+        },
+        {
+          "heading": "A failed apply",
+          "body": "Terraform does not roll back. Resources that were created stay, and are in the state. Fix the cause and apply again. If the state could not be written, Terraform saves errored.tfstate: push it back with care."
+        },
+        {
+          "heading": "A lost state",
+          "body": "Use versioning on the storage and restore an earlier version. Without a copy, you must import everything again. That is why state storage needs versioning, a delete lock and very few people with access."
+        }
+      ],
+      "takeaways": [
+        "Apply has no rollback",
+        "Back up the state before any surgery",
+        "Prefer moved, import and removed blocks",
+        "Turn on versioning for state storage"
       ]
     }
   ],
@@ -167,6 +313,41 @@
         }
       ],
       "challenge": "Explain why the second plan showed no changes, but the third did."
+    },
+    {
+      "id": "validate-lab",
+      "level": "INTERMEDIATE",
+      "minutes": 20,
+      "title": "Validate, test and read a replacement",
+      "goal": "Catch a wrong value, write a test and see what forces a replacement.",
+      "needs": "Terraform 1.7 or later on your laptop, and Git Bash.",
+      "cost": "Free. Nothing is created in the cloud.",
+      "steps": [
+        {
+          "text": "Create the code.",
+          "command": "mkdir -p ~/tf-validate && cd ~/tf-validate\ncat > main.tf <<'EOF'\nterraform {\n  required_providers {\n    local = { source = \"hashicorp/local\", version = \"~> 2.5\" }\n  }\n}\nvariable \"env\" {\n  type    = string\n  default = \"dev\"\n  validation {\n    condition     = contains([\"dev\", \"test\", \"prod\"], var.env)\n    error_message = \"env must be dev, test or prod.\"\n  }\n}\nresource \"local_file\" \"config\" {\n  filename = \"${path.module}/${var.env}.conf\"\n  content  = \"environment=${var.env}\"\n}\nEOF\nterraform init -input=false"
+        },
+        {
+          "text": "Give it a wrong value.",
+          "command": "terraform plan -var env=live",
+          "expect": "Invalid value for variable: env must be dev, test or prod."
+        },
+        {
+          "text": "Create the file, then plan another environment.",
+          "command": "terraform apply -auto-approve\nterraform plan -var env=test | grep -E \"replace|Plan\"",
+          "expect": "must be replaced, and Plan: 1 to add, 0 to change, 1 to destroy. The file name forces replacement."
+        },
+        {
+          "text": "Write a test.",
+          "command": "cat > config.tftest.hcl <<'EOF'\nrun \"prod_name\" {\n  command = plan\n  variables {\n    env = \"prod\"\n  }\n  assert {\n    condition     = endswith(local_file.config.filename, \"prod.conf\")\n    error_message = \"Wrong file name.\"\n  }\n}\nEOF\nterraform test",
+          "expect": "Success! 1 passed, 0 failed."
+        },
+        {
+          "text": "Clean up.",
+          "command": "terraform destroy -auto-approve"
+        }
+      ],
+      "challenge": "In the plan for env=test, which real resource would worry you if it were a database instead of a file? How would you protect it?"
     },
     {
       "id": "moved-lab",
@@ -247,6 +428,35 @@
       ],
       "hint": "Two options: one checks, one goes into subfolders.",
       "why": "Pipelines use this so that untidy code fails early."
+    },
+    {
+      "id": "showplan",
+      "task": "Show the saved plan file tfplan in readable form.",
+      "answers": [
+        "terraform show tfplan"
+      ],
+      "hint": "The command for looking at something.",
+      "why": "Add -json for policy tools."
+    },
+    {
+      "id": "target",
+      "task": "Force one resource, local_file.a, to be created again.",
+      "answers": [
+        "terraform apply -replace=local_file.a",
+        "terraform apply -replace=\"local_file.a\"",
+        "terraform apply -replace='local_file.a'"
+      ],
+      "hint": "An option of apply, which took the place of taint.",
+      "why": "It shows a plan first, which the old taint command did not."
+    },
+    {
+      "id": "pull",
+      "task": "Save a copy of the remote state to backup.tfstate.",
+      "answers": [
+        "terraform state pull > backup.tfstate"
+      ],
+      "hint": "state has a subcommand that downloads it.",
+      "why": "Do this before any state surgery. Keep the file private."
     }
   ],
   "interview": [
@@ -269,10 +479,46 @@
       "answer": "Keep them out of code and version control. Prefer identities such as OIDC and managed identity. Read secrets from a vault when needed, use ephemeral values where the provider supports them, and remember that marking a value sensitive hides it in output but does not remove it from state."
     },
     {
+      "id": "p1",
+      "level": "INTERMEDIATE",
+      "question": "What is in the state file, and why does it matter?",
+      "answer": "It links each block in the code to a real resource id, and stores attributes, including secrets in plain text. Without it, Terraform does not know what it owns. So I keep it in a remote backend with locking, encryption, versioning and little access, and I never edit it by hand."
+    },
+    {
+      "id": "p5",
+      "level": "INTERMEDIATE",
+      "question": "count or for_each?",
+      "answer": "count uses positions, so removing the first item shifts all the others and causes changes or replacements. for_each uses keys, so each item keeps its identity. I use count only to switch one resource on or off."
+    },
+    {
       "id": "i4",
       "level": "ADVANCED",
       "question": "How would you split state for a large platform?",
       "answer": "By environment first, then by team and by rate of change: networking apart from apps, for example. Share only needed values through outputs or data sources. The goal is small plans, clear ownership and limited damage from a mistake."
+    },
+    {
+      "id": "p2",
+      "level": "ADVANCED",
+      "question": "Someone changed a resource in the portal. What do you do?",
+      "answer": "A plan shows the difference. I ask why it was changed. If it was a mistake, apply puts the code version back. If it was a needed emergency fix, I change the code to match and check that the plan is empty. Then I reduce portal write access and run a scheduled plan to find drift early."
+    },
+    {
+      "id": "p3",
+      "level": "ADVANCED",
+      "question": "How do you structure Terraform for five teams and three environments?",
+      "answer": "Versioned modules in a registry, and separate root folders with their own state for each environment and layer. Each team owns its states and permissions. Pull requests show the plan, production needs approval, and policies check every plan. I avoid one large state, because it is slow, risky and blocks everyone."
+    },
+    {
+      "id": "p4",
+      "level": "ADVANCED",
+      "question": "The plan wants to replace the production database. What now?",
+      "answer": "I stop, and look for \"forces replacement\" to see which argument causes it. If it was a rename, a moved block solves it. If a setting cannot be changed in place, I plan a migration with a backup and a time window. I also add prevent_destroy and a cloud delete lock on data stores."
+    },
+    {
+      "id": "p6",
+      "level": "ADVANCED",
+      "question": "Two pipelines ran at the same time. What happens?",
+      "answer": "With a backend that supports locking, the second run waits or fails to get the lock. I do not use force-unlock unless I have checked that no run is active, because two writers can damage the state. I also set the pipeline to run one job at a time for each state."
     }
   ],
   "quiz": [
@@ -330,6 +576,61 @@
       "correct": 0,
       "why": "sensitive hides the value in normal output. It can still be stored in state, so protect state and prefer identities or ephemeral values.",
       "checks": "A common and risky misunderstanding."
+    },
+    {
+      "id": "tfq_partial",
+      "subject": "HCP_TERRAFORM",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "STATE_AND_RECOVERY",
+      "title": "Apply failed halfway",
+      "scenario": "Apply created 6 of 10 resources, then a quota error stopped it.",
+      "options": [
+        "Fix the quota and apply again; the 6 are already in the state",
+        "Terraform has removed the 6",
+        "Delete the state and start again",
+        "Import all 10"
+      ],
+      "correct": 0,
+      "why": "Terraform has no automatic rollback. What was created is recorded, and the next apply creates only what is missing.",
+      "checks": "Knowing how apply behaves on failure."
+    },
+    {
+      "id": "tfq_replace",
+      "subject": "AZURE_TERRAFORM",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Spot the danger in this plan",
+      "scenario": "A reviewer is about to approve this plan for production.",
+      "code": "-/+ resource \"azurerm_mssql_server\" \"main\" {\n  ~ location = \"eastus\" -> \"eastus2\" # forces replacement\n}\nPlan: 1 to add, 0 to change, 1 to destroy.",
+      "options": [
+        "The database will be deleted and created again, and its data lost",
+        "Only the name label changes",
+        "The database gets a second copy",
+        "Nothing: this is only a refresh"
+      ],
+      "correct": 0,
+      "why": "\"-/+\" and \"forces replacement\" mean destroy, then create. Stop, back up, and find a way to change it without replacement, or plan a migration.",
+      "checks": "Reading a plan carefully."
+    },
+    {
+      "id": "tfq_workspace",
+      "subject": "HCP_TERRAFORM",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "STATE_AND_RECOVERY",
+      "title": "Same folder, two environments",
+      "scenario": "A team uses CLI workspaces for test and prod. Yesterday an engineer destroyed prod and thought it was test.",
+      "options": [
+        "Use separate folders, states and credentials for each environment",
+        "Rename the workspace to PRODUCTION",
+        "Run plan twice",
+        "Give everyone the prod password"
+      ],
+      "correct": 0,
+      "why": "With CLI workspaces the active one is easy to miss, and the same credentials often work for both. Separate roots and identities make that mistake impossible.",
+      "checks": "Designing so that mistakes are hard."
     }
   ],
   "resources": [
@@ -352,6 +653,58 @@
       "title": "AzureRM provider",
       "url": "https://registry.terraform.io/providers/hashicorp/azurerm/latest/docs",
       "note": "Every Azure resource, with examples."
+    },
+    {
+      "title": "Terraform tests",
+      "url": "https://developer.hashicorp.com/terraform/language/tests",
+      "note": "Official guide to terraform test."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "lock",
+      "level": "INTERMEDIATE",
+      "title": "The state is locked and a release is waiting",
+      "situation": "A pipeline fails with \"Error acquiring the state lock\". The lock was made 40 minutes ago by a build agent.",
+      "steps": [
+        {
+          "text": "Read the lock details in the error.",
+          "expect": "Who: agent-17. Operation: OperationTypeApply. Created: 40 minutes ago."
+        },
+        {
+          "text": "Check whether that run is still active.",
+          "expect": "The pipeline was cancelled, and the agent was removed in the middle of the apply."
+        },
+        {
+          "text": "Look at what it had done.",
+          "command": "terraform state pull > backup.tfstate\nterraform plan -lock=false",
+          "expect": "Two resources exist in Azure but not in the state."
+        }
+      ],
+      "rootCause": "The run was cancelled during an apply, so it never released the lock, and it did not record its last resources.",
+      "fix": "After confirming that no run is active: terraform force-unlock LOCK_ID. Import the two resources, and plan until the result is as expected.",
+      "prevention": "Do not cancel a running apply. Allow one run at a time for each state, and give the job time to finish when it is stopped.",
+      "interviewAnswer": "I did not unlock at once. I first made sure that the run was really dead, took a copy of the state, and compared it with Azure. Then I unlocked it, imported the two missing resources and continued. Now applies cannot be cancelled, and they run one at a time."
+    },
+    {
+      "id": "lost-fix",
+      "level": "ADVANCED",
+      "title": "A fix from last night disappeared",
+      "situation": "An on-call engineer opened a firewall rule in the portal at 02:00 to end an outage. At 10:00 a normal release runs, and the outage is back.",
+      "steps": [
+        {
+          "text": "See what the release did.",
+          "expect": "azurerm_network_security_rule.partner will be destroyed... was in the approved plan."
+        },
+        {
+          "text": "Ask who reviewed the plan.",
+          "expect": "The reviewer saw \"1 to destroy\" but did not know about the night change."
+        }
+      ],
+      "rootCause": "The portal change was drift. Terraform put the code version back, just as it should.",
+      "fix": "Add the rule to the code, apply, and confirm that the partner can connect.",
+      "prevention": "After every emergency change, open a pull request the same day. Run a daily drift check, and treat any destroy in a plan as a question to answer.",
+      "interviewAnswer": "Terraform did the right thing: our process was wrong. I restored the rule through code. Then we agreed that every emergency change creates a follow-up ticket, and a nightly plan now reports drift before the next release does."
     }
   ]
 }

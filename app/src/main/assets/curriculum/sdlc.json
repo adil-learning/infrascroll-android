@@ -1,6 +1,6 @@
 {
   "id": "sdlc",
-  "order": 8,
+  "order": 10,
   "title": "SDLC & DevOps",
   "tagline": "From idea to safe production",
   "subjects": [
@@ -62,6 +62,41 @@
       ]
     },
     {
+      "id": "metrics",
+      "level": "INTERMEDIATE",
+      "module": "Delivering well",
+      "minutes": 10,
+      "title": "DORA metrics and ways of working",
+      "sections": [
+        {
+          "heading": "Four numbers",
+          "body": "Deployment frequency: how often you release. Lead time: from commit to production. Change failure rate: how many releases cause a problem. Time to restore: how fast you recover. The first two are speed, and the last two are stability. Good teams are better in both."
+        },
+        {
+          "heading": "Why small changes win",
+          "body": "A small change is easier to review, test, understand and undo. Large releases collect risk. If a release is frightening, the answer is usually to release more often, not less."
+        },
+        {
+          "heading": "Scrum and Kanban",
+          "body": "Scrum works in fixed sprints, with planning, a review and a retrospective. Kanban has a flow with a limit on work in progress. Operations teams often choose Kanban, because incidents do not wait for the next sprint."
+        },
+        {
+          "heading": "Shift left",
+          "body": "Find problems as early as possible: a linter in the editor is cheaper than a failed release. Put fast checks first in the pipeline, and slow ones later."
+        },
+        {
+          "heading": "Do not use numbers as weapons",
+          "body": "When people are judged by a number, they improve the number and not the work. Measure teams to find obstacles, never to compare people."
+        }
+      ],
+      "takeaways": [
+        "Speed and stability grow together",
+        "Small changes lower the risk",
+        "Limit work in progress",
+        "Use metrics to learn, not to punish"
+      ]
+    },
+    {
       "id": "release",
       "level": "ADVANCED",
       "module": "Production",
@@ -94,6 +129,113 @@
         "Change databases in backward-compatible steps",
         "SLO minus reality shows your error budget",
         "Blameless reviews find real causes"
+      ]
+    },
+    {
+      "id": "devsecops",
+      "level": "ADVANCED",
+      "module": "Security in delivery",
+      "minutes": 12,
+      "title": "DevSecOps and the supply chain",
+      "sections": [
+        {
+          "heading": "Checks along the pipeline",
+          "body": "Secret scanning before the commit is shared. SAST reads your code. SCA checks your libraries for known problems. Image and IaC scans look at containers and Terraform. DAST tests the running app. Each finds what the others cannot."
+        },
+        {
+          "heading": "Do not drown in findings",
+          "body": "A tool with 2,000 warnings is ignored. Start by blocking only new, serious problems that have a fix. Give every old finding an owner and a date. Check first whether the weak code can be reached at all."
+        },
+        {
+          "heading": "The supply chain",
+          "body": "Attackers go for your libraries, build server and pipeline actions. Use lock files, pin versions, take packages through your own proxy, and build on clean agents. An SBOM lists everything in a release, so you can answer \"are we affected?\" in minutes. Signatures and provenance (SLSA) prove where a build came from."
+        },
+        {
+          "heading": "Least privilege for pipelines",
+          "body": "A pipeline often has more power than any person. Use short-lived credentials by OIDC, separate identities for each environment, and protected branches. Nobody should be able to change the code and approve it alone."
+        },
+        {
+          "heading": "Compliance without paper",
+          "body": "The pull request, the review, the test results and the deployment record are the evidence. Good pipelines make audits easy."
+        }
+      ],
+      "takeaways": [
+        "Use several kinds of scan; each finds something else",
+        "Block new serious findings first",
+        "An SBOM answers \"are we affected?\"",
+        "Pipelines need least privilege too"
+      ]
+    },
+    {
+      "id": "observability",
+      "level": "ADVANCED",
+      "module": "Running in production",
+      "minutes": 13,
+      "title": "Observability: metrics, logs, traces and SLOs",
+      "sections": [
+        {
+          "heading": "Three signals",
+          "body": "Metrics tell you that something is wrong, cheaply and fast. Logs tell you what happened. Traces show where the time went across services. Put one trace id in all logs, so that you can go from one to the other. OpenTelemetry is the common standard to collect all three."
+        },
+        {
+          "heading": "SLI, SLO and SLA",
+          "body": "An SLI is a measurement, such as the share of good requests. An SLO is your target, such as 99.9% in 30 days. An SLA is a contract with money. 99.9% allows about 43 minutes of trouble in 30 days: that is the error budget."
+        },
+        {
+          "heading": "Prometheus and Grafana",
+          "body": "Prometheus asks each app for numbers every few seconds and stores them. PromQL asks questions. Alertmanager groups alerts and sends them to people.",
+          "code": "# slowest 5% of requests, by service\nhistogram_quantile(0.95,\n  sum by (le, service) (\n    rate(http_request_duration_seconds_bucket[5m])))"
+        },
+        {
+          "heading": "Alerts that people trust",
+          "body": "Wake somebody only if users are hurt and a person must act now. Alert on how fast the error budget burns: a fast burn calls someone, a slow burn makes a ticket. Every alert needs a runbook. Delete alerts that nobody acts on.",
+          "code": "- alert: HighErrorRate\n  expr: |\n    sum(rate(http_requests_total{status=~\"5..\"}[5m]))\n      / sum(rate(http_requests_total[5m])) > 0.05\n  for: 5m\n  labels: {severity: page}\n  annotations:\n    runbook: https://wiki.example.com/runbooks/errors"
+        },
+        {
+          "heading": "Watch the cost",
+          "body": "Too many different label values, such as a user id, make Prometheus slow and expensive (high cardinality). Keep details in logs or traces, and choose how long you keep them."
+        }
+      ],
+      "takeaways": [
+        "Metrics: that. Logs: what. Traces: where",
+        "99.9% is about 43 minutes in 30 days",
+        "Alert on what users feel",
+        "Never use a user id as a metric label"
+      ]
+    },
+    {
+      "id": "incident",
+      "level": "ADVANCED",
+      "module": "Running in production",
+      "minutes": 12,
+      "title": "Incidents, postmortems and system design",
+      "sections": [
+        {
+          "heading": "First restore, then explain",
+          "body": "The order is: notice, tell people, reduce the harm, repair, learn. Roll back, switch a feature off or add capacity before you look for the cause. Most incidents start with a change, so ask first: what changed?"
+        },
+        {
+          "heading": "Roles",
+          "body": "One person leads and decides. Others investigate. One person writes to customers and managers at fixed times. The leader does not type commands. Keep a timeline while it happens."
+        },
+        {
+          "heading": "A blameless postmortem",
+          "body": "Write the effect, the timeline, the causes, what went well, and actions with an owner and a date. Ask how the system allowed the mistake, not who made it. \"Be more careful\" is not an action. \"The pipeline refuses this\" is."
+        },
+        {
+          "heading": "Designs that fail gently",
+          "body": "Timeouts on every call. Retries with growing waits. A circuit breaker that stops calling a broken service. Queues that absorb peaks. A simple answer when a part is down. Limits, so that one customer cannot hurt the others."
+        },
+        {
+          "heading": "How to answer a design question",
+          "body": "Ask about users, traffic, data, budget, RTO and RPO. Draw the simple version first. Find the single points of failure. Then speak about scaling, security, deployment, monitoring and cost. Say what you would not build yet, and why."
+        }
+      ],
+      "takeaways": [
+        "Reduce the harm before finding the cause",
+        "Ask first: what changed?",
+        "Actions change the system, not the people",
+        "Start a design with questions"
       ]
     }
   ],
@@ -150,6 +292,50 @@
         }
       ],
       "challenge": "How would you explain the decision to a product manager?"
+    },
+    {
+      "id": "monitor-lab",
+      "level": "ADVANCED",
+      "minutes": 30,
+      "title": "Build monitoring and fire an alert",
+      "goal": "Run Prometheus, write an alert and see it go off.",
+      "needs": "Docker Desktop and a terminal (Git Bash).",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Create the configuration.",
+          "command": "mkdir -p ~/monitor-lab && cd ~/monitor-lab\ncat > prometheus.yml <<'EOF'\nglobal:\n  scrape_interval: 5s\n  evaluation_interval: 5s\nrule_files: [/etc/prometheus/rules.yml]\nscrape_configs:\n  - job_name: demo\n    static_configs:\n      - targets: [\"node:9100\"]\nEOF\ncat > rules.yml <<'EOF'\ngroups:\n  - name: demo\n    rules:\n      - alert: InstanceDown\n        expr: up == 0\n        for: 10s\n        labels: {severity: page}\n        annotations: {summary: \"{{ $labels.instance }} does not answer\"}\nEOF\ncat > compose.yaml <<'EOF'\nservices:\n  node:\n    image: prom/node-exporter:latest\n  prometheus:\n    image: prom/prometheus:latest\n    ports: [\"9090:9090\"]\n    volumes:\n      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro\n      - ./rules.yml:/etc/prometheus/rules.yml:ro\nEOF\ndocker compose up -d\nsleep 20"
+        },
+        {
+          "text": "Ask whether the target is up.",
+          "command": "curl -s 'http://localhost:9090/api/v1/query?query=up' | grep -o '\"value\":.*]'",
+          "expect": "The value ends with \"1\". You can also open http://localhost:9090 and type up."
+        },
+        {
+          "text": "Ask for the free memory in gigabytes.",
+          "command": "curl -s http://localhost:9090/api/v1/query --data-urlencode 'query=node_memory_MemAvailable_bytes / 1024^3' | grep -o '\"value\":.*]'",
+          "expect": "A number that fits your Docker memory."
+        },
+        {
+          "text": "Cause an outage.",
+          "command": "docker compose stop node\nsleep 30"
+        },
+        {
+          "text": "Look at the alert.",
+          "command": "curl -s http://localhost:9090/api/v1/alerts | grep -o '\"state\":\"[a-z]*\"'",
+          "expect": "\"state\":\"firing\". Before that it was pending for 10 seconds, because of the for line."
+        },
+        {
+          "text": "Repair it and check that the alert ends.",
+          "command": "docker compose start node\nsleep 20\ncurl -s http://localhost:9090/api/v1/alerts | grep -c firing",
+          "expect": "0"
+        },
+        {
+          "text": "Clean up.",
+          "command": "docker compose down"
+        }
+      ],
+      "challenge": "Write one alert for your own app that you would accept being woken up for at 3 a.m. What should the person do when it fires?"
     }
   ],
   "drills": [
@@ -181,6 +367,28 @@
       ],
       "hint": "A breaking change raises the first number.",
       "why": "Users then know that they must read the release notes."
+    },
+    {
+      "id": "budget999",
+      "task": "How many minutes of downtime does 99.9% allow in 30 days? Write the number, rounded.",
+      "answers": [
+        "43",
+        "43 minutes",
+        "43 min"
+      ],
+      "hint": "30 days × 24 × 60 × 0.001",
+      "why": "43.2 minutes. 99.99% allows only about 4."
+    },
+    {
+      "id": "revertdeploy",
+      "task": "A release breaks production and the cause is unclear. What do you do first? One or two words.",
+      "answers": [
+        "roll back",
+        "rollback",
+        "roll it back"
+      ],
+      "hint": "Restore service before you investigate.",
+      "why": "The investigation is easier when users are not waiting."
     }
   ],
   "interview": [
@@ -203,10 +411,46 @@
       "answer": "Blue-green gives an instant switch and an instant way back, but it needs double capacity and moves everyone at once. Canary exposes few users first and needs good monitoring to judge the result. I choose by risk, cost and how well we can measure."
     },
     {
+      "id": "p5",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between continuous delivery and continuous deployment?",
+      "answer": "In continuous delivery every change that passes is ready for production, and a person decides when to release. In continuous deployment there is no manual step: every good change goes live. The second needs strong tests, monitoring and fast automatic rollback."
+    },
+    {
       "id": "i4",
       "level": "ADVANCED",
       "question": "How do you change a database without downtime?",
       "answer": "Use expand and contract. Add the new structure, write to both, copy the old data, switch reads, and remove the old structure in a later release. Every step must work with both the old and the new app version."
+    },
+    {
+      "id": "p1",
+      "level": "ADVANCED",
+      "question": "Tell me about a production incident you handled.",
+      "answer": "Use a fixed shape. Situation: what broke, and who was affected. Action: how you found the area, what you did to reduce the harm, and how you informed people. Result: how long it took. Learning: what you changed so that it cannot happen in the same way. Be honest about your part. If you have no real case yet, describe one you practised in a lab, and say so."
+    },
+    {
+      "id": "p2",
+      "level": "ADVANCED",
+      "question": "Design a CI/CD pipeline for a microservice on Kubernetes.",
+      "answer": "On a pull request: lint, unit tests, secret and dependency scan, build. On merge: build one image tagged with the commit, scan, sign and push it. The pipeline changes the GitOps repository for test, runs integration tests, and then opens a change for production with approval. Argo CD rolls it out as a canary with automatic rollback on error rate. Cloud access by OIDC, and DORA metrics to see whether it gets better."
+    },
+    {
+      "id": "p3",
+      "level": "ADVANCED",
+      "question": "What are SLI, SLO, SLA and the error budget?",
+      "answer": "The SLI is what I measure, such as successful requests. The SLO is our target for it. The SLA is a contract with a penalty, and should be weaker than the SLO. The error budget is what the SLO allows to fail. When it is used up, we work on stability before new features, which ends many discussions between development and operations."
+    },
+    {
+      "id": "p4",
+      "level": "ADVANCED",
+      "question": "How do you change a database without downtime?",
+      "answer": "Expand and contract. First add the new column, which old code ignores. Then release code that writes both and reads the new one when it is there. Copy old data in small parts. When everything uses the new column, stop writing the old one and remove it in a later release. Each step can be undone."
+    },
+    {
+      "id": "p6",
+      "level": "ADVANCED",
+      "question": "A new serious vulnerability is in the news. What do you do on the first day?",
+      "answer": "Find out whether we use it, with SBOMs or a dependency search. Find out whether it can be reached from outside. Reduce the risk quickly, with a WAF rule or by switching a feature off. Patch the most exposed systems first, rebuild images, and check logs for signs of an attack. Keep everybody informed, and note what slowed us down."
     }
   ],
   "quiz": [
@@ -263,6 +507,61 @@
       "correct": 0,
       "why": "The budget is an agreement: when it is gone, stability comes before new risk. A 100% target would leave no room for any change.",
       "checks": "Balancing speed and reliability."
+    },
+    {
+      "id": "sdlcq_expand",
+      "subject": "SDLC",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "The rollback made it worse",
+      "scenario": "A release renamed a database column. It had a bug, and the team rolled back the app. Now the old version fails at every query.",
+      "options": [
+        "The change was not compatible with the old version; use expand and contract",
+        "Roll back a second time",
+        "Restart the database",
+        "Never change databases"
+      ],
+      "correct": 0,
+      "why": "The old code looks for the old column name. Add the new column first, support both for a while, and remove the old one in a later release. Then a rollback is always possible.",
+      "checks": "Safe database changes."
+    },
+    {
+      "id": "sdlcq_alerts",
+      "subject": "SDLC",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "300 alerts a night",
+      "scenario": "The on-call engineer gets 300 alerts a night and has muted the channel. Last night a real outage was missed.",
+      "options": [
+        "Alert only on harm to users, with an action; delete or downgrade the rest",
+        "Add a second channel",
+        "Hire another person for the night",
+        "Send the alerts by SMS as well"
+      ],
+      "correct": 0,
+      "why": "Too many alerts teach people to ignore them. Page for a fast burn of the error budget, make tickets for slow problems, and remove alerts without an action.",
+      "checks": "Alert fatigue."
+    },
+    {
+      "id": "sdlcq_card",
+      "subject": "SDLC",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Prometheus runs out of memory",
+      "scenario": "Since yesterday Prometheus uses ten times more memory. This line was added to an app.",
+      "code": "requests.labels(\n    method=req.method,\n    status=res.status,\n    user_id=req.user.id\n).inc()",
+      "options": [
+        "A label with a user id makes a new time series for every user",
+        "Counters may not have labels",
+        "Prometheus cannot count requests",
+        "The name is too long"
+      ],
+      "correct": 0,
+      "why": "Each combination of label values is stored as its own series. Use labels with few values, such as method and status, and keep the user id in logs or traces.",
+      "checks": "Understanding cardinality."
     }
   ],
   "resources": [
@@ -280,6 +579,81 @@
       "title": "The Twelve-Factor App",
       "url": "https://12factor.net/",
       "note": "Principles for apps that are easy to deploy."
+    },
+    {
+      "title": "Google SRE books",
+      "url": "https://sre.google/books/",
+      "note": "Free online books about reliability, SLOs and incidents."
+    },
+    {
+      "title": "DORA",
+      "url": "https://dora.dev/",
+      "note": "Research and guides about delivery performance."
+    },
+    {
+      "title": "Prometheus documentation",
+      "url": "https://prometheus.io/docs/introduction/overview/",
+      "note": "Official guide to metrics and alerts."
+    },
+    {
+      "title": "OWASP Top Ten",
+      "url": "https://owasp.org/www-project-top-ten/",
+      "note": "The most important web security risks."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "friday",
+      "level": "ADVANCED",
+      "title": "A Friday release and rising errors",
+      "situation": "At 16:30 a new version of the shop goes live. At 16:40 the error rate is 4%, usually 0.1%. A developer says: \"Give me ten minutes, I almost have the fix.\"",
+      "steps": [
+        {
+          "text": "Measure the harm.",
+          "expect": "4% of requests fail, mostly at checkout. About 60 orders are lost every 10 minutes."
+        },
+        {
+          "text": "Ask what changed.",
+          "expect": "The release at 16:30. Nothing else."
+        },
+        {
+          "text": "Check whether a rollback is safe.",
+          "expect": "The release has no database change."
+        },
+        {
+          "text": "Decide and tell people.",
+          "command": "kubectl rollout undo deployment/shop -n shop\nkubectl rollout status deployment/shop -n shop",
+          "expect": "At 16:46 the error rate is back to 0.1%."
+        }
+      ],
+      "rootCause": "The new version called a payment address that exists only in the test environment. The tests used a mock, so nobody noticed.",
+      "fix": "Roll back at once. Repair and test the fix calmly, and release it on Monday.",
+      "prevention": "Use a canary that stops by itself when errors rise, run one real test purchase after each release, and check settings for each environment.",
+      "interviewAnswer": "The choice was between a quick fix and a rollback. Every ten minutes cost sixty orders and the fix was not certain, so I rolled back in three minutes. Afterwards we added an automatic canary check, so a person does not have to decide under pressure."
+    },
+    {
+      "id": "cascade",
+      "level": "ADVANCED",
+      "title": "One slow service takes down the whole shop",
+      "situation": "The recommendation service is slow. Ten minutes later login, search and checkout are down too, although they do not need it.",
+      "steps": [
+        {
+          "text": "Look at a trace of a slow request.",
+          "expect": "The start page waits 60 seconds for recommendations."
+        },
+        {
+          "text": "Look at the web servers.",
+          "expect": "All 200 threads are busy waiting. None is free for other requests."
+        },
+        {
+          "text": "Look at the number of calls to the slow service.",
+          "expect": "Five times more than normal: each layer repeats the call three times."
+        }
+      ],
+      "rootCause": "There was no short timeout, and retries on several layers made the load worse. Waiting requests used all threads, so everything stopped.",
+      "fix": "Switch recommendations off with a feature flag. The threads become free, and the shop works again without that box.",
+      "prevention": "Timeouts of about one second for extras, a circuit breaker, retries in one layer only, separate thread pools, and an empty box as the fallback.",
+      "interviewAnswer": "The trace showed where requests were waiting, and that recommendations were only an extra. I switched them off to save the shop. Then we added short timeouts, a circuit breaker and a fallback, and tested it by making the service slow on purpose."
     }
   ]
 }

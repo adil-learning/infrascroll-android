@@ -1,6 +1,6 @@
 {
   "id": "git",
-  "order": 3,
+  "order": 5,
   "title": "Git & GitHub",
   "tagline": "Version control and GitHub Actions",
   "subjects": [
@@ -69,6 +69,42 @@
       ]
     },
     {
+      "id": "branching",
+      "level": "INTERMEDIATE",
+      "module": "Working in a team",
+      "minutes": 10,
+      "title": "Branch strategies and clean reviews",
+      "sections": [
+        {
+          "heading": "Trunk-based or GitFlow?",
+          "body": "In trunk-based work, everyone merges small changes to main every day, and unfinished features hide behind flags. GitFlow has long-lived develop and release branches. Trunk-based suits teams that release often. GitFlow can suit products with several supported versions, but its big merges are painful."
+        },
+        {
+          "heading": "Three ways to merge",
+          "body": "A merge commit keeps every commit and the branch shape. Squash makes one clean commit per pull request. Rebase gives a straight line without a merge commit. Choose one rule for each repository."
+        },
+        {
+          "heading": "A pull request people can review",
+          "body": "Small, with one purpose, under about 400 lines. The description says why, how it was tested and how to undo it. Draft pull requests are good for early feedback."
+        },
+        {
+          "heading": "Commit messages that work for you",
+          "body": "Conventional Commits such as feat:, fix: and chore: let tools create version numbers and change logs. Your own project already uses them.",
+          "code": "git log --oneline --graph --decorate -15\ngit shortlog -sn --since=\"1 month\""
+        },
+        {
+          "heading": "Protect main",
+          "body": "Require a pull request, a green pipeline and a review. Block force pushes. A CODEOWNERS file asks the right people for a review."
+        }
+      ],
+      "takeaways": [
+        "Short branches mean small conflicts",
+        "Choose one merge style for each repository",
+        "Explain why, not only what",
+        "Protect main with rules, not trust"
+      ]
+    },
+    {
       "id": "actions",
       "level": "ADVANCED",
       "module": "Automation",
@@ -93,6 +129,114 @@
         "event → workflow → jobs → steps",
         "Required checks turn CI into a real gate",
         "Least permissions, OIDC and pinned actions"
+      ]
+    },
+    {
+      "id": "inside",
+      "level": "ADVANCED",
+      "module": "Understanding Git",
+      "minutes": 10,
+      "title": "How Git stores things",
+      "sections": [
+        {
+          "heading": "Four kinds of object",
+          "body": "A blob is the content of a file. A tree is a folder list. A commit points to one tree and its parents, with author and message. A tag object names a commit. Each has an id made from its content, so changing anything changes the id.",
+          "code": "git cat-file -p HEAD\ngit cat-file -p HEAD^{tree}"
+        },
+        {
+          "heading": "A branch is a small file",
+          "body": "A branch is only a name that points to a commit. That is why branches are cheap. HEAD says which branch you are on. A detached HEAD points straight to a commit."
+        },
+        {
+          "heading": "Why rebase gives new ids",
+          "body": "The parent is part of a commit. Rebase gives your commits new parents, so they become new commits. If others already use the old ones, their history no longer matches. So do not rebase shared branches."
+        },
+        {
+          "heading": "Nothing is lost quickly",
+          "body": "Commits that no branch reaches stay for weeks. The reflog lists where HEAD was. That is how you get back a deleted branch or a bad reset.",
+          "code": "git reflog\ngit branch rescue HEAD@{2}"
+        }
+      ],
+      "takeaways": [
+        "A commit is a snapshot plus its parents",
+        "Branches are only pointers",
+        "Rebase makes new commits",
+        "reflog saves you after a mistake"
+      ]
+    },
+    {
+      "id": "detective",
+      "level": "ADVANCED",
+      "module": "Everyday skills",
+      "minutes": 10,
+      "title": "Find a bug and repair history",
+      "sections": [
+        {
+          "heading": "Binary search for a bug",
+          "body": "git bisect finds the commit that broke something. With 1,000 commits you need about 10 tests. It can run a script for you.",
+          "code": "git bisect start\ngit bisect bad HEAD\ngit bisect good v1.4.0\ngit bisect run ./test.sh\ngit bisect reset"
+        },
+        {
+          "heading": "Who and why",
+          "body": "blame shows the last change of each line. log -S finds the commit that added or removed a text. Use them to understand, not to accuse.",
+          "code": "git log -S \"MAX_RETRY\" --oneline\ngit blame -L 40,60 app.py"
+        },
+        {
+          "heading": "Take one fix to another branch",
+          "body": "cherry-pick copies a commit, for example a hotfix to a release branch. Use -x to record where it came from.",
+          "code": "git switch release/1.4\ngit cherry-pick -x 4f2c9ab"
+        },
+        {
+          "heading": "A secret was pushed",
+          "body": "First replace the secret: that is what stops the danger. Then clean the history with git filter-repo if needed, which changes ids and needs everyone to clone again. Turn on push protection and secret scanning to stop the next one."
+        },
+        {
+          "heading": "Large files",
+          "body": "Git is slow with big binary files, and every version stays forever. Use Git LFS, or keep build results in an artifact store."
+        }
+      ],
+      "takeaways": [
+        "bisect finds a bad commit in few steps",
+        "log -S finds when a text appeared",
+        "Replace a leaked secret first, clean history second",
+        "Do not keep build output in Git"
+      ]
+    },
+    {
+      "id": "actions-pro",
+      "level": "ADVANCED",
+      "module": "Automation",
+      "minutes": 12,
+      "title": "GitHub Actions at production level",
+      "sections": [
+        {
+          "heading": "Give the token less power",
+          "body": "Set permissions at the top of the workflow. By default ask only for read, and add more for the job that needs it.",
+          "code": "permissions:\n  contents: read\nconcurrency:\n  group: deploy-${{ github.ref }}\n  cancel-in-progress: false"
+        },
+        {
+          "heading": "Deploy without stored passwords",
+          "body": "With OIDC, GitHub gives the job a short-lived token that the cloud trusts for one repository and one environment.",
+          "code": "permissions:\n  id-token: write\n  contents: read\nsteps:\n  - uses: azure/login@v2\n    with:\n      client-id: ${{ vars.AZURE_CLIENT_ID }}\n      tenant-id: ${{ vars.AZURE_TENANT_ID }}\n      subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}"
+        },
+        {
+          "heading": "Actions are other people's code",
+          "body": "A tag can be moved to bad code. Pin third-party actions to a full commit id, and let Dependabot update them. Never put untrusted text, such as a pull request title, directly into a run script: pass it as an environment variable."
+        },
+        {
+          "heading": "The dangerous trigger",
+          "body": "pull_request_target runs with secrets, in the context of the main repository. If such a workflow checks out and runs code from a fork, a stranger can steal the secrets. Use pull_request for normal checks."
+        },
+        {
+          "heading": "Less copy and paste",
+          "body": "Reusable workflows share whole jobs, and composite actions share steps. A matrix runs one job for several versions. Cache dependencies, and give deploy jobs an environment with reviewers."
+        }
+      ],
+      "takeaways": [
+        "Start with contents: read",
+        "OIDC instead of stored cloud secrets",
+        "Pin actions to a commit id",
+        "Take care with pull_request_target"
       ]
     }
   ],
@@ -152,6 +296,43 @@
         }
       ],
       "challenge": "Would reflog help if you had never committed plan.txt?"
+    },
+    {
+      "id": "bisect-lab",
+      "level": "ADVANCED",
+      "minutes": 20,
+      "title": "Find the commit that broke it",
+      "goal": "Let Git find a bug among 20 commits.",
+      "needs": "Git and a terminal.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Create a repository with 20 commits and a hidden bug.",
+          "command": "mkdir -p ~/bisect-lab && cd ~/bisect-lab && git init -q\nfor i in $(seq 1 20); do\n  if [ $i -ge 13 ]; then echo 'echo $(( $1 - $2 ))' > add.sh\n  else echo 'echo $(( $1 + $2 ))' > add.sh; fi\n  echo \"change $i\" > notes-$i.txt\n  git add . && git commit -qm \"change $i\"\ndone\nbash add.sh 2 3",
+          "expect": "-1. It should be 5."
+        },
+        {
+          "text": "Write a test that fails when the sum is wrong.",
+          "command": "cat > ../check.sh <<'EOF'\ntest \"$(bash add.sh 2 3)\" = 5\nEOF\nbash ../check.sh; echo \"exit code $?\"",
+          "expect": "exit code 1"
+        },
+        {
+          "text": "Let Git search.",
+          "command": "git bisect start HEAD HEAD~19\ngit bisect run bash ../check.sh | grep \"first bad commit\"",
+          "expect": "A commit id \"is the first bad commit\". It needed only 4 or 5 tests."
+        },
+        {
+          "text": "Look at it and finish.",
+          "command": "git show --stat --oneline refs/bisect/bad | head -3\ngit bisect reset",
+          "expect": "change 13"
+        },
+        {
+          "text": "Undo only that change, and keep the newer work.",
+          "command": "git revert --no-edit :/\"change 13\"\nbash ../check.sh; echo \"exit code $?\"",
+          "expect": "exit code 0. Seven newer commits are still there."
+        }
+      ],
+      "challenge": "The project has 4,000 commits between a good and a bad version. About how many tests does bisect need?"
     }
   ],
   "drills": [
@@ -201,6 +382,49 @@
       ],
       "hint": "It is a log of references.",
       "why": "This is your first stop when work seems lost."
+    },
+    {
+      "id": "graph",
+      "task": "Show the last 10 commits as a graph, one line each.",
+      "answers": [
+        "git log --oneline --graph -10",
+        "git log --graph --oneline -10",
+        "git log --oneline --graph -n 10",
+        "git log --graph --oneline -n 10"
+      ],
+      "hint": "git log with two options and a number.",
+      "why": "The quickest way to understand a branch."
+    },
+    {
+      "id": "pick",
+      "task": "Copy commit 4f2c9ab to the current branch.",
+      "answers": [
+        "git cherry-pick 4f2c9ab",
+        "git cherry-pick -x 4f2c9ab"
+      ],
+      "hint": "Pick one cherry.",
+      "why": "Common for hotfixes."
+    },
+    {
+      "id": "stash",
+      "task": "Put your unfinished changes aside, including new files.",
+      "answers": [
+        "git stash -u",
+        "git stash push -u",
+        "git stash --include-untracked",
+        "git stash push --include-untracked"
+      ],
+      "hint": "stash, with an option for untracked files.",
+      "why": "Without -u, new files are left where they are."
+    },
+    {
+      "id": "lease",
+      "task": "Force-push safely after a rebase of your own branch.",
+      "answers": [
+        "git push --force-with-lease"
+      ],
+      "hint": "Like --force, but it checks first.",
+      "why": "It refuses if somebody else pushed in the meantime."
     }
   ],
   "interview": [
@@ -223,10 +447,40 @@
       "answer": "Revoke or rotate the secret first, because it must be treated as stolen. Then check logs for misuse, remove it from history if needed, and add secret scanning with push protection. Deleting the line in a new commit is not enough, because history still has it."
     },
     {
+      "id": "p1",
+      "level": "INTERMEDIATE",
+      "question": "Merge or rebase?",
+      "answer": "Merge keeps the real history and is safe for shared branches. Rebase puts my commits on top of the latest main and gives a straight history, but makes new commits. I rebase my own unshared branch before review, and never rebase a branch that others use."
+    },
+    {
+      "id": "p2",
+      "level": "INTERMEDIATE",
+      "question": "What is the difference between reset, revert and restore?",
+      "answer": "reset moves the branch pointer, so it changes history: good for local work. revert adds a new commit that undoes an old one: safe for shared branches. restore brings back files in the working folder or staging area, without touching commits."
+    },
+    {
       "id": "i4",
       "level": "ADVANCED",
       "question": "How do you secure a GitHub Actions deployment?",
       "answer": "Use OIDC with a trust rule limited to one repository and environment, minimal token permissions, protected environments with approval, and third-party actions pinned to commit IDs. Keep untrusted pull request code away from secrets."
+    },
+    {
+      "id": "p3",
+      "level": "ADVANCED",
+      "question": "A developer pushed an AWS or Azure key to a public repository. Your steps?",
+      "answer": "First, disable and replace the key at once, because bots find it within minutes. Then check the cloud logs for use of the key. After that, clean the history if needed, and tell security. To prevent it: push protection, pre-commit scanning, and OIDC or managed identities so that there is no key."
+    },
+    {
+      "id": "p4",
+      "level": "ADVANCED",
+      "question": "Which branch strategy do you recommend?",
+      "answer": "For most teams that deploy often, trunk-based: short branches, small pull requests, automatic tests and feature flags. Release branches only when several versions must be supported. I look at how often they release and how good the tests are, because trunk-based work without tests breaks main."
+    },
+    {
+      "id": "p5",
+      "level": "ADVANCED",
+      "question": "How do you secure GitHub Actions?",
+      "answer": "Least permission for GITHUB_TOKEN, OIDC instead of stored cloud keys, third-party actions pinned to a commit, protected environments with reviewers, and no secrets for code from forks. Self-hosted runners should be short-lived, and never used for public repositories."
     }
   ],
   "quiz": [
@@ -283,14 +537,64 @@
       "correct": 0,
       "why": "A branch stores one commit ID. The commits link back to their parents, which is why branches are instant to make.",
       "checks": "Understanding Git instead of memorising commands."
+    },
+    {
+      "id": "gitq_force",
+      "subject": "GIT",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Three commits vanished from main",
+      "scenario": "A colleague ran git push --force to main after a rebase. Your three commits are gone from the server.",
+      "options": [
+        "Your local clone or reflog still has them; push them back, then block force pushes",
+        "They are lost for ever",
+        "Ask GitHub to restore the disk",
+        "Clone again to get them"
+      ],
+      "correct": 0,
+      "why": "Objects stay in every clone that had them. Restore main from a clone that has the commits, and then protect the branch.",
+      "checks": "Calm recovery, then prevention."
+    },
+    {
+      "id": "gha_target",
+      "subject": "GITHUB_ACTIONS",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "A friendly workflow with a hole",
+      "scenario": "This workflow in a public repository tests pull requests from forks.",
+      "code": "on: pull_request_target\njobs:\n  test:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n        with:\n          ref: ${{ github.event.pull_request.head.sha }}\n      - run: npm ci && npm test",
+      "options": [
+        "Code from strangers runs with access to secrets",
+        "The checkout is too old",
+        "npm test must run twice",
+        "It only works on Windows"
+      ],
+      "correct": 0,
+      "why": "pull_request_target gives secrets and a strong token, and the workflow then runs code from the fork. Use pull_request, which gives forks no secrets.",
+      "checks": "Knowing this famous attack."
+    },
+    {
+      "id": "gha_pin",
+      "subject": "GITHUB_ACTIONS",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "CICD_AUTOMATION",
+      "title": "Version tag or commit id?",
+      "scenario": "A security review asks why you use some-vendor/deploy@v3.",
+      "options": [
+        "The tag can be moved to other code; pin the full commit id",
+        "v3 is too old",
+        "Tags are slower than ids",
+        "Actions must be written in Bash"
+      ],
+      "correct": 0,
+      "why": "Whoever controls the action can move the tag, and the new code runs with your secrets. A commit id cannot change. Dependabot can keep it up to date.",
+      "checks": "Supply chain awareness."
     }
   ],
   "resources": [
-    {
-      "title": "Pro Git book",
-      "url": "https://git-scm.com/book/en/v2",
-      "note": "The complete Git book, free to read online."
-    },
     {
       "title": "Learn Git Branching",
       "url": "https://learngitbranching.js.org/",
@@ -305,6 +609,70 @@
       "title": "GitHub Actions docs",
       "url": "https://docs.github.com/en/actions",
       "note": "Workflows, runners and security."
+    },
+    {
+      "title": "Pro Git book",
+      "url": "https://git-scm.com/book/en/v2",
+      "note": "The complete free book. Chapter 10 explains the inside of Git."
+    },
+    {
+      "title": "GitHub Actions security",
+      "url": "https://docs.github.com/en/actions/security-for-github-actions/security-guides/security-hardening-for-github-actions",
+      "note": "Official advice for safe workflows."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "lost-work",
+      "level": "INTERMEDIATE",
+      "title": "My branch is gone",
+      "situation": "A colleague ran git reset --hard origin/main on the wrong branch. Two days of commits are missing, and they never pushed.",
+      "steps": [
+        {
+          "text": "Stop, and run no cleanup commands.",
+          "expect": "The commits still exist, but nothing points to them."
+        },
+        {
+          "text": "List where HEAD was before.",
+          "command": "git reflog -8",
+          "expect": "a1b2c3d HEAD@{0}: reset: moving to origin/main\n9f8e7d6 HEAD@{1}: commit: finish report export"
+        },
+        {
+          "text": "Look at the commit to be sure.",
+          "command": "git log --oneline -5 9f8e7d6",
+          "expect": "All the commits of the last two days."
+        }
+      ],
+      "rootCause": "reset --hard moved the branch pointer. The commits are intact, but no branch names them.",
+      "fix": "git branch rescue 9f8e7d6, check it, and push it.",
+      "prevention": "Push work in progress every day. Commit before risky commands: changes that were never committed cannot be found in the reflog.",
+      "interviewAnswer": "I told them not to run anything else, found the old position in the reflog, made a branch there, and pushed it. I also explained the limit: reflog saves committed work only."
+    },
+    {
+      "id": "red-main",
+      "level": "ADVANCED",
+      "title": "Main is red and 30 people are blocked",
+      "situation": "At 11:00 main fails its tests. Six pull requests were merged this morning, and each was green on its own.",
+      "steps": [
+        {
+          "text": "Find the first failing run on main.",
+          "command": "gh run list --branch main --limit 10",
+          "expect": "It fails from the fourth merge on."
+        },
+        {
+          "text": "Ask why it was green before the merge.",
+          "expect": "It was tested against main from yesterday. Another pull request renamed a function in the meantime."
+        },
+        {
+          "text": "Choose the fastest safe step.",
+          "command": "git revert -m 1 MERGE_COMMIT",
+          "expect": "Main is green again after 6 minutes."
+        }
+      ],
+      "rootCause": "Two changes were correct alone but not together. The checks did not run against the newest main.",
+      "fix": "Revert first to unblock everyone. Then fix it calmly in a new pull request.",
+      "prevention": "Use a merge queue, or require branches to be up to date before the merge.",
+      "interviewAnswer": "I chose to revert instead of fixing forward, because 30 people were waiting. The cause was two pull requests that were each tested against an old main. We turned on a merge queue, which tests the exact combination."
     }
   ]
 }

@@ -208,6 +208,39 @@
       ]
     },
     {
+      "id": "loadbalance",
+      "level": "INTERMEDIATE",
+      "module": "AZ-104 · Networking · 15–20%",
+      "minutes": 11,
+      "title": "Load Balancer, Application Gateway and Front Door",
+      "sections": [
+        {
+          "heading": "Choose by two questions",
+          "body": "Is it HTTP, and is it one region or many? Load Balancer works at layer 4 (TCP and UDP) in a region. Application Gateway works at layer 7 in a region: it reads host names and paths, ends TLS and can include a web application firewall (WAF). Front Door is a global layer 7 entry with caching and WAF. Traffic Manager only answers DNS: traffic does not pass through it."
+        },
+        {
+          "heading": "Parts of a Load Balancer",
+          "body": "A frontend address, a backend pool, a health probe and a rule that connects them. If a probe fails, new connections stop going to that VM. The probes come from 168.63.129.16, so your NSG must allow the AzureLoadBalancer tag.",
+          "code": "az network lb probe create -g rg-app \\\n  --lb-name lb-web --name http-health \\\n  --protocol Http --port 80 --path /health"
+        },
+        {
+          "heading": "Standard is closed by default",
+          "body": "A Standard load balancer needs an NSG rule that allows the traffic. Outgoing internet access must also be planned: use a NAT Gateway, which avoids running out of ports (SNAT exhaustion) when many connections go to the same address."
+        },
+        {
+          "heading": "A 502 from Application Gateway",
+          "body": "It means the gateway found no healthy backend or got a bad answer. Check backend health first: probe path, host name in the probe, NSG on the subnet, and the certificate of the backend.",
+          "code": "az network application-gateway show-backend-health \\\n  -g rg-app --name agw-web --output table"
+        }
+      ],
+      "takeaways": [
+        "Layer 4: Load Balancer. Layer 7: Application Gateway or Front Door",
+        "Traffic Manager is only DNS",
+        "Probe failures are the first thing to check",
+        "Use NAT Gateway for many outgoing connections"
+      ]
+    },
+    {
       "id": "monitor",
       "level": "ADVANCED",
       "module": "AZ-104 · Monitor and maintain · 10–15%",
@@ -270,6 +303,114 @@
         "Run what-if before deploying",
         "Complete mode can delete resources",
         "Bicep has no separate state file"
+      ]
+    },
+    {
+      "id": "hybrid",
+      "level": "ADVANCED",
+      "module": "AZ-104 · Networking · 15–20%",
+      "minutes": 11,
+      "title": "Hub and spoke, VPN and private DNS",
+      "sections": [
+        {
+          "heading": "The common company design",
+          "body": "A hub VNet holds shared things: firewall, VPN or ExpressRoute gateway, DNS. Each app has its own spoke VNet peered with the hub. Spokes cannot talk to each other unless you route them through the hub."
+        },
+        {
+          "heading": "Connecting to the office",
+          "body": "A site-to-site VPN goes encrypted over the internet and is quick to set up. ExpressRoute is a private line with steadier speed and higher cost. Many companies use ExpressRoute with a VPN as backup."
+        },
+        {
+          "heading": "Forcing traffic through the firewall",
+          "body": "A route table on the spoke subnet sends 0.0.0.0/0 to the private address of the firewall. If replies go back by another path (asymmetric routing), the firewall drops them, so plan both directions.",
+          "code": "az network route-table route create \\\n  -g rg-net --route-table-name rt-spoke \\\n  --name to-firewall \\\n  --address-prefix 0.0.0.0/0 \\\n  --next-hop-type VirtualAppliance \\\n  --next-hop-ip-address 10.0.1.4"
+        },
+        {
+          "heading": "Private endpoint DNS, step by step",
+          "body": "The app asks for mystore.blob.core.windows.net. Public DNS points to mystore.privatelink.blob.core.windows.net. A private DNS zone linked to your VNet must answer that name with the private address. If the link is missing, the app gets the public address and is refused. Office computers need a DNS forwarder in Azure."
+        },
+        {
+          "heading": "Tools that find the fault",
+          "body": "Network Watcher has IP flow verify (would an NSG block it?), next hop (where does it go?) and connection troubleshoot. Effective routes and effective security rules on the network card show the real result of all settings."
+        }
+      ],
+      "takeaways": [
+        "Spokes are isolated unless the hub routes them",
+        "ExpressRoute is private; VPN uses the internet",
+        "Private endpoint problems are usually DNS problems",
+        "Check effective routes and effective rules"
+      ]
+    },
+    {
+      "id": "identity-pro",
+      "level": "ADVANCED",
+      "module": "AZ-104 · Identity and governance · 20–25%",
+      "minutes": 11,
+      "title": "Managed identities, PIM and landing zones",
+      "sections": [
+        {
+          "heading": "Apps without passwords",
+          "body": "A managed identity is an account that Azure manages for a resource. System-assigned lives and dies with one resource. User-assigned is separate and can be shared by many. Give it a role, and the app gets tokens without any stored secret.",
+          "code": "az webapp identity assign -g rg-app -n web-shop\naz role assignment create \\\n  --assignee-object-id PRINCIPAL_ID \\\n  --assignee-principal-type ServicePrincipal \\\n  --role \"Key Vault Secrets User\" \\\n  --scope VAULT_RESOURCE_ID"
+        },
+        {
+          "heading": "Pipelines without passwords",
+          "body": "Workload identity federation lets GitHub Actions or Azure DevOps exchange their own short-lived token for an Azure token. No client secret is stored, so nothing expires at the wrong moment and nothing can leak."
+        },
+        {
+          "heading": "Admin rights only when needed",
+          "body": "Privileged Identity Management (PIM) makes a role eligible instead of permanent. The engineer activates it for a few hours, with a reason, MFA and perhaps approval. It needs a Microsoft Entra ID P2 or Governance licence. Conditional Access decides when sign-in is allowed: user, device, place and risk."
+        },
+        {
+          "heading": "Order at company size",
+          "body": "Management groups hold policies and roles for many subscriptions. A landing zone is a prepared subscription with network, policies, logging and identity in place, so that a new team can start safely in a day. Separate production and non-production by subscription."
+        },
+        {
+          "heading": "Key Vault in practice",
+          "body": "Use RBAC for access, turn on purge protection, allow access by private endpoint, and turn on logging. Rotate secrets with a schedule, and alert before certificates expire."
+        }
+      ],
+      "takeaways": [
+        "Prefer managed identity to any secret",
+        "Federation removes secrets from pipelines",
+        "PIM: eligible, not permanent",
+        "Policies go on management groups"
+      ]
+    },
+    {
+      "id": "aks",
+      "level": "ADVANCED",
+      "module": "AZ-104 · Compute · 20–25%",
+      "minutes": 11,
+      "title": "Containers on Azure: ACR, Container Apps and AKS",
+      "sections": [
+        {
+          "heading": "Pick the simplest one that fits",
+          "body": "App Service for a normal web app. Container Apps for microservices with scaling to zero and no cluster to manage. AKS when you need full Kubernetes: custom controllers, service mesh, many teams. AKS gives you more power and more work."
+        },
+        {
+          "heading": "Registry access",
+          "body": "Give the identity of the cluster the AcrPull role. Then no registry password is needed. An ImagePullBackOff with 401 or 403 usually means this role is missing.",
+          "code": "az aks update -g rg-aks -n aks-prod \\\n  --attach-acr acrcompany\naz aks get-credentials -g rg-aks -n aks-prod\nkubectl get nodes"
+        },
+        {
+          "heading": "Node pools",
+          "body": "Keep a system pool for cluster parts and user pools for apps. Use separate pools for different VM sizes, Spot VMs or Windows. Spread pools over availability zones for production."
+        },
+        {
+          "heading": "Identity and network choices",
+          "body": "Use Entra ID for people and Workload ID for pods. Make the API server private or limit it to known addresses. Azure CNI Overlay saves addresses, because pods do not use VNet addresses. These choices are hard to change later, so decide them early."
+        },
+        {
+          "heading": "Day two",
+          "body": "Set an upgrade channel and a maintenance window, turn on Container insights or managed Prometheus, and back up volumes. Microsoft runs the control plane. You are still responsible for nodes, apps and add-ons."
+        }
+      ],
+      "takeaways": [
+        "App Service, then Container Apps, then AKS",
+        "AcrPull role instead of registry passwords",
+        "Separate system and user node pools",
+        "Network choices in AKS are hard to change"
       ]
     }
   ],
@@ -428,6 +569,46 @@
         }
       ],
       "challenge": "Write the same storage account in Terraform and list two differences."
+    },
+    {
+      "id": "identity-lab",
+      "level": "ADVANCED",
+      "minutes": 30,
+      "title": "Read a secret with no password",
+      "goal": "Give a container app its own identity and let it read a Key Vault secret.",
+      "needs": "An Azure account where you are Owner, and Azure Cloud Shell (Bash).",
+      "cost": "Usually a few cents. Delete it at the end.",
+      "steps": [
+        {
+          "text": "Create a group and a vault that uses RBAC.",
+          "command": "RG=rg-lab-id\nLOC=eastus\nKV=kv-lab-$RANDOM$RANDOM\naz group create --name $RG --location $LOC\naz keyvault create -g $RG --name $KV --location $LOC \\\n  --enable-rbac-authorization true --output none"
+        },
+        {
+          "text": "Try to write a secret.",
+          "command": "az keyvault secret set --vault-name $KV --name demo --value hello",
+          "expect": "Forbidden. You are Owner of the vault, but that is management access, not data access."
+        },
+        {
+          "text": "Give yourself a data role, wait two minutes for it to work, and try again.",
+          "command": "ME=$(az ad signed-in-user show --query id --output tsv)\nVID=$(az keyvault show --name $KV --query id --output tsv)\naz role assignment create --assignee-object-id $ME \\\n  --assignee-principal-type User \\\n  --role \"Key Vault Secrets Officer\" --scope $VID\nsleep 120\naz keyvault secret set --vault-name $KV --name demo --value hello --query name",
+          "expect": "\"demo\""
+        },
+        {
+          "text": "Create an identity for an app, with permission to read only.",
+          "command": "az identity create -g $RG --name id-app --output none\nPID=$(az identity show -g $RG --name id-app --query principalId --output tsv)\naz role assignment create --assignee-object-id $PID \\\n  --assignee-principal-type ServicePrincipal \\\n  --role \"Key Vault Secrets User\" --scope $VID"
+        },
+        {
+          "text": "See who has access to the vault.",
+          "command": "az role assignment list --scope $VID --query \"[].{role:roleDefinitionName, type:principalType}\" --output table",
+          "expect": "Two rows: an Officer (you) and a User (the app)."
+        },
+        {
+          "text": "Delete everything.",
+          "command": "az group delete --name $RG --yes --no-wait",
+          "expect": "The vault stays soft-deleted for a while, so its name cannot be used again at once."
+        }
+      ],
+      "challenge": "Why could an Owner not write a secret? Explain the difference between management plane and data plane in two sentences."
     }
   ],
   "drills": [
@@ -486,20 +667,55 @@
       ],
       "hint": "az deployment group, then a question people ask about the future.",
       "why": "What-if is the Azure version of terraform plan."
+    },
+    {
+      "id": "effective",
+      "task": "Show the effective security rules of network card nic-web in group rg-app.",
+      "answers": [
+        "az network nic list-effective-nsg -g rg-app -n nic-web",
+        "az network nic list-effective-nsg --resource-group rg-app --name nic-web",
+        "az network nic list-effective-nsg --name nic-web --resource-group rg-app"
+      ],
+      "hint": "It is under az network nic and starts with list-effective.",
+      "why": "It combines the NSG of the subnet and of the card."
+    },
+    {
+      "id": "akscreds",
+      "task": "Get kubectl access to AKS cluster aks-prod in group rg-aks.",
+      "answers": [
+        "az aks get-credentials -g rg-aks -n aks-prod",
+        "az aks get-credentials --resource-group rg-aks --name aks-prod",
+        "az aks get-credentials --name aks-prod --resource-group rg-aks",
+        "az aks get-credentials -n aks-prod -g rg-aks"
+      ],
+      "hint": "You want to get credentials.",
+      "why": "It adds a context to your kubeconfig file. Check the context before every risky command."
+    },
+    {
+      "id": "activity",
+      "task": "List the activity log of group rg-app for the last day.",
+      "answers": [
+        "az monitor activity-log list -g rg-app --offset 1d",
+        "az monitor activity-log list --resource-group rg-app --offset 1d",
+        "az monitor activity-log list --offset 1d -g rg-app",
+        "az monitor activity-log list --offset 1d --resource-group rg-app"
+      ],
+      "hint": "az monitor activity-log list, with --offset.",
+      "why": "It answers: who changed this?"
     }
   ],
   "interview": [
-    {
-      "id": "i_cost",
-      "level": "INTERMEDIATE",
-      "question": "How would you cut an Azure bill by 30% without hurting production?",
-      "answer": "Start with visibility: group costs by service, resource group and tag, and look at the biggest items. Remove waste first, such as unattached disks, unused public IP addresses and old test environments, after checking with their owners. Next, right-size VMs using several weeks of CPU, memory and network data, and switch off non-production outside working hours. Only then buy reservations or a savings plan for the steady load that is left. Finally, stop it returning with required tags, budgets with alerts and a monthly review. Report the real saving from the next bill, not only the estimate."
-    },
     {
       "id": "i1",
       "level": "BASIC",
       "question": "What is the difference between Entra ID roles and Azure RBAC roles?",
       "answer": "Entra roles manage the directory: users, groups and app registrations. Azure RBAC roles manage Azure resources at a scope such as a subscription or resource group. They are separate. For example, a User Administrator cannot start a VM without an RBAC role."
+    },
+    {
+      "id": "i_cost",
+      "level": "INTERMEDIATE",
+      "question": "How would you cut an Azure bill by 30% without hurting production?",
+      "answer": "Start with visibility: group costs by service, resource group and tag, and look at the biggest items. Remove waste first, such as unattached disks, unused public IP addresses and old test environments, after checking with their owners. Next, right-size VMs using several weeks of CPU, memory and network data, and switch off non-production outside working hours. Only then buy reservations or a savings plan for the steady load that is left. Finally, stop it returning with required tags, budgets with alerts and a monthly review. Report the real saving from the next bill, not only the estimate."
     },
     {
       "id": "i2",
@@ -520,6 +736,18 @@
       "answer": "Turn on a managed identity for the app and give that identity a narrow role, such as Key Vault Secrets User, on that vault. Azure issues short-lived tokens, so there is no secret to leak or rotate."
     },
     {
+      "id": "p1",
+      "level": "INTERMEDIATE",
+      "question": "Load Balancer, Application Gateway, Front Door or Traffic Manager?",
+      "answer": "I ask whether it is HTTP and whether it is global. Load Balancer is layer 4 in a region. Application Gateway is layer 7 in a region, with path routing, TLS and WAF. Front Door is global layer 7 with caching and WAF. Traffic Manager only directs clients by DNS. A common design is Front Door in front, and Application Gateway or AKS ingress in each region."
+    },
+    {
+      "id": "p6",
+      "level": "INTERMEDIATE",
+      "question": "What is SNAT port exhaustion?",
+      "answer": "Outgoing connections from many machines share a public address, and each connection to the same destination needs its own port. When ports run out, new connections fail, usually only under load. The fix is to reuse connections in the app, add a NAT Gateway, or use private endpoints so that the traffic does not go out at all."
+    },
+    {
       "id": "i5",
       "level": "ADVANCED",
       "question": "How would you design a landing zone for several teams?",
@@ -530,6 +758,30 @@
       "level": "ADVANCED",
       "question": "The bill doubled this month. What do you do?",
       "answer": "Open Cost Analysis and group by service, resource and tag to find what changed. Match the date with the activity log and recent deployments. Common causes are VMs left running, unattached disks, large log ingestion and data transfer. Fix the cause, then add a budget, alerts and a Policy so it does not return."
+    },
+    {
+      "id": "p2",
+      "level": "ADVANCED",
+      "question": "A VM cannot reach a storage account that has a private endpoint. How do you debug it?",
+      "answer": "I start with DNS: nslookup from the VM must return the private address. If it returns a public one, the private DNS zone is missing, not linked to the VNet, or the VNet uses a custom DNS server that does not forward. If DNS is right, I test port 443, then effective routes, NSGs and any firewall. Last, I check that the identity has a data role."
+    },
+    {
+      "id": "p3",
+      "level": "ADVANCED",
+      "question": "How do you avoid secrets completely in Azure?",
+      "answer": "Managed identities for apps running in Azure, workload identity federation for pipelines and Kubernetes pods, and Entra login for databases and storage instead of keys. Where a third party still needs a secret, it stays in Key Vault with RBAC, private access, rotation and logging."
+    },
+    {
+      "id": "p4",
+      "level": "ADVANCED",
+      "question": "Design a highly available web app on Azure.",
+      "answer": "I first ask for the RTO, RPO, users and budget. In one region: zone-redundant App Service or AKS over three zones, a zone-redundant database, and Application Gateway with WAF. For a region failure: a second region, Front Door, and database failover groups. Everything is built as code, with monitoring, backups that we test, and a practised failover. I explain that the second region roughly doubles cost, so the business must need it."
+    },
+    {
+      "id": "p5",
+      "level": "ADVANCED",
+      "question": "Someone deleted a production resource group. What now?",
+      "answer": "I confirm the facts in the activity log and tell people early. Then I restore in order of need: recreate the infrastructure from code, recover soft-deleted items such as Key Vault, blobs and some databases, and restore data from backups. Afterwards: a delete lock on production groups, fewer people with Contributor, PIM, and a practised recovery."
     }
   ],
   "quiz": [
@@ -749,6 +1001,60 @@
       "correct": 0,
       "why": "A swap warms up the new version before sending users to it, and swapping again returns the old one.",
       "checks": "Safe release habits on Azure."
+    },
+    {
+      "id": "azq_private_dns",
+      "subject": "AZURE",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Private endpoint added, still refused",
+      "scenario": "Public access to a storage account is off and a private endpoint exists. The VM still gets 403. nslookup returns a public address.",
+      "options": [
+        "The private DNS zone is missing or not linked to the VNet of the VM",
+        "The storage key is wrong",
+        "The VM needs a public address",
+        "Private endpoints need one hour to start"
+      ],
+      "correct": 0,
+      "why": "The name must resolve to the private address. Without a linked privatelink zone, the VM goes to the public address, which is now closed.",
+      "checks": "Knowing that DNS is the key part."
+    },
+    {
+      "id": "azq_mi",
+      "subject": "AZURE",
+      "type": "INTERVIEW_TRAP",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "Which identity for twenty VMs?",
+      "scenario": "Twenty VMs in a scale set need the same access to one Key Vault, and VMs are replaced often.",
+      "options": [
+        "One user-assigned managed identity",
+        "A system-assigned identity per VM and twenty role assignments",
+        "A service principal secret in an environment variable",
+        "The account of the lead engineer"
+      ],
+      "correct": 0,
+      "why": "A user-assigned identity is independent of each VM, so it needs one role assignment and keeps working when VMs are replaced.",
+      "checks": "Choosing the right managed identity."
+    },
+    {
+      "id": "azq_502",
+      "subject": "AZURE",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "AZURE_ARCHITECTURE",
+      "title": "502 after a deployment",
+      "scenario": "Application Gateway returns 502. The new app version answers on /healthz, and the old one on /health.",
+      "options": [
+        "The health probe still asks for the old path, so every backend is unhealthy",
+        "The DNS record is wrong",
+        "The certificate of the gateway is missing",
+        "The VNet is full"
+      ],
+      "correct": 0,
+      "why": "With no healthy backend, the gateway answers 502. Check backend health, then correct the probe path. Keep the health path the same between versions.",
+      "checks": "Reading 502 as a backend problem."
     }
   ],
   "resources": [
@@ -786,6 +1092,89 @@
       "title": "Azure account options",
       "url": "https://azure.microsoft.com/en-us/pricing/purchase-options/azure-account",
       "note": "Check the current free offer and its limits."
+    },
+    {
+      "title": "Azure Architecture Center",
+      "url": "https://learn.microsoft.com/en-us/azure/architecture/",
+      "note": "Reference designs, patterns and the Well-Architected Framework."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "blocked-web",
+      "level": "INTERMEDIATE",
+      "title": "The website is down after a security change",
+      "situation": "At 10:15 the company site stops answering. The VM is running, and CPU is low.",
+      "steps": [
+        {
+          "text": "Ask what changed.",
+          "command": "az monitor activity-log list -g rg-web --offset 2h --query \"[].{op:operationName.localizedValue, who:caller, at:eventTimestamp}\" -o table",
+          "expect": "Create or Update Security Rule, 10:12."
+        },
+        {
+          "text": "Check the result of all rules on the network card.",
+          "command": "az network nic list-effective-nsg -g rg-web -n nic-web",
+          "expect": "deny-all, priority 100. allow-https, priority 200."
+        },
+        {
+          "text": "Confirm with a flow test.",
+          "command": "az network watcher test-ip-flow -g rg-web --vm vm-web --direction Inbound --protocol TCP --local 10.0.1.4:443 --remote 203.0.113.10:50000",
+          "expect": "Access: Deny, rule deny-all."
+        }
+      ],
+      "rootCause": "A new deny rule got priority 100. Lower numbers win, so it blocks everything before the allow rule is read.",
+      "fix": "Move the deny rule to priority 4000. Test the site from outside.",
+      "prevention": "Change NSGs only through reviewed code, and run a connection test after each network change.",
+      "interviewAnswer": "The time matched a change in the activity log, three minutes before the alert. Effective rules showed a deny with a lower number than the allow. I corrected the priority, confirmed from outside, and proposed that NSG changes go through Terraform with review."
+    },
+    {
+      "id": "expired",
+      "level": "ADVANCED",
+      "title": "All deployments fail on Monday morning",
+      "situation": "Every pipeline that deploys to Azure fails with AADSTS7000222. Nobody changed the pipelines.",
+      "steps": [
+        {
+          "text": "Read the whole message.",
+          "expect": "The provided client secret keys for app are expired."
+        },
+        {
+          "text": "Check the secrets of the app registration.",
+          "command": "az ad app credential list --id APP_ID --query \"[].endDateTime\"",
+          "expect": "Yesterday."
+        },
+        {
+          "text": "Find who uses the same app.",
+          "expect": "14 pipelines and one scheduled job."
+        }
+      ],
+      "rootCause": "The pipelines used a service principal secret that lasted one year, and nobody owned its renewal.",
+      "fix": "Create a new short secret to restore service. Then move each pipeline to workload identity federation and delete the secret.",
+      "prevention": "Use federation or managed identities. For secrets that must stay, alert 30 days before they expire and write down an owner.",
+      "interviewAnswer": "The error code said the client secret had expired. I renewed it to get teams working within minutes, listed everything that used it, and replaced it with federated credentials, so the same failure cannot happen next year."
+    },
+    {
+      "id": "slow-app",
+      "level": "ADVANCED",
+      "title": "The app is slow only under load",
+      "situation": "An App Service calls an external payment API. At peak, calls take 20 seconds or fail. The payment company sees no problem.",
+      "steps": [
+        {
+          "text": "Compare response time with CPU.",
+          "expect": "CPU is 30%. Only outgoing calls are slow."
+        },
+        {
+          "text": "Open Diagnose and solve problems in the App Service and look for SNAT.",
+          "expect": "SNAT connections: failures at peak."
+        },
+        {
+          "text": "Look at how the code calls the API.",
+          "expect": "It makes a new HTTP client for every request."
+        }
+      ],
+      "rootCause": "Each request opens a new connection to the same address. The ports for outgoing connections run out at peak.",
+      "fix": "Reuse one HTTP client with connection pooling. Add VNet integration with a NAT Gateway for more ports.",
+      "prevention": "Load test with real outgoing calls, and alert on failed SNAT connections.",
+      "interviewAnswer": "Low CPU and slow outgoing calls made me suspect SNAT port exhaustion, and the diagnostics confirmed it. Reusing connections was the real fix. The NAT Gateway gives us room to grow."
     }
   ]
 }

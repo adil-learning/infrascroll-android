@@ -1,6 +1,6 @@
 {
   "id": "bash",
-  "order": 7,
+  "order": 9,
   "title": "Bash scripting",
   "tagline": "Automate the boring parts",
   "subjects": [
@@ -66,6 +66,45 @@
       ]
     },
     {
+      "id": "text",
+      "level": "INTERMEDIATE",
+      "module": "Everyday tools",
+      "minutes": 11,
+      "title": "grep, sed, awk and jq",
+      "sections": [
+        {
+          "heading": "grep finds lines",
+          "body": "-i ignores case, -r goes through folders, -n shows line numbers, -v turns the result around, -c counts, -E allows patterns such as a|b, and -A 3 shows three lines after a match.",
+          "code": "grep -rnE \"ERROR|FATAL\" /var/log/app/\ngrep -c \" 500 \" access.log"
+        },
+        {
+          "heading": "awk works with columns",
+          "body": "$1 is the first column, $NF is the last, and NR is the line number. awk can add and count, so it often replaces a long pipe.",
+          "code": "# requests per status code\nawk '{count[$9]++} END {for (c in count) print count[c], c}' \\\n  access.log | sort -rn\n# average response time in the last column\nawk '{sum += $NF} END {print sum / NR}' times.log"
+        },
+        {
+          "heading": "sed changes text",
+          "body": "Look at the result first, then use -i to change the file. Another separator helps with paths.",
+          "code": "sed 's|http://old|https://new|g' app.conf\nsed -i.bak 's/^LOG=.*/LOG=debug/' .env\nsed -n '100,120p' big.log"
+        },
+        {
+          "heading": "jq reads JSON",
+          "body": "Cloud tools speak JSON, so jq saves you every day. Use -r for text without quotes.",
+          "code": "kubectl get pods -o json |\n  jq -r '.items[] | select(.status.phase != \"Running\")\n         | .metadata.name'\ncurl -s https://api.github.com/repos/cli/cli | jq .stargazers_count"
+        },
+        {
+          "heading": "Build a pipe step by step",
+          "body": "Start with the first command, look, add the next. The pattern sort | uniq -c | sort -rn | head gives a top ten of anything."
+        }
+      ],
+      "takeaways": [
+        "awk for columns, sed for changes, jq for JSON",
+        "Test sed without -i first",
+        "sort | uniq -c | sort -rn gives a top list",
+        "Build pipes one step at a time"
+      ]
+    },
+    {
       "id": "robust",
       "level": "ADVANCED",
       "module": "Production",
@@ -97,6 +136,111 @@
         "Use trap for clean-up",
         "Validate input early",
         "Scripts should be safe to run twice"
+      ]
+    },
+    {
+      "id": "functions",
+      "level": "ADVANCED",
+      "module": "Scripts others can trust",
+      "minutes": 11,
+      "title": "Functions, arguments and arrays",
+      "sections": [
+        {
+          "heading": "A skeleton you can reuse",
+          "body": "Clear usage text, checked arguments, messages to stderr and a main function.",
+          "code": "#!/usr/bin/env bash\nset -euo pipefail\n\nlog() { printf '%s %s\\n' \"$(date +%FT%T)\" \"$*\" >&2; }\ndie() { log \"ERROR: $*\"; exit 1; }\n\nusage() { echo \"Usage: $0 -e ENV [-n]\" >&2; exit 2; }\n\nmain() {\n  local env=\"\" dry_run=false\n  while getopts \"e:nh\" opt; do\n    case $opt in\n      e) env=$OPTARG ;;\n      n) dry_run=true ;;\n      *) usage ;;\n    esac\n  done\n  [[ -n $env ]] || usage\n  log \"Deploying to $env (dry run: $dry_run)\"\n}\nmain \"$@\""
+        },
+        {
+          "heading": "Arrays keep words together",
+          "body": "Put options in an array. Then names with spaces stay whole, and you can add options step by step.",
+          "code": "args=(--resource-group \"my group\" --output table)\nif [[ ${DEBUG:-} == 1 ]]; then args+=(--debug); fi\naz vm list \"${args[@]}\""
+        },
+        {
+          "heading": "Useful expansions",
+          "body": "${VAR:-default} gives a default. ${VAR:?message} stops if it is missing. ${file%.log} cuts the end, and ${path##*/} keeps only the file name."
+        },
+        {
+          "heading": "The traps in set -e",
+          "body": "It does nothing for commands in an if condition or before && and ||. local x=$(cmd) hides the failure of cmd: write local x; x=$(cmd). ((count++)) returns failure when count is 0. So do not rely on it alone: check important steps yourself."
+        }
+      ],
+      "takeaways": [
+        "Messages go to stderr, data to stdout",
+        "Use arrays for lists of options",
+        "Write local on its own line",
+        "set -e helps, but it has holes"
+      ]
+    },
+    {
+      "id": "reliable",
+      "level": "ADVANCED",
+      "module": "Scripts others can trust",
+      "minutes": 11,
+      "title": "Safe to run twice, in parallel and by cron",
+      "sections": [
+        {
+          "heading": "Safe to run twice",
+          "body": "A script should give the same result the second time. Use mkdir -p, ln -sfn, and check before you create. Write to a temporary file and then mv it: a move on the same file system happens completely or not at all.",
+          "code": "tmp=$(mktemp \"$dir/config.XXXXXX\")\ntrap 'rm -f \"$tmp\"' EXIT\ngenerate_config > \"$tmp\"\nmv \"$tmp\" \"$dir/config.json\""
+        },
+        {
+          "heading": "One at a time",
+          "body": "Cron starts a new run even if the last one is still working. flock prevents two at once.",
+          "code": "exec 9>/var/lock/backup.lock\nflock -n 9 || { echo \"Already running\" >&2; exit 0; }"
+        },
+        {
+          "heading": "Retries with patience",
+          "body": "Wait longer after each failure, and stop at some point.",
+          "code": "for try in 1 2 3 4 5; do\n  curl -fsS --max-time 10 \"$url\" -o out.json && break\n  [[ $try -eq 5 ]] && exit 1\n  sleep $(( 2 ** try ))\ndone"
+        },
+        {
+          "heading": "In parallel",
+          "body": "xargs -P runs several at the same time. Do not use too many against one server.",
+          "code": "printf '%s\\0' *.gz | xargs -0 -P 4 -n 1 gunzip -t"
+        },
+        {
+          "heading": "Cron is a different world",
+          "body": "Cron has a short PATH, another folder and no terminal. Use full paths, write a log, and alert when the job did NOT run. A systemd timer gives logs, and can catch up after the server was off."
+        }
+      ],
+      "takeaways": [
+        "Write to a temporary file, then move it",
+        "flock stops double runs",
+        "Retry with growing waits and a limit",
+        "Alert when a job did not run"
+      ]
+    },
+    {
+      "id": "quality",
+      "level": "ADVANCED",
+      "module": "Scripts others can trust",
+      "minutes": 9,
+      "title": "Checking, testing and when to stop using Bash",
+      "sections": [
+        {
+          "heading": "ShellCheck finds most mistakes",
+          "body": "It warns about missing quotes, wrong tests and many traps. Run it in the pipeline, so a bad script cannot be merged.",
+          "code": "shellcheck scripts/*.sh\nbash -n deploy.sh\nbash -x deploy.sh"
+        },
+        {
+          "heading": "Tests",
+          "body": "Bats is a test tool for Bash. Put the logic in functions, and test those functions without touching real systems.",
+          "code": "@test \"rejects an unknown environment\" {\n  run ./deploy.sh -e moon\n  [ \"$status\" -eq 2 ]\n}"
+        },
+        {
+          "heading": "Dangerous lines",
+          "body": "rm -rf \"$DIR/\" with an empty DIR deletes from the root. Write rm -rf \"${DIR:?}/\". Do not use eval on input from others. Do not put passwords in arguments, because ps shows them to everyone. Look at a script before you pipe curl into bash."
+        },
+        {
+          "heading": "When to change to Python or Go",
+          "body": "Longer than about 200 lines, nested data, many API calls, or a need for real tests: use another language. Bash is best for joining other programs together. Knowing this limit is a good sign in an interview."
+        }
+      ],
+      "takeaways": [
+        "ShellCheck belongs in every pipeline",
+        "Write ${DIR:?} in front of rm -rf",
+        "ps shows arguments to everyone",
+        "Change language when logic grows"
       ]
     }
   ],
@@ -156,6 +300,37 @@
         }
       ],
       "challenge": "Why is a script that hides failure dangerous in a pipeline?"
+    },
+    {
+      "id": "retry-lab",
+      "level": "ADVANCED",
+      "minutes": 20,
+      "title": "Write a script that survives failure",
+      "goal": "Add retries, a lock and a safe write, and prove that they work.",
+      "needs": "Git Bash or any Linux terminal.",
+      "cost": "Free.",
+      "steps": [
+        {
+          "text": "Create a command that fails twice and then works.",
+          "command": "mkdir -p ~/retry-lab && cd ~/retry-lab\ncat > flaky.sh <<'EOF'\n#!/usr/bin/env bash\nn=$(cat count 2>/dev/null || echo 0); n=$((n + 1)); echo $n > count\n[[ $n -ge 3 ]] || { echo \"try $n failed\" >&2; exit 1; }\necho '{\"status\":\"ok\"}'\nEOF"
+        },
+        {
+          "text": "Write the careful script.",
+          "command": "cat > fetch.sh <<'EOF'\n#!/usr/bin/env bash\nset -euo pipefail\nmkdir lock 2>/dev/null || { echo \"already running\" >&2; exit 0; }\ntmp=$(mktemp ./result.XXXXXX)\ntrap 'rm -rf lock \"$tmp\"' EXIT\nfor try in 1 2 3 4; do\n  if bash flaky.sh > \"$tmp\"; then mv \"$tmp\" result.json; echo \"saved after $try tries\"; exit 0; fi\n  sleep \"$try\"\ndone\necho \"gave up\" >&2; exit 1\nEOF\nbash fetch.sh\ncat result.json",
+          "expect": "try 1 failed, try 2 failed, saved after 3 tries, and then the JSON."
+        },
+        {
+          "text": "Start it twice at the same time.",
+          "command": "rm -f count\nbash fetch.sh & bash fetch.sh; wait",
+          "expect": "One of them says: already running."
+        },
+        {
+          "text": "Check that nothing is left behind.",
+          "command": "ls",
+          "expect": "count, fetch.sh, flaky.sh and result.json. No lock and no temporary file."
+        }
+      ],
+      "challenge": "The machine loses power while the script runs. Which file stays, and what happens at the next start? How does flock solve this?"
     }
   ],
   "drills": [
@@ -199,6 +374,47 @@
       ],
       "hint": "A special variable with a question mark.",
       "why": "Read it at once, because the next command replaces it."
+    },
+    {
+      "id": "top",
+      "task": "Show the 10 most common values of column 1 in access.log.",
+      "answers": [
+        "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head",
+        "awk '{print $1}' access.log | sort | uniq -c | sort -nr | head",
+        "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -10",
+        "awk '{print $1}' access.log | sort | uniq -c | sort -rn | head -n 10"
+      ],
+      "hint": "awk, sort, count, sort by number, head.",
+      "why": "The first question in many incidents: who sends all this traffic?"
+    },
+    {
+      "id": "jq",
+      "task": "Print the field .name of data.json without quotes.",
+      "answers": [
+        "jq -r .name data.json",
+        "jq -r '.name' data.json",
+        "jq --raw-output .name data.json"
+      ],
+      "hint": "One option removes the quotes.",
+      "why": "Without -r, the quotes end up in your variable."
+    },
+    {
+      "id": "lint",
+      "task": "Check deploy.sh for common mistakes.",
+      "answers": [
+        "shellcheck deploy.sh"
+      ],
+      "hint": "The name of the tool says what it does.",
+      "why": "It is free and finds real bugs."
+    },
+    {
+      "id": "debug",
+      "task": "Run deploy.sh and print each command as it runs.",
+      "answers": [
+        "bash -x deploy.sh"
+      ],
+      "hint": "One letter after bash.",
+      "why": "Careful: this also prints secrets."
     }
   ],
   "interview": [
@@ -221,10 +437,34 @@
       "answer": "Use: while IFS= read -r line; do … done < file. IFS= keeps spaces at the ends, -r keeps backslashes, and the redirect avoids running the loop in a subshell."
     },
     {
+      "id": "p1",
+      "level": "INTERMEDIATE",
+      "question": "What does set -euo pipefail do, and what does it not do?",
+      "answer": "-e stops at a failing command, -u at an unset variable, and pipefail makes a pipe fail if any part fails. But -e is ignored in conditions and in lists with && and ||, and local x=$(cmd) hides a failure. So I still check important steps."
+    },
+    {
       "id": "i4",
       "level": "ADVANCED",
       "question": "When would you stop using Bash?",
       "answer": "When the script needs complex data, real error handling, tests or many branches. Bash is great for joining commands together. Python is easier to test and maintain once logic grows."
+    },
+    {
+      "id": "p2",
+      "level": "ADVANCED",
+      "question": "How do you find the top 10 addresses in a 20 GB log?",
+      "answer": "awk prints the address column, then sort, uniq -c, sort -rn and head. For 20 GB I would rather count in awk itself, so that only the unique addresses need sorting. If it is asked every day, the logs belong in a log system."
+    },
+    {
+      "id": "p3",
+      "level": "ADVANCED",
+      "question": "How do you make a cron script safe?",
+      "answer": "Full paths, set -euo pipefail, a lock with flock, a timeout, logs with dates, and writing through a temporary file. It can run twice without harm. And it reports to a monitor that alerts when the job has not run, because silence is the usual way a cron job fails."
+    },
+    {
+      "id": "p4",
+      "level": "ADVANCED",
+      "question": "When do you not use Bash?",
+      "answer": "When there is complex logic, nested data, many API calls or a need for good error handling and tests. Then Python or Go is easier to maintain. Bash is for joining programs, small automations and container start scripts."
     }
   ],
   "quiz": [
@@ -283,6 +523,62 @@
       "correct": 0,
       "why": "Zero is success. Any other number is a failure or a special result.",
       "checks": "The basis of every pipeline."
+    },
+    {
+      "id": "bshq_rm",
+      "subject": "BASH",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "LINUX_AND_NET",
+      "title": "The cleanup deleted too much",
+      "scenario": "A cleanup script ran on a server where BUILD_DIR was not set.",
+      "code": "#!/bin/bash\nrm -rf $BUILD_DIR/*",
+      "options": [
+        "The variable was empty, so the path started at /; use ${BUILD_DIR:?}",
+        "rm -rf always deletes the root",
+        "The star is not allowed in scripts",
+        "The script needs sudo"
+      ],
+      "correct": 0,
+      "why": "With an empty variable, the command becomes rm -rf /*. ${BUILD_DIR:?} stops with an error, and set -u would also help.",
+      "checks": "Care with destructive commands."
+    },
+    {
+      "id": "bshq_local",
+      "subject": "BASH",
+      "type": "CODE_BUG_HUNT",
+      "difficulty": "PRINCIPAL_ARCHITECT",
+      "pillar": "LINUX_AND_NET",
+      "title": "The error that nobody saw",
+      "scenario": "The script uses set -e. get_version fails, but the deployment continues with an empty version.",
+      "code": "deploy() {\n  local version=$(get_version)\n  push_image \"app:$version\"\n}",
+      "options": [
+        "local returns success itself and hides the failure; declare first, then assign",
+        "set -e works only in the main script",
+        "Functions cannot fail",
+        "The quotes are wrong"
+      ],
+      "correct": 0,
+      "why": "The exit code of the line is that of local, which is 0. Write local version, and on the next line version=$(get_version).",
+      "checks": "Knowing the limits of set -e."
+    },
+    {
+      "id": "bshq_cron",
+      "subject": "BASH",
+      "type": "PRODUCTION_FIRE",
+      "difficulty": "SENIOR_ENGINEER",
+      "pillar": "LINUX_AND_NET",
+      "title": "It runs by hand but not in cron",
+      "scenario": "A backup script works in the terminal. In cron it fails with \"az: command not found\".",
+      "options": [
+        "Cron has a short PATH; set PATH or use the full path",
+        "Cron cannot run Bash",
+        "az needs a screen",
+        "The file must be owned by cron"
+      ],
+      "correct": 0,
+      "why": "Cron does not read your profile. Set PATH at the top of the script, and write the output to a log.",
+      "checks": "Understanding environments."
     }
   ],
   "resources": [
@@ -292,14 +588,48 @@
       "note": "A careful guide that teaches good habits."
     },
     {
-      "title": "ShellCheck",
-      "url": "https://www.shellcheck.net/",
-      "note": "Paste a script and see its bugs."
-    },
-    {
       "title": "Bash manual",
       "url": "https://www.gnu.org/software/bash/manual/bash.html",
       "note": "The official reference."
+    },
+    {
+      "title": "ShellCheck",
+      "url": "https://www.shellcheck.net/",
+      "note": "Paste a script and see its mistakes explained."
+    },
+    {
+      "title": "Google Shell Style Guide",
+      "url": "https://google.github.io/styleguide/shellguide.html",
+      "note": "Clear rules for readable scripts."
+    }
+  ],
+  "scenarios": [
+    {
+      "id": "backup",
+      "level": "ADVANCED",
+      "title": "The backup has been empty for three weeks",
+      "situation": "A database must be restored. The newest backup file has 20 bytes. The cron job has been \"green\" the whole time.",
+      "steps": [
+        {
+          "text": "Look at the sizes.",
+          "command": "ls -lh /backup | tail -4",
+          "expect": "db-0101.sql.gz  20\ndb-0102.sql.gz  20"
+        },
+        {
+          "text": "Read the script.",
+          "command": "cat /opt/backup.sh",
+          "expect": "#!/bin/bash\npg_dump shop | gzip > /backup/db-$(date +%m%d).sql.gz"
+        },
+        {
+          "text": "Run the first part by hand.",
+          "command": "pg_dump shop > /dev/null",
+          "expect": "pg_dump: error: password authentication failed"
+        }
+      ],
+      "rootCause": "The password was changed three weeks ago. pg_dump failed, but gzip worked. Without pipefail, the pipe returns the success of gzip. Nobody looked at the size.",
+      "fix": "Restore from the last good file and the archived logs. Repair the login, and take a new full backup now.",
+      "prevention": "Use set -euo pipefail, check the size, restore into a test database every week automatically, and alert when the last good backup is too old.",
+      "interviewAnswer": "The pipe hid the failure: gzip succeeded with empty input. I added pipefail and a size check. The real improvement was a weekly automatic restore test, because a backup counts only when a restore has worked."
     }
   ]
 }
